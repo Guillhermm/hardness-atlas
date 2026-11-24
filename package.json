@@ -1,0 +1,11 @@
+{
+  "name": "hardness-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An informative, visual explainer of P vs NP.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node tools/serve.js"
+  }
+}

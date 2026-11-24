@@ -1,0 +1,98 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+import { LANGUAGES, isReviewed, languageName, pickLanguage, registerLocale, translate, translateOr } from "../js/i18n.js";
+
+const catalogs = {};
+for (const code of LANGUAGES) {
+  catalogs[code] = (await import(`../locales/${code}/ui.js`)).default;
+  registerLocale(code, catalogs[code]);
+}
+
+const leaves = (tree, prefix = "") =>
+  Object.entries(tree).flatMap(([key, value]) =>
+    value !== null && typeof value === "object" && !Array.isArray(value) ? leaves(value, `${prefix}${key}.`) : [`${prefix}${key}`],
+  );
+const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+const get = (tree, path) => path.split(".").reduce((node, part) => node[part], tree);
+const englishKeys = leaves(catalogs.en).sort();
+
+test("English is first and reviewed; pt and es are marked unreviewed", () => {
+  assert.deepEqual([...LANGUAGES], ["en", "pt", "es"]);
+  assert.equal(isReviewed("en"), true);
+  assert.equal(isReviewed("pt"), false);
+  assert.equal(isReviewed("es"), false);
+  assert.equal(languageName("pt"), "Português");
+});
+
+for (const code of LANGUAGES) {
+  test(`${code} has exactly the English ui and classes keys`, () => {
+    assert.deepEqual(leaves(catalogs[code]).sort(), englishKeys);
+  });
+
+  test(`${code} keeps the English placeholders and value types`, () => {
+    for (const key of englishKeys) {
+      const english = get(catalogs.en, key);
+      const own = get(catalogs[code], key);
+      assert.equal(typeof own, typeof english, key);
+      if (typeof english === "string") assert.deepEqual(placeholders(own), placeholders(english), key);
+    }
+  });
+}
+
+test("placeholders are filled and unknown ones are left alone", () => {
+  registerLocale("en", { probe: { greet: "Hi {n}" } });
+  assert.equal(translate("en", "probe.greet", { n: 3 }), "Hi 3");
+  assert.equal(translate("en", "probe.greet"), "Hi {n}");
+});
+
+test("an unknown language falls back to English; an unknown key throws", () => {
+  assert.equal(translate("xx", "ui.nav.map"), "Map");
+  assert.throws(() => translate("en", "ui.noSuchKey"), /Missing translation key/);
+  assert.throws(() => translate("en", "ui.nav.map.deeper"), /Missing translation key/);
+});
+
+test("a key a locale lacks falls back to English, a key nobody has to the caller's text", () => {
+  const original = catalogs.pt.ui.nav.map;
+  delete catalogs.pt.ui.nav.map;
+  try {
+    assert.equal(translate("pt", "ui.nav.map"), "Map");
+    assert.equal(translate("pt", "ui.nav.twins"), "Gêmeos");
+  } finally {
+    catalogs.pt.ui.nav.map = original;
+  }
+  assert.equal(translateOr("en", "ui.noSuchKey", "kept"), "kept");
+  assert.equal(translateOr("en", "__proto__.x", "kept"), "kept");
+});
+
+test("every key index.html and main.js ask for exists in English", () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const keys = [
+    ...[...read("index.html").matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)].map(([, k]) => k),
+    ...[...read("js/main.js").matchAll(/\bt\("([^"]+)"/g)].map(([, k]) => k),
+  ];
+  assert.ok(keys.length > 8);
+  for (const key of keys) assert.ok(englishKeys.includes(key), key);
+});
+
+test("every view placeholder asks for a title key English has", () => {
+  for (const name of ["map", "twins", "growth", "check", "history"]) {
+    const source = readFileSync(new URL(`../js/views/${name}.js`, import.meta.url), "utf8");
+    const key = source.match(/ctx\.t\("([^"]+)"/)?.[1];
+    assert.ok(englishKeys.includes(key), `${name}: ${key}`);
+  }
+});
+
+test("language pick: stored, then browser base subtag, then English", () => {
+  assert.equal(pickLanguage({ stored: "es", navigatorLanguages: ["pt-BR"] }), "es");
+  assert.equal(pickLanguage({ stored: "de", navigatorLanguages: ["pt-BR"] }), "pt");
+  assert.equal(pickLanguage({ stored: { x: 1 }, navigatorLanguages: ["es-MX"] }), "es");
+  assert.equal(pickLanguage({ navigatorLanguages: ["pt-PT"] }), "pt");
+  assert.equal(pickLanguage({ navigatorLanguages: ["PT_br"] }), "pt");
+  assert.equal(pickLanguage({ navigatorLanguages: ["de-DE", "en-GB"] }), "en");
+  assert.equal(pickLanguage({ navigatorLanguages: ["de-DE", "es-AR"] }), "es");
+  assert.equal(pickLanguage({ navigatorLanguages: ["fr", null, 7] }), "en");
+  assert.equal(pickLanguage({}), "en");
+  assert.equal(pickLanguage(), "en");
+});
