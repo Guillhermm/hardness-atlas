@@ -66,21 +66,20 @@ test("a key a locale lacks falls back to English, a key nobody has to the caller
   assert.equal(translateOr("en", "__proto__.x", "kept"), "kept");
 });
 
-test("every key index.html and main.js ask for exists in English", () => {
+test("every literal key index.html and the scripts ask for exists in English", () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const scripts = ["js/main.js", ...["map", "twins", "growth", "check", "history", "plate"].map((v) => `js/views/${v}.js`)];
   const keys = [
     ...[...read("index.html").matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)].map(([, k]) => k),
-    ...[...read("js/main.js").matchAll(/\bt\("([^"]+)"/g)].map(([, k]) => k),
+    ...scripts.flatMap((file) => [...read(file).matchAll(/\bt\("([^"]+)"/g)].map(([, k]) => k)),
   ];
-  assert.ok(keys.length > 8);
+  assert.ok(keys.includes("ui.views.history.major") && keys.includes("ui.map.svgLabel"));
   for (const key of keys) assert.ok(englishKeys.includes(key), key);
 });
 
-test("every view placeholder asks for a title key English has", () => {
+test("every view has a title key English has", () => {
   for (const name of ["map", "twins", "growth", "check", "history"]) {
-    const source = readFileSync(new URL(`../js/views/${name}.js`, import.meta.url), "utf8");
-    const key = source.match(/ctx\.t\("([^"]+)"/)?.[1];
-    assert.ok(englishKeys.includes(key), `${name}: ${key}`);
+    assert.ok(englishKeys.includes(`ui.views.${name}.title`), name);
   }
 });
 

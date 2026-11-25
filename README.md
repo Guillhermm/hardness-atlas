@@ -4,7 +4,7 @@ An illustrated explainer of P vs NP. The finished app is a map of the complexity
 
 ## Status
 
-Sprint 1, in progress. What exists today: the page shell (navigation, language select, one empty section per view), the stylesheet, self-hosted fonts, hash routing, the language and preference modules, and placeholder view modules that only render a heading. The data behind the views is in place: problems, reductions, twins and timeline in `data/`, each claim citing an entry of `data/sources.js`, with English copy in `locales/en/content.js`, and the pure modules the views will use (`js/graph.js`, `js/growth-math.js`, `js/subset-sum.js`). The map and the other views are not drawn yet. English is the source text and the only reviewed language; Portuguese and Spanish ui strings are unreviewed drafts, and their content files are empty so they fall back to English.
+Sprint 1, in progress. Built: the shell (sticky navigation, EN/PT/ES picker, unreviewed-translation strip, per-view title and focus on navigation), hash routing, the language and preference modules, sourced problem data, and all five views. The map draws the problems as icons with their reductions, the P = NP toggle, a side panel with cited sources, the legend and a first-visit intro. Twins lists problem pairs across the border, and clicking either side opens that problem on the map. Growth compares running times on a slider for n. Check vs find is a subset sum puzzle with a brute-force search. History is a sideways timeline with its turning points marked. English is the source text and the only reviewed language; Portuguese and Spanish are unreviewed drafts, and any key a language lacks falls back to English.
 
 ## Run
 
@@ -18,7 +18,7 @@ Serves on http://127.0.0.1:8437/ (fixed port, loopback only; dotfiles are never 
 
     npm test
 
-Runs `node --test` over `test/`. There is no DOM in the tests, so they cover the pure modules (router, i18n, preferences, graph, growth math, subset sum), the data and its citations, the locale files, and static checks of `index.html` and the stylesheet.
+Runs `node --test` over `test/`. There is no DOM in the tests, so they cover the pure modules (router, i18n, preferences, graph, growth math, subset sum, panel model, selection, formatting, shell helpers), the data and its citations, the locale files, and static checks of `index.html`, the scripts and the stylesheet. The views themselves are checked by hand in a browser.
 
 ## Layout
 
@@ -26,5 +26,5 @@ Runs `node --test` over `test/`. There is no DOM in the tests, so they cover the
 - `css/atlas.css`: all styles and `@font-face` rules.
 - `fonts/`: Latin subsets of Bricolage Grotesque, IBM Plex Sans, Plex Sans Condensed and Plex Mono as woff2, licenses in `fonts/licenses/` (SIL Open Font License 1.1).
 - `data/`: problems with map positions, class, bound and the sources for each claim; reductions, twins and timeline; `sources.js` holds the bibliography.
-- `js/`: ES modules. `router.js` parses `#map`, `#twins`, `#growth`, `#check`, `#history`; `i18n.js` and `preferences.js` handle language and the single `hardness-atlas` localStorage key; `views/<name>.js` each export `render(root, ctx)`.
+- `js/`: ES modules. `router.js` parses `#map`, `#twins`, `#growth`, `#check`, `#history`; `i18n.js` and `preferences.js` handle language and the single `hardness-atlas` localStorage key; `views/<name>.js` each export `render(root, ctx)`. `selection.js` holds the problem the map shows, so another view can set it before linking to `#map`; `panel.js`, `icons.js`, `mini-icon.js` and `format.js` are what the views share, and `views/plate.js` is the header and back link of every view but the map.
 - `locales/<en|pt|es>/ui.js`: language metadata, interface strings and class names. `locales/<code>/content.js`: problem and view text. The two files of a language must not share a top-level key, since they are merged shallowly. Keys are dot paths; a key a language lacks falls back to English.

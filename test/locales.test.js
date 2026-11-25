@@ -32,8 +32,8 @@ test("after loading, ui and content keys resolve together and fall back to Engli
   assert.equal(translate("en", "ui.nav.map"), "Map");
   assert.equal(translate("en", "problems.sat.short"), "SAT");
   assert.equal(translate("pt", "ui.nav.map"), "Mapa");
-  assert.equal(translate("pt", "problems.knapsack.name"), parts.en.content.problems.knapsack.name);
-  assert.equal(translate("es", "bounds.undecidable"), parts.en.content.bounds.undecidable);
+  assert.equal(translate("pt", "problems.knapsack.name"), "Mochila");
+  assert.equal(translate("es", "bounds.undecidable"), "indecidible");
 });
 
 test("no locale uses an em dash or an en dash as punctuation", () => {

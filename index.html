@@ -24,12 +24,9 @@
       <a href="#check" data-nav="check" data-i18n="ui.nav.check">Check vs find</a>
       <a href="#history" data-nav="history" data-i18n="ui.nav.history">History</a>
     </nav>
-    <label class="lang">
-      <span class="eyebrow" data-i18n="ui.language.label">Language</span>
-      <select id="language"><option value="en">English</option></select>
-    </label>
+    <div class="switch lang" id="languages" role="group" data-i18n-aria="ui.language.label" aria-label="Language"></div>
   </header>
-  <p class="unreviewed" id="unreviewed" role="note" data-i18n="ui.unreviewed" hidden>This translation has not been reviewed yet. Some text may be wrong or still in English.</p>
+  <p class="unreviewed" id="unreviewed" role="note" hidden><span data-i18n="ui.unreviewed">This translation has not been reviewed yet. Some text may be wrong or still in English.</span> <button type="button" class="textlink" id="to-english" data-i18n="ui.switchToEnglish">Read in English</button></p>
   <main>
     <section id="view-map" class="view" hidden></section>
     <section id="view-twins" class="view" hidden></section>
