@@ -1,4 +1,5 @@
 import { h } from "../dom.js";
+import { resolveSources } from "../panel.js";
 
 export const backLink = (ctx) => h("a", { class: "eyebrow back", href: "#map" }, ctx.t("ui.views.back"));
 
@@ -10,3 +11,11 @@ export const plateHead = (ctx, name, ...extra) => h("div", { class: "plate-head"
   ...extra);
 
 export const plateFoot = (ctx) => h("p", { class: "plate-foot" }, backLink(ctx));
+
+export const sourceLink = (item) => (item.href
+  ? h("a", { href: item.href, target: "_blank", rel: "noopener noreferrer", title: item.title }, item.label)
+  : h("span", { title: item.title }, item.label));
+
+// A quiet "Sources: Garey & Johnson 1979, ..." line, in the short form the map panel uses.
+export const sourceLine = (ctx, ids) => h("div", { class: "sources" },
+  h("span", {}, `${ctx.t("ui.views.sources")}: `, resolveSources(ids).flatMap((item, i) => (i ? [", ", sourceLink(item)] : [sourceLink(item)]))));

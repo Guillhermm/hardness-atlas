@@ -106,3 +106,28 @@ test("the new views contain no style attribute, inline handler or single-quoted 
     assert.doesNotMatch(src, /'[^'\n]*'/, n);
   }
 });
+
+test("every timeline and twin source resolves to a short label and an http(s) link or none", async () => {
+  const { resolveSources } = await import("../js/panel.js");
+  const { default: timeline } = await import("../data/timeline.js");
+  const { default: twins } = await import("../data/twins.js");
+  for (const entry of [...timeline, ...twins]) {
+    const items = resolveSources(entry.sources);
+    assert.ok(items.length > 0, entry.id);
+    for (const item of items) {
+      assert.match(item.label, /\d{4}$/, item.id);
+      assert.ok(item.href === null || /^https?:\/\//.test(item.href), item.id);
+    }
+  }
+});
+
+test("the brute-force button keeps keyboard focus: aria-disabled, never disabled", () => {
+  const src = readFileSync(new URL("../js/views/check.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /\.disabled\b/);
+  assert.match(src, /aria-disabled/);
+});
+
+test("source links open with noopener noreferrer", () => {
+  const src = readFileSync(new URL("../js/views/plate.js", import.meta.url), "utf8");
+  assert.match(src, /rel: "noopener noreferrer"/);
+});

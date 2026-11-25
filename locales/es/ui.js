@@ -24,6 +24,7 @@ export default {
       sheet: "Hoja 1 · Problemas de decisión, suponiendo P ≠ NP",
       showAll: "Mostrar todas las reducciones",
       svgLabel: "Diagrama de las clases P, NP, NP-completo y NP-difícil con problemas colocados en él",
+      selected: "Seleccionado: {name}, {class}",
       inPHere: "en P en este mundo",
       label: { npc: "NP-completo", nph: "NP-difícil", optimization: "optimización", games: "juegos · EXPTIME", undecidable: "Indecidible" },
       where: {
@@ -73,6 +74,7 @@ export default {
       claim: { cls: "Clase", bound: "Coste", fact: "Hecho" },
     },
     views: {
+      sources: "Fuentes",
       back: "← Volver al mapa",
       map: { title: "El mapa de la dificultad" },
       twins: {

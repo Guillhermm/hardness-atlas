@@ -4,7 +4,7 @@ import { byId } from "../graph.js";
 import { boundText } from "../format.js";
 import { miniIcon } from "../mini-icon.js";
 import { setSelected } from "../selection.js";
-import { plateFoot, plateHead } from "./plate.js";
+import { plateFoot, plateHead, sourceLine } from "./plate.js";
 
 const openOnMap = (id) => {
   setSelected(id);
@@ -25,6 +25,6 @@ export const render = (root, ctx) => {
   };
   const box = h("div", { class: "twins" },
     h("div", { class: "twin-head eyebrow" }, h("span", {}, t("classes.p")), h("span", {}, t("ui.views.twins.changes")), h("span", {}, t("classes.npc"))),
-    twins.map((pair) => h("div", { class: "twin" }, side(pair.a, false), h("p", { class: "diff" }, t(`twins.${pair.id}`)), side(pair.b, true))));
+    twins.map((pair) => h("div", { class: "twin" }, side(pair.a, false), h("div", { class: "diff" }, t(`twins.${pair.id}`), sourceLine(ctx, pair.sources)), side(pair.b, true))));
   root.append(h("div", { class: "plate" }, plateHead(ctx, "twins"), box, plateFoot(ctx)));
 };

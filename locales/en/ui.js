@@ -24,6 +24,7 @@ export default {
       sheet: "Sheet 1 · Decision problems, assuming P ≠ NP",
       showAll: "Show all reductions",
       svgLabel: "Diagram of the classes P, NP, NP-complete and NP-hard with problems placed on it",
+      selected: "Selected: {name}, {class}",
       inPHere: "in P in this world",
       label: { npc: "NP-complete", nph: "NP-hard", optimization: "optimization", games: "games · EXPTIME", undecidable: "Undecidable" },
       where: {
@@ -73,6 +74,7 @@ export default {
       claim: { cls: "Class", bound: "Cost", fact: "Fact" },
     },
     views: {
+      sources: "Sources",
       back: "← Back to the map",
       map: { title: "The map of hardness" },
       twins: {

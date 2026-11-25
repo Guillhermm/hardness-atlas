@@ -49,8 +49,13 @@ export const render = (root, ctx) => {
     statusEl.textContent = state.note ?? t(`ui.views.check.status.${pick.key}`, { ...pick.params, count: nf(pick.params.count ?? 0), sums: nf(pick.params.sums ?? 0), diff: nf(pick.params.diff ?? 0) });
   };
 
+  // aria-disabled instead of disabled: a disabled button drops keyboard focus mid-search.
+  const setBusy = (busy) => {
+    bruteBtn.setAttribute("aria-disabled", String(busy));
+  };
   bruteBtn.addEventListener("click", () => {
-    bruteBtn.disabled = true;
+    if (bruteBtn.getAttribute("aria-disabled") === "true") return;
+    setBusy(true);
     const total = subsetCount(numbers);
     const chunk = prefersReducedMotion() ? total : BRUTE_CHUNK;
     let brute = newBrute();
@@ -66,13 +71,13 @@ export const render = (root, ctx) => {
       state.picked = new Set(maskToIndices(numbers, brute.first));
       state.note = t("ui.views.check.bruteDone", { total: nf(total), found: nf(brute.found), target: nf(target) });
       update();
-      bruteBtn.disabled = false;
+      setBusy(false);
     };
     frame = requestAnimationFrame(step);
   });
   clearBtn.addEventListener("click", () => {
     cancelAnimationFrame(frame);
-    bruteBtn.disabled = false;
+    setBusy(false);
     state.picked.clear();
     state.tried = 0;
     state.note = null;

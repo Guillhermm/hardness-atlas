@@ -6,6 +6,7 @@ import { ICONS, drawIcon } from "../icons.js";
 import { panelModel } from "../panel.js";
 import { getSelected, setSelected } from "../selection.js";
 import { introVisible } from "../shell.js";
+import { sourceLink } from "./plate.js";
 
 const GEO = {
   np: { cx: 390, cy: 330, rx: 370, ry: 290 },
@@ -75,11 +76,11 @@ export const render = (root, ctx) => {
       role: "button",
       "aria-pressed": "false",
       "aria-label": `${name}: ${t(`classes.${classKey}`)}`,
-      onclick: () => select(p.id),
+      onclick: () => select(p.id, "mouse"),
       onkeydown: (event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
-        select(p.id);
+        select(p.id, "keyboard");
       },
     }, svg("circle", { r: 27, class: "halo" }), svg("circle", { r: 22, class: "disc" }));
     drawIcon(ICONS[p.icon], g);
@@ -122,16 +123,13 @@ export const render = (root, ctx) => {
     }
   };
 
-  const panel = h("aside", { class: "panel", id: "panel", "aria-live": "polite" });
+  const panel = h("aside", { class: "panel", id: "panel" });
+  const status = h("p", { class: "visually-hidden", role: "status", "aria-live": "polite", "aria-atomic": "true" });
 
-  const linkButton = (id) => h("button", { type: "button", class: "link", onclick: () => select(id, true) }, t(`problems.${id}.name`));
+  const linkButton = (id) => h("button", { type: "button", class: "link", onclick: () => select(id, "panel") }, t(`problems.${id}.name`));
   const linkGroup = (label, ids) => ids.length
     ? h("div", { class: "linkgroup" }, h("span", { class: "eyebrow" }, label), h("div", { class: "links" }, ids.map(linkButton)))
     : null;
-
-  const sourceLink = (item) => (item.href
-    ? h("a", { href: item.href, target: "_blank", rel: "noopener noreferrer", title: item.title }, item.label)
-    : h("span", { title: item.title }, item.label));
 
   const renderPanel = () => {
     const m = panelModel(state.selected, { collapsed: state.collapsed });
@@ -140,7 +138,7 @@ export const render = (root, ctx) => {
     const bound = m.boundText ?? t(`bounds.${m.boundKey}`);
     panel.replaceChildren(...[
       h("span", { class: `badge ${m.badgeClass}` }, badgeText),
-      h("h3", {}, name),
+      h("h3", { tabindex: -1 }, name),
       h("p", { class: "q" }, t(`problems.${m.id}.q`)),
       h("p", { class: "where" }, t(`ui.map.where.${m.classKey}`)),
       h("dl", { class: "kv" },
@@ -163,15 +161,20 @@ export const render = (root, ctx) => {
     ].filter(Boolean));
   };
 
-  // From a panel link the clicked button is replaced, so focus follows the selection onto the map.
-  const select = (id, fromPanel = false) => {
+  // `how` is absent for the initial render and re-renders, which announce nothing and move no focus.
+  // A panel link replaces the clicked button, so focus follows the selection onto the map; a keyboard
+  // activation on an icon moves focus to the panel heading, a mouse click leaves it where it is.
+  const select = (id, how) => {
     state.selected = id;
     setSelected(id);
     renderEdges();
     renderPanel();
-    if (!fromPanel) return;
-    nodes[id].scrollIntoView?.({ block: "nearest", inline: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-    nodes[id].focus({ preventScroll: true });
+    if (!how) return;
+    status.textContent = t("ui.map.selected", { name: t(`problems.${id}.name`), class: t(`classes.${panelModel(id).classKey}`) });
+    if (how === "panel") {
+      nodes[id].scrollIntoView?.({ block: "nearest", inline: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      nodes[id].focus({ preventScroll: true });
+    } else if (how === "keyboard") panel.querySelector("h3")?.focus();
   };
 
   const note = h("p", { class: "collapse-note" });
@@ -237,6 +240,7 @@ export const render = (root, ctx) => {
       worldButton("eq", () => setWorld(true))),
   );
 
+  const sheetScroll = h("div", { class: "sheet-scroll" }, map);
   const parts = [hero];
   if (introVisible(ctx.prefs, intro)) {
     intro.shown = true;
@@ -256,14 +260,20 @@ export const render = (root, ctx) => {
     h("section", { class: "atlas", "aria-label": t("ui.map.sectionLabel") },
       h("div", { class: "sheet" },
         h("div", { class: "sheet-bar" }, h("span", { class: "eyebrow" }, t("ui.map.sheet")), allEdges),
-        h("div", { class: "sheet-scroll" }, map),
+        sheetScroll,
         note,
         legend),
-      panel),
+      panel,
+      status),
     h("footer", {}, h("p", {}, t("ui.map.notes.decision")), h("p", {}, t("ui.map.notes.arrows")), h("p", {}, t("ui.map.notes.dot"))),
   );
   root.append(...parts);
 
   setWorld(state.collapsed, false);
   select(state.selected);
+  // The selection may come from another view (a twins link) and sit outside the visible part of the sheet on a phone.
+  // Only the sheet scrolls sideways: scrollIntoView would also move the window on a language switch or first load.
+  const nodeBox = nodes[state.selected].getBoundingClientRect();
+  const sheetBox = sheetScroll.getBoundingClientRect();
+  sheetScroll.scrollLeft += nodeBox.left + nodeBox.width / 2 - (sheetBox.left + sheetBox.width / 2);
 };
