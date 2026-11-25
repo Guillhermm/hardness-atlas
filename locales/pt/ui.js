@@ -1,7 +1,7 @@
 export default {
   meta: { name: "Português", reviewed: false },
   ui: {
-    title: "Atlas da Dificuldade",
+    title: "Hardness Atlas · P vs NP",
     description: "Um atlas ilustrado de P vs NP: quais problemas os computadores resolvem rápido, quais só conferem rápido, e por que ninguém sabe se as duas coisas são iguais.",
     brand: "Atlas da Dificuldade",
     nav: {

@@ -86,3 +86,10 @@ test("language buttons: pressed follows the language, unreviewed ones carry the 
   assert.equal(buttons[0].reviewed, true);
   assert.equal(buttons[2].reviewed, false);
 });
+
+test("every language keeps the product name and puts P vs NP in the title", async () => {
+  for (const lang of ["en", "pt", "es"]) {
+    const { default: ui } = await import(`../locales/${lang}/ui.js`);
+    assert.equal(ui.ui.title, "Hardness Atlas · P vs NP", lang);
+  }
+});
