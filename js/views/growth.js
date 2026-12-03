@@ -23,14 +23,21 @@ const rememberGrowthTab = (ctx, tab) => {
   ctx.savePrefs?.();
 };
 
-const sized = (host) => Math.max(280, Math.min(760, host.clientWidth || 640));
+// Width follows the box between 280 and 960. Above 760 the chart gets room to breathe, so it is taller too.
+export const chartSize = (available) => {
+  const width = Math.max(280, Math.min(960, available || 640));
+  return { width, height: width > 760 ? 400 : width < 480 ? 300 : 340 };
+};
+// Gap between end labels, in chart units: tighter on a narrow chart.
+export const labelGap = (width) => (width < 480 ? 14 : 16);
+
+const sized = (host) => chartSize(host.clientWidth).width;
 
 // The "By class" chart: step counts for n = 1..20 on a log axis, labeled at the right end of each curve.
 export const drawClassChart = (host, ctx) => {
   const { t } = ctx;
-  const width = sized(host);
+  const { width, height } = chartSize(host.clientWidth);
   const narrow = width < 480;
-  const height = narrow ? 300 : 340;
   const m = { left: 58, top: 14, bottom: 44, right: narrow ? 80 : 104 };
   const plotW = width - m.left - m.right;
   const plotH = height - m.top - m.bottom;
@@ -45,7 +52,7 @@ export const drawClassChart = (host, ctx) => {
   const xTicks = [1, 5, 10, 15, 20].map((n) => svg("text", { class: "cg-tick", "font-size": 11, x: x(n), y: m.top + plotH + 16, "text-anchor": "middle" }, String(n)));
 
   const ends = CLASS_CURVES.map((c) => y(c.log10(CLASS_N_MAX)));
-  const labelYs = dodge(ends, narrow ? 13 : 15, m.top + 6, m.top + plotH);
+  const labelYs = dodge(ends, labelGap(width), m.top + 6, m.top + plotH);
   const curves = CLASS_CURVES.map((c, i) => {
     const points = Array.from({ length: CLASS_N_MAX - CLASS_N_MIN + 1 }, (_, k) => {
       const n = CLASS_N_MIN + k;
@@ -171,7 +178,8 @@ export const render = (root, ctx) => {
   const clock = h("div", { class: "clock" },
     h("div", { class: "clock-ctl" }, h("label", { for: "n-slider" }, t("ui.views.growth.n")), out, slider, h("small", {}, t("ui.views.growth.rate"))),
     axis,
-    rowsBox);
+    rowsBox,
+    h("p", { class: "scale-note" }, t("ui.views.growth.rawNote")));
 
   update();
   const panels = [

@@ -19,13 +19,18 @@ const GEO = {
 // re-renders (a language switch, a trip to another view and back).
 const state = { showAll: false, collapsed: false };
 const intro = { shown: false, dismissed: false };
+let swiped = false;
 let frame = 0;
 let observer = null;
 let onKey = null;
 let onPointer = null;
 
 const CONTENT = { w: 1000, h: 640 };
-const NARROW_REM = 44;
+// Below STACK_REM the panel docks under the map (the map would drop under 36rem beside a 23rem panel);
+// below SCROLL_REM the drawing is wider than the box and scrolls sideways.
+const STACK_REM = 59;
+const SCROLL_REM = 44;
+const SHORT_EDGE = 100;
 const SETTLE_MS = 520;
 
 const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -41,6 +46,15 @@ export const fitViewBox = (w, hgt) => {
   const r = (n) => Math.round(n * 100) / 100;
   return `${r((CONTENT.w - vw) / 2)} ${r((CONTENT.h - vh) / 2)} ${r(vw)} ${r(vh)}`;
 };
+
+// A "via ..." label needs room: on a short edge it lands on the nodes, and with every edge drawn the labels pile up.
+export const showEdgeLabel = ({ x1, y1, x2, y2 }, showAll) => !showAll && Math.hypot(x2 - x1, y2 - y1) >= SHORT_EDGE;
+
+// What the sideways scroll cue needs: is there more to the right, and has the user moved the map at all.
+export const scrollCue = ({ scrollLeft, clientWidth, scrollWidth }) => ({
+  more: scrollWidth - clientWidth - scrollLeft > 1,
+  scrolled: scrollLeft > 1,
+});
 
 const icon = (...children) => svg("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, ...children);
 
@@ -124,10 +138,11 @@ export const render = (root, ctx) => {
   }
 
   const drawEdge = (from, to, kind, via) => {
-    const { x1, y1, x2, y2 } = edgeEnds(from, to);
+    const ends = edgeEnds(from, to);
+    const { x1, y1, x2, y2 } = ends;
     const line = svg("line", { x1, y1, x2, y2, class: kind ? `edge ${kind}` : "edge", "marker-end": kind === "twin" ? null : "url(#arr)" });
     edgeLayer.append(line);
-    if (via) edgeLayer.append(svg("text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4, class: "elabel" }, t(`via.${via}`)));
+    if (via && showEdgeLabel(ends, state.showAll)) edgeLayer.append(svg("text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4, class: "elabel" }, t(`via.${via}`)));
   };
 
   const renderEdges = () => {
@@ -216,8 +231,17 @@ export const render = (root, ctx) => {
 
   // The map scales with its box by itself while the panel slides; the viewBox is re-fitted once the slide ends.
   const fit = () => {
-    const narrow = hostWidth() < NARROW_REM * remPx();
-    map.setAttribute("viewBox", narrow ? fitViewBox(0, 0) : fitViewBox(mapArea.clientWidth, mapArea.clientHeight));
+    const stacked = hostWidth() < STACK_REM * remPx();
+    map.setAttribute("viewBox", stacked ? fitViewBox(0, 0) : fitViewBox(mapArea.clientWidth, mapArea.clientHeight));
+    syncCue();
+  };
+
+  // The fade and the hint are CSS-driven from these two attributes; the hint stays gone once the user has scrolled.
+  const syncCue = () => {
+    const cue = scrollCue(mapArea);
+    mapArea.toggleAttribute("data-more", cue.more);
+    if (cue.scrolled) swiped = true;
+    swipeHint.hidden = swiped;
   };
 
   let moving = false;
@@ -426,7 +450,9 @@ export const render = (root, ctx) => {
     pop);
 
   const mapArea = h("div", { class: "map-area" }, map);
-  const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, toolbar, mapArea), panel);
+  const swipeHint = h("p", { class: "swipe-hint", hidden: swiped }, t("ui.map.swipeHint"));
+  mapArea.addEventListener("scroll", syncCue, { passive: true });
+  const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, toolbar, swipeHint, mapArea), panel);
   const host = h("div", { class: "dock-host" }, dock);
   dock.addEventListener("transitionend", (event) => {
     if (event.target === dock && /^grid-template/.test(event.propertyName)) settle();

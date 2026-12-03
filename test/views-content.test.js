@@ -189,3 +189,44 @@ test("growth: the by-class note counts brute-force routes as the tsp-decision fa
     assert.doesNotMatch(note, /\bn!/, lang);
   }
 });
+
+test("growth: the n! row says what it counts and a line under the chart gives the salesman count, in every language", () => {
+  for (const lang of LANGUAGES) {
+    const root = mount(growth, ctxFor(lang));
+    const row = root.find((el) => el.attrs.class === "crow").at(-1);
+    assert.ok(row.textContent.includes(translate(lang, "growth.n-factorial")), lang);
+    assert.doesNotMatch(row.textContent, /brute|fuerza|força/i, lang);
+    assert.ok(root.textContent.includes(translate(lang, "ui.views.growth.rawNote")), lang);
+    assert.ok(translate(lang, "ui.views.growth.rawNote").includes("(n − 1)!/2"), lang);
+  }
+});
+
+test("check: halting says 1 step in the singular and shows a message for bad input while keeping the previous value", () => {
+  for (const lang of LANGUAGES) {
+    const root = mount(check, ctxFor(lang));
+    byClass(root, "case-chip")[6].click();
+    const inputs = root.find((el) => el.tag === "input");
+    const runs = root.find((el) => el.tag === "button" && el.attrs.class === "primary");
+    const results = root.find((el) => el.attrs["aria-live"] === "polite");
+    const errors = byClass(root, "field-error");
+    inputs[0].value = "1";
+    runs[0].click();
+    assert.match(results[0].textContent, /\b1 (step|paso|passo)\b/, lang);
+    assert.doesNotMatch(results[0].textContent, /steps|pasos|passos/, lang);
+    assert.equal(errors[0].hidden, true);
+    for (const bad of ["abc", "-5", ""]) {
+      inputs[0].value = bad;
+      runs[0].click();
+      assert.equal(inputs[0].value, 1, `${lang} keeps the previous value for "${bad}"`);
+      assert.equal(errors[0].hidden, false);
+      assert.ok(errors[0].textContent.length > 20);
+      assert.equal(inputs[0].attrs["aria-invalid"], "true");
+    }
+    assert.equal(errors[1].hidden, true, "the other program is untouched");
+    inputs[0].value = "3";
+    runs[0].click();
+    assert.equal(errors[0].hidden, true);
+    assert.equal(inputs[0].getAttribute("aria-invalid"), null);
+    byClass(root, "case-chip")[0].click();
+  }
+});

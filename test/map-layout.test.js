@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { fitViewBox } from "../js/views/map.js";
+import { fitViewBox, scrollCue, showEdgeLabel } from "../js/views/map.js";
 
 const parse = (box) => box.split(" ").map(Number);
 
@@ -26,4 +26,27 @@ test("the map stylesheet animates the dock for 420 ms and dims the rest to 45 pe
   assert.match(css, /\.has-focus \.ic:not\(\.is-sel\):not\(\.is-rel\):not\(\.is-twin\) \{ opacity: 0\.45; \}/);
   assert.match(css, /\.scrim \{[^}]*transition: opacity 0\.2s/);
   assert.match(css, /prefers-reduced-motion: reduce\) \{ \* \{ transition: none !important; \} \}/);
+});
+
+test("an edge label is kept for a long edge of the selection and skipped on a short edge or with every edge drawn", () => {
+  const edge = (len) => ({ x1: 0, y1: 0, x2: len, y2: 0 });
+  assert.equal(showEdgeLabel(edge(200), false), true);
+  assert.equal(showEdgeLabel(edge(100), false), true);
+  assert.equal(showEdgeLabel(edge(99), false), false);
+  assert.equal(showEdgeLabel({ x1: 0, y1: 0, x2: 60, y2: 70 }, false), false, "length is Euclidean: about 92 units");
+  assert.equal(showEdgeLabel(edge(400), true), false);
+});
+
+test("the scroll cue shows while there is more to the right and the hint retires on the first scroll", () => {
+  assert.deepEqual(scrollCue({ scrollLeft: 0, clientWidth: 356, scrollWidth: 736 }), { more: true, scrolled: false });
+  assert.deepEqual(scrollCue({ scrollLeft: 120, clientWidth: 356, scrollWidth: 736 }), { more: true, scrolled: true });
+  assert.deepEqual(scrollCue({ scrollLeft: 380, clientWidth: 356, scrollWidth: 736 }), { more: false, scrolled: true });
+  assert.deepEqual(scrollCue({ scrollLeft: 0, clientWidth: 736, scrollWidth: 736 }), { more: false, scrolled: false });
+});
+
+test("the dock stacks below 59rem (a 23rem panel would leave the map under 36rem) and the map scrolls below 44rem", () => {
+  const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
+  assert.match(css, /@container \(max-width: 59rem\) \{\s*\.dock \{[^}]*grid-template-rows: auto 0/);
+  assert.match(css, /@container \(max-width: 44rem\) \{\s*\.map-area \{ overflow-x: auto/);
+  assert.match(css, /\.map-area\[data-more\] \{[^}]*mask-image/);
 });

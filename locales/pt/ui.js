@@ -31,6 +31,7 @@ export default {
       sectionLabel: "Mapa das classes",
       sheet: "Folha 1 · Problemas de decisão, supondo P ≠ NP",
       showAll: "Mostrar todas as reduções",
+      swipeHint: "Deslize para ver NP",
       svgLabel: "Diagrama das classes P, NP, NP-completo e NP-difícil com problemas posicionados",
       selected: "Selecionado: {name}, {class}",
       inPHere: "em P neste mundo",
@@ -101,6 +102,7 @@ export default {
         tabs: { label: "Gráfico", raw: "n² vs 2ⁿ vs n!", cls: "Por classe" },
         n: "n =",
         rate: "10⁹ passos por segundo",
+        rawNote: "As rotas do caixeiro-viajante somam (n − 1)!/2, que cresce como n!.",
         offScale: "{value} (fora da escala)",
         ticks: { microsecond: "1 µs", second: "1 s", year: "1 ano", universe: "idade do universo" },
         units: {

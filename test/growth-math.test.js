@@ -148,10 +148,24 @@ test('the by-class note gives only examples the problem data backs, and no NP la
   assert.match(note, /growth rates of running times, not complexity classes/);
   assert.match(note, /no known polynomial-time algorithm, but nobody has proved that none can exist/);
   assert.doesNotMatch(note, /exponential/i);
-  assert.equal(translate('en', 'growth.n-factorial'), 'brute-force traveling salesman');
+  assert.equal(translate('en', 'growth.n-factorial'), 'every ordering of n cities');
+  assert.ok(translate('en', 'ui.views.growth.rawNote').includes('(n − 1)!/2'), 'the raw tab names the same salesman count as the by-class note');
   for (const code of LANGUAGES) {
     const caption = translate(code, 'ui.views.growth.cls.caption');
     assert.doesNotMatch(caption, /NP/);
   }
   assert.match(translate('en', 'ui.views.growth.cls.caption'), /not measured running times/);
+});
+
+test('chart size: capped at 960 with height 400 above 760, 340 up to 760, 300 when narrow, and floored at 280', async () => {
+  const { chartSize, labelGap } = await import('../js/views/growth.js');
+  assert.deepEqual(chartSize(1200), { width: 960, height: 400 });
+  assert.deepEqual(chartSize(900), { width: 900, height: 400 });
+  assert.deepEqual(chartSize(760), { width: 760, height: 340 });
+  assert.deepEqual(chartSize(600), { width: 600, height: 340 });
+  assert.deepEqual(chartSize(356), { width: 356, height: 300 });
+  assert.deepEqual(chartSize(100), { width: 280, height: 300 });
+  assert.deepEqual(chartSize(0), { width: 640, height: 340 }, 'an unmeasured host falls back to 640');
+  assert.equal(labelGap(960), 16);
+  assert.equal(labelGap(479), 14);
 });

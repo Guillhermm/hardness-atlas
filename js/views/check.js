@@ -1,7 +1,7 @@
 import { h } from "../dom.js";
 import problems from "../../data/problems.js";
 import { CASES, DEFAULT_CASE, caseById } from "../check-cases/index.js";
-import { DEFAULT_STEPS, STEP_CAP, clampSteps, runCountdown, runGoldbachSearch } from "../check-cases/halting.js";
+import { DEFAULT_STEPS, STEP_CAP, parseSteps, resultKey, runCountdown, runGoldbachSearch } from "../check-cases/halting.js";
 import { chunkFor, newSearch, stepSearch } from "../check-cases/util.js";
 import { formatNumber } from "../format.js";
 import { drawGraph } from "./check-graph.js";
@@ -272,7 +272,7 @@ export const render = (root, ctx) => {
           h("p", { class: "case-hint" }, t("ui.views.check.checkHint")),
           h("p", {}, copy(c, "certificate")),
           controls,
-          h("div", { class: "demo-row" }, verifyBtn, fillBtn, clearBtn),
+          h("div", { class: "demo-row btn-row" }, verifyBtn, fillBtn, clearBtn),
           statusEl,
           stat(t("ui.views.check.stepsLabel"), stepsEl)),
         h("div", { class: "half" },
@@ -280,26 +280,39 @@ export const render = (root, ctx) => {
           h("p", { class: "case-hint" }, t("ui.views.check.findHint")),
           h("p", {}, copy(c, "findIntro")),
           h("div", { class: "demo-row" }, stat(t("ui.views.check.candidatesLabel"), h("b", {}, nf(candidates))), stat(t("ui.views.check.testedLabel"), testedEl)),
-          h("div", { class: "demo-row" }, findBtn),
+          h("div", { class: "demo-row btn-row" }, findBtn),
           findStatus)),
       h("p", { class: "scale-note" }, copy(c, "note")),
       sourceLine(ctx, c.sources));
   };
 
   const haltingCard = (c) => {
-    const program = ({ key, code, run, resultKey }) => {
+    const program = ({ key, run, resultKey: resultKeyName }) => {
       const status = h("p", { class: "status", "aria-live": "polite" }, t("ui.views.check.unchecked"));
-      const input = h("input", { type: "number", min: 1, max: STEP_CAP, value: DEFAULT_STEPS, id: `steps-${key}` });
+      const input = h("input", { type: "number", min: 1, max: STEP_CAP, value: DEFAULT_STEPS, id: `steps-${key}`, "aria-describedby": `steps-${key}-error` });
+      const problem = h("p", { class: "field-error", id: `steps-${key}-error`, role: "alert" });
+      problem.hidden = true;
+      let last = DEFAULT_STEPS;
       const go = h("button", {
         type: "button",
         class: "primary",
         onclick: () => {
-          const steps = clampSteps(input.value);
-          input.value = steps;
-          const r = run(steps);
-          status.textContent = r.halted
-            ? copy(c, `${resultKey}.halted`, { steps: r.steps, k: r.counterexample ?? 0 })
-            : copy(c, `${resultKey}.running`, { steps: r.steps, last: r.lastTested ?? 0, p: r.pair?.[0] ?? 0, q: r.pair?.[1] ?? 0 });
+          const parsed = parseSteps(input.value);
+          if (!parsed.ok) {
+            input.value = last;
+            input.setAttribute("aria-invalid", "true");
+            problem.textContent = copy(c, "stepsInvalid", { value: last });
+            problem.hidden = false;
+            return;
+          }
+          last = parsed.steps;
+          input.value = last;
+          input.removeAttribute("aria-invalid");
+          problem.hidden = true;
+          const r = run(last);
+          status.textContent = copy(c, resultKey(lang, resultKeyName, r), r.halted
+            ? { steps: r.steps, k: r.counterexample ?? 0 }
+            : { steps: r.steps, last: r.lastTested ?? 0, p: r.pair?.[0] ?? 0, q: r.pair?.[1] ?? 0 });
         },
       }, t("ui.views.check.run"));
       return h("div", { class: "half" },
@@ -307,7 +320,8 @@ export const render = (root, ctx) => {
         h("code", { class: "case-code" }, copy(c, `code${key}`)),
         key === "B" ? h("p", { class: "case-hint" }, copy(c, "aboutB")) : null,
         h("label", { class: "case-field", for: `steps-${key}` }, h("span", {}, t("ui.views.check.stepsField")), input),
-        h("div", { class: "demo-row" }, go),
+        problem,
+        h("div", { class: "demo-row btn-row" }, go),
         status);
     };
     return h("section", { class: "case-card", "aria-labelledby": "case-title" },

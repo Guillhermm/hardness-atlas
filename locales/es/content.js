@@ -22,7 +22,7 @@ export default {
     "n-squared": "comparar todos los pares",
     "n-cubed": "Floyd-Warshall",
     "two-to-n": "SAT por fuerza bruta",
-    "n-factorial": "agente viajero por fuerza bruta",
+    "n-factorial": "todo orden de visita de las n ciudades",
   },
   problems: {
     sorting: {
@@ -403,12 +403,16 @@ export default {
       aboutB: 'El programa B se detiene exactamente cuando la conjetura de Goldbach es falsa, es decir, cuando algún número par mayor que 2 no es suma de dos primos. Nadie sabe si eso ocurre.',
       resultA: {
         halted: 'Se detuvo tras {steps} pasos. Ver que se detiene es un certificado de que para.',
+        haltedOne: 'Se detuvo tras 1 paso. Ver que se detiene es un certificado de que para.',
         running: 'Sigue en marcha tras {steps} pasos. Eso es todo lo que se ve: puede detenerse más tarde.',
+        runningOne: 'Sigue en marcha tras 1 paso. Eso es todo lo que se ve: puede detenerse más tarde.',
       },
       resultB: {
         halted: 'Se detuvo en {k}, que no es suma de dos primos.',
         running: 'Sigue en marcha tras {steps} pasos. Los números pares de 4 a {last} son todos suma de dos primos, por ejemplo {last} = {p} + {q}. Nada se ha detenido hasta ahora, y eso no dice si alguna vez lo hará.',
+        runningOne: 'Sigue en marcha tras 1 paso. El número par 4 es suma de dos primos: 4 = {p} + {q}. Nada se ha detenido hasta ahora, y eso no dice si alguna vez lo hará.',
       },
+      stepsInvalid: 'Escribe un número entero de 1 a {cap}. Se sigue usando {value}.',
       note: 'Ver que un programa se detiene prueba que para. No haberlo visto detenerse todavía no prueba nada. Turing demostró en 1936 que ningún algoritmo decide esto para todo programa.',
     },
   },

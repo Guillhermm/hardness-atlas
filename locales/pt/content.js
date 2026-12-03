@@ -22,7 +22,7 @@ export default {
     "n-squared": "comparar todos os pares",
     "n-cubed": "Floyd-Warshall",
     "two-to-n": "SAT por força bruta",
-    "n-factorial": "caixeiro-viajante por força bruta",
+    "n-factorial": "toda ordem de visita das n cidades",
   },
   problems: {
     sorting: {
@@ -403,12 +403,16 @@ export default {
       aboutB: 'O programa B para exatamente quando a conjectura de Goldbach é falsa, isto é, quando algum número par maior que 2 não é soma de dois primos. Ninguém sabe se isso acontece.',
       resultA: {
         halted: 'Parou depois de {steps} passos. Ver o programa parar é um certificado de que ele para.',
+        haltedOne: 'Parou depois de 1 passo. Ver o programa parar é um certificado de que ele para.',
         running: 'Ainda rodando depois de {steps} passos. Isso é tudo que se vê: ele pode parar depois.',
+        runningOne: 'Ainda rodando depois de 1 passo. Isso é tudo que se vê: ele pode parar depois.',
       },
       resultB: {
         halted: 'Parou em {k}, que não é soma de dois primos.',
         running: 'Ainda rodando depois de {steps} passos. Os números pares de 4 a {last} são todos soma de dois primos, por exemplo {last} = {p} + {q}. Nada parou até agora, e isso não diz se algum dia vai parar.',
+        runningOne: 'Ainda rodando depois de 1 passo. O número par 4 é soma de dois primos: 4 = {p} + {q}. Nada parou até agora, e isso não diz se algum dia vai parar.',
       },
+      stepsInvalid: 'Digite um número inteiro de 1 a {cap}. Continua valendo {value}.',
       note: 'Ver um programa parar prova que ele para. Não ter visto parar ainda não prova nada. Turing provou em 1936 que nenhum algoritmo decide isso para todo programa.',
     },
   },

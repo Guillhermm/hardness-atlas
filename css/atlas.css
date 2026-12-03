@@ -52,6 +52,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .switch button { border: 0; background: none; padding: 0.5rem 1rem; border-radius: var(--r-pill); font-weight: 500; font-size: 0.92rem; }
 .switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .switch small { font-weight: 400; opacity: 0.75; }
+@media (max-width: 44rem) {
+  .switch { flex-wrap: nowrap; width: 100%; }
+  .switch button { flex: 1; display: grid; line-height: 1.15; min-height: 3.25rem; align-content: center; padding: 0.4rem 0.25rem; }
+  .switch small { display: block; font-size: 0.72rem; }
+}
 
 /* atlas */
 .atlas { display: block; }
@@ -146,13 +151,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .panel-body { display: grid; gap: 1rem; }
 .panel-close { position: absolute; top: 0.6rem; right: 0.6rem; width: 2rem; height: 2rem; }
 .panel-body > h3 { padding-right: 2rem; }
-@container (max-width: 44rem) {
+@container (max-width: 59rem) {
   .dock { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 0; height: auto; transition-property: grid-template-rows; }
   .dock[data-open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 22rem; }
-  .map-area { flex: none; overflow-x: auto; }
-  .map-area svg { width: 100%; min-width: 46rem; height: auto; }
+  .map-area { flex: none; }
+  .map-area svg { height: auto; }
   .panel { border-left: 0; border-top: var(--bw) solid var(--line); }
   .panel-in { width: auto; }
+}
+.swipe-hint { display: none; }
+@container (max-width: 44rem) {
+  .map-area { overflow-x: auto; }
+  .map-area svg { min-width: 46rem; }
+  .map-area[data-more] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
+  .swipe-hint { display: block; padding: 0.35rem 0.75rem; font: 500 0.8rem var(--f-label); letter-spacing: 0.04em; color: var(--muted); text-align: right; border-bottom: var(--bw) solid var(--line); }
+  .swipe-hint[hidden] { display: none; }
 }
 .badge { display: inline-flex; align-items: center; gap: 0.4rem; font: 600 0.72rem/1 var(--f-label); letter-spacing: 0.1em; text-transform: uppercase; padding: 0.35rem 0.6rem; border-radius: var(--r-pill); border: var(--bw) solid currentColor; width: fit-content; }
 .badge.p { color: var(--p); } .badge.gray { color: var(--gray); } .badge.npc { color: var(--npc); } .badge.nph { color: var(--nph); }
@@ -207,6 +220,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stat { display: grid; gap: 0.1rem; }
 .stat b { font: 600 1.6rem var(--f-mono); font-variant-numeric: tabular-nums; }
 .stat span { font: 600 0.7rem var(--f-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.btn-row { gap: 0.5rem; align-items: center; }
+.btn-row button { min-height: 2.75rem; font-size: 0.9rem; }
+.field-error { color: var(--nph); font-size: 0.88rem; font-weight: 600; }
+.field-error[hidden] { display: none; }
 .status { font-size: 0.98rem; min-height: 1.6em; }
 .status.ok { color: var(--p); font-weight: 600; }
 .primary { border: 0; background: var(--ink); color: var(--paper); border-radius: var(--r-md); padding: 0.6rem 1rem; font-weight: 600; }
@@ -330,6 +347,13 @@ main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem
 .cg-curve.hot .cg-dot { fill: var(--ink); }
 .cg-label { font-weight: 600; fill: var(--ink); }
 .cls-cap { font-size: 0.875rem; color: var(--muted); }
+@media (min-width: 70rem) {
+  .cls { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 1rem 2rem; align-items: start; }
+  .cg-host { grid-column: 1; grid-row: 1; }
+  .cls-cap { grid-column: 1; grid-row: 2; }
+  .cls-table { grid-column: 2; grid-row: 1 / span 2; max-width: 26rem; }
+  .cls > .scale-note { grid-column: 1 / -1; }
+}
 .cls-table { border-collapse: collapse; font-size: 0.9rem; width: 100%; max-width: 36rem; }
 .cls-table caption { text-align: left; font: 600 0.75rem/1.4 var(--f-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-bottom: 0.4rem; }
 .cls-table th, .cls-table td { padding: 0.35rem 0.6rem; border-top: var(--bw) solid var(--line); text-align: left; font-weight: 400; }

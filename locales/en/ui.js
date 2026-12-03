@@ -31,6 +31,7 @@ export default {
       sectionLabel: "Map of the classes",
       sheet: "Sheet 1 · Decision problems, assuming P ≠ NP",
       showAll: "Show all reductions",
+      swipeHint: "Swipe to see NP",
       svgLabel: "Diagram of the classes P, NP, NP-complete and NP-hard with problems placed on it",
       selected: "Selected: {name}, {class}",
       inPHere: "in P in this world",
@@ -101,6 +102,7 @@ export default {
         tabs: { label: "Chart", raw: "n² vs 2ⁿ vs n!", cls: "By class" },
         n: "n =",
         rate: "10⁹ steps per second",
+        rawNote: "Salesman routes number (n − 1)!/2, which grows like n!.",
         offScale: "{value} (off the scale)",
         ticks: { microsecond: "1 µs", second: "1 s", year: "1 year", universe: "age of the universe" },
         units: {

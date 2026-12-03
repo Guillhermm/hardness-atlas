@@ -10,7 +10,7 @@ import { EDGES as HAM_EDGES, N as HAM_N } from "../js/check-cases/hamiltonian.js
 import { EDGES as COLOR_EDGES, N as COLOR_N, bfsColor } from "../js/check-cases/two-coloring.js";
 import { N as COMPOSITE } from "../js/check-cases/factoring.js";
 import { COORDS, dist } from "../js/check-cases/tsp.js";
-import { DEFAULT_STEPS, STEP_CAP, clampSteps, goldbachPair, runCountdown, runGoldbachSearch } from "../js/check-cases/halting.js";
+import { DEFAULT_STEPS, STEP_CAP, clampSteps, goldbachPair, parseSteps, resultKey, runCountdown, runGoldbachSearch } from "../js/check-cases/halting.js";
 import { factorial, newSearch, permutationAt, runSearch, stepSearch } from "../js/check-cases/util.js";
 import { INSTANCE } from "../js/subset-sum.js";
 
@@ -233,7 +233,7 @@ const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1])
 test("every placeholder in every language's case copy is a number the code computes", () => {
   const supplied = (c) => {
     const names = new Set(Object.keys(c.facts));
-    if (c.kind === "demo") for (const k of ["steps", "k", "last", "p", "q"]) names.add(k);
+    if (c.kind === "demo") for (const k of ["steps", "k", "last", "p", "q", "value"]) names.add(k);
     else {
       for (const cert of samples(c)) for (const k of Object.keys(c.verify(cert).params)) names.add(k);
       if (c.solve) for (const k of Object.keys(c.solve().params)) names.add(k);
@@ -308,4 +308,26 @@ test("the result keys a case can emit are exactly the ones its copy defines", ()
     "tsp-optimal": [...prefixes(6), [0, 1, 2, 3, 4, 5, 6]],
   };
   for (const [id, certs] of Object.entries(cases)) assert.deepEqual([...keysOf(caseById(id), certs)].sort(), [...copyKeys(id)].sort(), id);
+});
+
+test("halting: step input is parsed, empty and non-positive input is rejected, large input is capped", () => {
+  assert.deepEqual(parseSteps("25"), { ok: true, steps: 25 });
+  assert.deepEqual(parseSteps(" 7 "), { ok: true, steps: 7 });
+  assert.deepEqual(parseSteps("1e9"), { ok: true, steps: STEP_CAP });
+  for (const bad of ["abc", "-5", "", "   ", "0", undefined, null, "NaN"]) assert.equal(parseSteps(bad).ok, false, String(bad));
+});
+
+test("halting: the result copy is singular for one step in every language and plural otherwise", () => {
+  for (const lang of ["en", "pt", "es"]) {
+    assert.equal(resultKey(lang, "resultA", { halted: false, steps: 1 }), "resultA.runningOne");
+    assert.equal(resultKey(lang, "resultA", { halted: true, steps: 1 }), "resultA.haltedOne");
+    assert.equal(resultKey(lang, "resultB", { halted: false, steps: 1 }), "resultB.runningOne");
+    assert.equal(resultKey(lang, "resultB", { halted: true, steps: 1, counterexample: 4 }), "resultB.halted");
+    assert.equal(resultKey(lang, "resultA", { halted: false, steps: 2 }), "resultA.running");
+    assert.equal(resultKey(lang, "resultB", { halted: false, steps: 50 }), "resultB.running");
+    for (const key of ["resultA.haltedOne", "resultA.runningOne", "resultB.runningOne"]) {
+      assert.match(translate(lang, `cases.halting.${key}`, { p: 2, q: 2 }), /\b1 (step|paso|passo)\b/, `${lang} ${key}`);
+    }
+    assert.doesNotMatch(translate(lang, "cases.halting.resultA.runningOne"), /steps|pasos|passos/);
+  }
 });

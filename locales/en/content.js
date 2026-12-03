@@ -22,7 +22,7 @@ export default {
     'n-squared': 'comparing all pairs',
     'n-cubed': 'Floyd-Warshall',
     'two-to-n': 'brute-force SAT',
-    'n-factorial': 'brute-force traveling salesman',
+    'n-factorial': 'every ordering of n cities',
   },
   problems: {
     sorting: {
@@ -403,12 +403,16 @@ export default {
       aboutB: 'Program B stops exactly when Goldbach\'s conjecture is false, that is, when some even number above 2 is not the sum of two primes. Nobody knows whether that happens.',
       resultA: {
         halted: 'It stopped after {steps} steps. Seeing it stop is a certificate that it halts.',
+        haltedOne: 'It stopped after 1 step. Seeing it stop is a certificate that it halts.',
         running: 'Still running after {steps} steps. That is all this shows: it may stop later.',
+        runningOne: 'Still running after 1 step. That is all this shows: it may stop later.',
       },
       resultB: {
         halted: 'It stopped at {k}, which is not a sum of two primes.',
         running: 'Still running after {steps} steps. The even numbers from 4 to {last} are each a sum of two primes, for example {last} = {p} + {q}. Nothing has stopped yet, and that does not say whether it ever will.',
+        runningOne: 'Still running after 1 step. The even number 4 is a sum of two primes: 4 = {p} + {q}. Nothing has stopped yet, and that does not say whether it ever will.',
       },
+      stepsInvalid: 'Enter a whole number from 1 to {cap}. Still using {value}.',
       note: 'Seeing a program stop proves that it halts. Not having seen it stop yet proves nothing. Turing proved in 1936 that no algorithm decides this for every program.',
     },
   },

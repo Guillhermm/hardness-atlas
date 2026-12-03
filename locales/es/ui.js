@@ -31,6 +31,7 @@ export default {
       sectionLabel: "Mapa de las clases",
       sheet: "Hoja 1 · Problemas de decisión, suponiendo P ≠ NP",
       showAll: "Mostrar todas las reducciones",
+      swipeHint: "Desliza para ver NP",
       svgLabel: "Diagrama de las clases P, NP, NP-completo y NP-difícil con problemas colocados en él",
       selected: "Seleccionado: {name}, {class}",
       inPHere: "en P en este mundo",
@@ -101,6 +102,7 @@ export default {
         tabs: { label: "Gráfico", raw: "n² vs 2ⁿ vs n!", cls: "Por clase" },
         n: "n =",
         rate: "10⁹ pasos por segundo",
+        rawNote: "Las rutas del agente viajero suman (n − 1)!/2, que crece como n!.",
         offScale: "{value} (fuera de escala)",
         ticks: { microsecond: "1 µs", second: "1 s", year: "1 año", universe: "edad del universo" },
         units: {

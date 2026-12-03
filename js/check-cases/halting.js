@@ -50,6 +50,24 @@ export const clampSteps = (value) => {
   return Math.min(n, STEP_CAP);
 };
 
+// Reads the step field. Empty, non-numeric and below-one input is rejected so the view can keep the previous value;
+// anything above the cap is clamped to it.
+export const parseSteps = (raw) => {
+  const text = String(raw ?? "").trim();
+  const n = text === "" ? NaN : Number(text);
+  if (!Number.isFinite(n) || n < 1) return { ok: false };
+  return { ok: true, steps: clampSteps(n) };
+};
+
+// The copy key for a result: "halted" or "running", with the "One" form where the language's plural rule says
+// the count is singular. Halted results of program B carry no count, so they never switch.
+export const resultKey = (lang, group, result) => {
+  const outcome = result.halted ? "halted" : "running";
+  const counted = !(group === "resultB" && result.halted);
+  const one = counted && new Intl.PluralRules(lang).select(result.steps) === "one";
+  return `${group}.${outcome}${one ? "One" : ""}`;
+};
+
 export default {
   id: "halting",
   problemId: "halting",
