@@ -85,11 +85,11 @@ test("every translation key used by the new views exists in English", () => {
     assert.doesNotThrow(() => translate("en", `ui.views.${name}.title`));
     assert.doesNotThrow(() => translate("en", `ui.views.${name}.intro`));
   }
-  for (const k of ["idle", "solved", "short", "over"]) assert.doesNotThrow(() => translate("en", `ui.views.check.status.${k}`));
+  for (const k of ["idle", "solved", "short", "over"]) assert.doesNotThrow(() => translate("en", `cases.subset-sum.result.${k}`));
 });
 
 test("the new views contain no style attribute, inline handler or single-quoted string", () => {
-  for (const n of ["growth", "check", "history", "plate"]) {
+  for (const n of ["growth", "check", "check-graph", "history", "plate"]) {
     const src = readFileSync(new URL(`../js/views/${n}.js`, import.meta.url), "utf8");
     assert.doesNotMatch(src, /\bstyle:/, n);
     assert.doesNotMatch(src, /innerHTML/, n);

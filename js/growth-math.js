@@ -1,3 +1,5 @@
+import { formatNumber, superscript } from './format.js';
+
 // Everything is in log10 of seconds unless stated otherwise, so 13.8 billion years
 // and 100! both fit in a float.
 export const YEAR = 3.156e7;
@@ -61,3 +63,57 @@ export const humanize = (lg) => {
 };
 
 export const outOfScale = (lg) => lg > LMAX;
+
+// "By class" chart: step counts, not times. Each curve is the formula itself, floored at one step
+// so a curve that is 0 at n = 1 (log n, n log n) can sit on a logarithmic axis.
+export const CLASS_N_MIN = 1;
+export const CLASS_N_MAX = 20;
+export const CLASS_TABLE_N = [10, 20];
+
+export const CLASS_CURVES = [
+  { id: 'o1', label: 'O(1)', log10: () => 0 },
+  { id: 'o-log-n', label: 'O(log n)', log10: (n) => Math.max(0, Math.log10(Math.log2(n))) },
+  { id: 'o-n', label: 'O(n)', log10: (n) => Math.log10(n) },
+  { id: 'o-n-log-n', label: 'O(n log n)', log10: (n) => Math.max(0, Math.log10(n * Math.log2(n))) },
+  { id: 'o-n-squared', label: 'O(n²)', log10: (n) => 2 * Math.log10(n) },
+  { id: 'o-two-to-n', label: 'O(2ⁿ)', log10: (n) => n * Math.log10(2) },
+  { id: 'o-n-factorial', label: 'O(n!)', log10: log10Fact },
+];
+
+// 10 ** log10 drifts in the last digits (2^10 comes out as 1019.99...), so snap to a whole number when it is one.
+export const classSteps = (curve, n) => {
+  const value = 10 ** curve.log10(n);
+  const whole = Math.round(value);
+  return Math.abs(value - whole) < 1e-9 * value ? whole : value;
+};
+
+// The axis runs from 1 step to the whole decade above the largest value drawn; gridlines every three decades.
+export const classAxisMax = () => Math.ceil(Math.max(...CLASS_CURVES.map((c) => c.log10(CLASS_N_MAX))));
+export const classGridExponents = () => Array.from({ length: Math.floor(classAxisMax() / 3) + 1 }, (_, i) => i * 3);
+
+// Moves labels apart so neighbors are at least `gap` apart, keeping their order, inside [min, max].
+// Input and output are positions in the same order.
+export const dodge = (ys, gap, min, max) => {
+  const order = ys.map((y, i) => i).sort((a, b) => ys[a] - ys[b]);
+  const out = [...ys];
+  for (let k = 0; k < order.length; k++) {
+    const i = order[k];
+    out[i] = Math.max(ys[i], min, k ? out[order[k - 1]] + gap : min);
+  }
+  for (let k = order.length - 1; k >= 0; k--) {
+    const i = order[k];
+    out[i] = Math.min(out[i], max, k < order.length - 1 ? out[order[k + 1]] - gap : max);
+  }
+  return out;
+};
+
+// A step count for the table: whole numbers in full up to a quadrillion, then 2.43 × 10¹⁸.
+export const stepsText = (lang, value) => {
+  if (value >= 1e15) {
+    const exponent = Math.floor(Math.log10(value));
+    return `${formatNumber(lang, value / 10 ** exponent)} × 10${superscript(exponent)}`;
+  }
+  return Number.isInteger(value) ? formatNumber(lang, value, {}) : formatNumber(lang, value);
+};
+
+export const gridLabel = (exponent) => (exponent === 0 ? '1' : `10${superscript(exponent)}`);

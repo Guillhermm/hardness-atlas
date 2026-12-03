@@ -1,100 +1,329 @@
 import { h } from "../dom.js";
-import { BRUTE_CHUNK, INSTANCE, describePick, maskToIndices, newBrute, stepBrute, subsetCount, sumOfMask } from "../subset-sum.js";
+import problems from "../../data/problems.js";
+import { CASES, DEFAULT_CASE, caseById } from "../check-cases/index.js";
+import { DEFAULT_STEPS, STEP_CAP, clampSteps, runCountdown, runGoldbachSearch } from "../check-cases/halting.js";
+import { chunkFor, newSearch, stepSearch } from "../check-cases/util.js";
 import { formatNumber } from "../format.js";
-import { plateFoot, plateHead } from "./plate.js";
+import { drawGraph } from "./check-graph.js";
+import { plateFoot, plateHead, sourceLine } from "./plate.js";
 
-const { numbers, target } = INSTANCE;
-
-// The pick survives a language change; a running search does not.
-const state = { picked: new Set(), tried: 0, note: null };
+// The chosen problem and each problem's certificate survive a language change; a running search does not.
+const state = { caseId: DEFAULT_CASE, certs: {} };
 let frame = 0;
 
 const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
+export const emptyCert = (c) => {
+  const { mode, items, fields } = c.input;
+  if (mode === "colors") return items.map(() => null);
+  if (mode === "fields") return fields.map(() => "");
+  return [];
+};
+
+const classKeyOf = (c) => {
+  const problem = problems.find((p) => p.id === c.problemId);
+  return problem.undecidable ? "undecidable" : problem.cls;
+};
+
 export const render = (root, ctx) => {
   const { t, lang } = ctx;
   const nf = (value) => formatNumber(lang, value, {});
+  // Numbers go through the locale; strings (a clause, a list of distances) pass as they are.
+  const fmt = (params) => Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "number" ? nf(v) : v]));
+  const copy = (c, key, params = {}) => t(`cases.${c.id}.${key}`, fmt({ ...c.facts, ...params }));
 
-  // A previous render may have left a search running on nodes that are gone.
   cancelAnimationFrame(frame);
-  state.tried = 0;
-  state.note = null;
 
-  const sumEl = h("b", {});
-  const checksEl = h("b", {});
-  const triedEl = h("b", {});
-  const statusEl = h("p", { class: "status", "aria-live": "polite" });
-  const bruteBtn = h("button", { type: "button", class: "primary" }, t("ui.views.check.brute"));
-  const clearBtn = h("button", { type: "button", class: "ghost" }, t("ui.views.check.clear"));
-  const buttons = numbers.map((value, i) => h("button", {
+  const host = h("div", { class: "case" });
+  const chips = CASES.map((c) => h("button", {
     type: "button",
-    class: "num",
-    "aria-pressed": "false",
+    class: "case-chip",
+    "aria-pressed": String(c.id === state.caseId),
     onclick: () => {
-      if (state.picked.has(i)) state.picked.delete(i);
-      else state.picked.add(i);
-      state.note = null;
-      update();
+      state.caseId = c.id;
+      chips.forEach((chip, i) => chip.setAttribute("aria-pressed", String(CASES[i].id === c.id)));
+      show();
     },
-  }, nf(value)));
+  }, t(`cases.${c.id}.chip`)));
 
-  const update = () => {
-    const sum = sumOfMask(numbers, [...state.picked].reduce((mask, i) => mask | (1 << i), 0));
-    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(state.picked.has(i))));
-    sumEl.textContent = nf(sum);
-    checksEl.textContent = nf(Math.max(0, state.picked.size - 1));
-    triedEl.textContent = nf(state.tried);
-    const pick = describePick(sum, target, state.picked.size);
-    statusEl.classList.toggle("ok", pick.key === "solved");
-    statusEl.textContent = state.note ?? t(`ui.views.check.status.${pick.key}`, { ...pick.params, count: nf(pick.params.count ?? 0), sums: nf(pick.params.sums ?? 0), diff: nf(pick.params.diff ?? 0) });
+  const show = () => {
+    cancelAnimationFrame(frame);
+    const c = caseById(state.caseId);
+    host.replaceChildren(c.kind === "demo" ? haltingCard(c) : verifyCard(c));
   };
 
-  // aria-disabled instead of disabled: a disabled button drops keyboard focus mid-search.
-  const setBusy = (busy) => {
-    bruteBtn.setAttribute("aria-disabled", String(busy));
+  const heading = (c) => h("header", { class: "case-head" },
+    h("h3", { id: "case-title" }, t(`problems.${c.problemId}.name`)),
+    h("span", { class: `class-tag ${classKeyOf(c)}` }, c.kind === "demo" ? `${t(`classes.${classKeyOf(c)}`)} · ${t("ui.views.check.demoTag")}` : t(`classes.${classKeyOf(c)}`)));
+
+  const stat = (label, value) => h("div", { class: "stat" }, h("span", {}, label), value);
+
+  const instanceBlock = (c, certificate) => {
+    const d = c.display;
+    const label = copy(c, "instance");
+    let visual = null;
+    if (d.type === "numbers") visual = stat(t("ui.views.check.target"), h("b", {}, nf(d.target)));
+    if (d.type === "clauses") visual = h("ul", { class: "clauses mono" }, d.clauses.map((text) => h("li", {}, text)));
+    if (d.type === "number") visual = h("b", { class: "big-number" }, nf(d.value));
+    if (d.type === "graph") {
+      const edgeText = d.edges.map(([a, b]) => `${d.nodes[a].label}-${d.nodes[b].label}`).join(", ");
+      const mode = c.input.mode;
+      const svgHost = h("div", { class: "g-host" });
+      const draw = () => svgHost.replaceChildren(drawGraph({
+        nodes: d.nodes,
+        edges: d.edges,
+        route: mode === "order" ? certificate.get() : [],
+        colors: mode === "colors" ? certificate.get() : null,
+        label: `${label} ${t("ui.views.check.edges")}: ${edgeText}`,
+      }));
+      draw();
+      certificate.watch(draw);
+      visual = h("div", { class: "g-wrap" }, svgHost, h("p", { class: "edge-list" }, `${t("ui.views.check.edges")}: ${edgeText}`));
+    }
+    if (d.type === "cities") {
+      const svgHost = h("div", { class: "g-host" });
+      const draw = () => svgHost.replaceChildren(drawGraph({ nodes: d.nodes, route: certificate.get(), legLabel: d.distance, label }));
+      draw();
+      certificate.watch(draw);
+      const letters = d.nodes.map((n) => n.label);
+      const table = h("table", { class: "dist-table" },
+        h("thead", {}, h("tr", {}, h("td", {}), letters.map((l) => h("th", { scope: "col" }, l)))),
+        h("tbody", {}, d.nodes.map((n, i) => h("tr", {}, h("th", { scope: "row" }, n.label), d.nodes.map((_, j) => h("td", {}, i === j ? "" : String(d.distance(i, j))))))));
+      visual = h("div", { class: "g-wrap" }, svgHost, h("details", { class: "dist" }, h("summary", {}, t("ui.views.check.distances")), table));
+    }
+    return h("div", { class: "instance" },
+      h("p", { class: "eyebrow" }, t("ui.views.check.instance")),
+      h("p", {}, label),
+      visual);
   };
-  bruteBtn.addEventListener("click", () => {
-    if (bruteBtn.getAttribute("aria-disabled") === "true") return;
-    setBusy(true);
-    const total = subsetCount(numbers);
-    const chunk = prefersReducedMotion() ? total : BRUTE_CHUNK;
-    let brute = newBrute();
-    const step = () => {
-      if (!bruteBtn.isConnected) return;
-      brute = stepBrute(numbers, target, brute, chunk);
-      state.tried = brute.mask;
-      triedEl.textContent = nf(state.tried);
-      if (!brute.done) {
-        frame = requestAnimationFrame(step);
+
+  const verifyCard = (c) => {
+    const { mode, items, fields } = c.input;
+    let cert = state.certs[c.id] ?? emptyCert(c);
+    state.certs[c.id] = cert;
+    const watchers = [];
+    const certificate = { get: () => cert, watch: (fn) => watchers.push(fn) };
+    const setCert = (next) => {
+      cert = next;
+      state.certs[c.id] = next;
+      watchers.forEach((fn) => fn());
+      sync();
+      resetResult();
+    };
+
+    const statusEl = h("p", { class: "status", "aria-live": "polite" }, t("ui.views.check.unchecked"));
+    const stepsEl = h("b", {}, "0");
+    const resetResult = () => {
+      statusEl.className = "status";
+      statusEl.textContent = t("ui.views.check.unchecked");
+      stepsEl.textContent = "0";
+    };
+
+    const buttons = [];
+    let inputs = [];
+    if (mode === "fields") {
+      inputs = fields.map((f, i) => h("label", { class: "case-field" },
+        h("span", {}, t("ui.views.check.numberField", { n: i + 1 })),
+        h("input", {
+          type: "number",
+          inputmode: "numeric",
+          min: f.min,
+          max: f.max,
+          value: cert[i] ?? "",
+          oninput: (event) => {
+            const next = [...cert];
+            next[i] = event.target.value;
+            cert = next;
+            state.certs[c.id] = next;
+            resetResult();
+          },
+        })));
+    } else {
+      items.forEach((item, i) => buttons.push(h("button", {
+        type: "button",
+        class: mode === "set" && c.display.type === "numbers" ? "num" : "num node",
+        "aria-pressed": "false",
+        onclick: () => {
+          if (mode === "set") setCert(cert.includes(i) ? cert.filter((x) => x !== i) : [...cert, i].sort((a, b) => a - b));
+          if (mode === "order") setCert(cert.includes(i) ? cert.slice(0, cert.indexOf(i)) : [...cert, i]);
+          if (mode === "colors") setCert(cert.map((v, k) => (k === i ? (v === null ? 0 : v === 0 ? 1 : null) : v)));
+        },
+      }, item.label)));
+    }
+
+    const sync = () => {
+      buttons.forEach((b, i) => {
+        const item = items[i];
+        let pressed = false;
+        let name = item.label;
+        let shown = item.label;
+        if (mode === "set") pressed = cert.includes(i);
+        if (mode === "order") {
+          const at = cert.indexOf(i);
+          pressed = at >= 0;
+          if (pressed) {
+            name = t("ui.views.check.position", { label: item.label, n: nf(at + 1) });
+            shown = `${item.label} ${at + 1}`;
+          }
+        }
+        if (mode === "colors") {
+          pressed = cert[i] !== null;
+          name = pressed ? t("ui.views.check.colored", { label: item.label, n: nf(cert[i] + 1) }) : t("ui.views.check.uncolored", { label: item.label });
+          if (pressed) shown = `${item.label} ${cert[i] + 1}`;
+        }
+        b.setAttribute("aria-pressed", String(pressed));
+        b.setAttribute("aria-label", name);
+        b.textContent = shown;
+      });
+    };
+
+    const verifyBtn = h("button", {
+      type: "button",
+      class: "primary",
+      onclick: () => {
+        const input = mode === "fields" ? cert.map((v) => (v === "" ? NaN : Number(v))) : cert;
+        const r = c.verify(input);
+        statusEl.className = `status${r.ok && !r.partial ? " ok" : ""}`;
+        statusEl.textContent = copy(c, `result.${r.key}`, r.params);
+        stepsEl.textContent = nf(r.steps);
+      },
+    }, t("ui.views.check.verify"));
+    const fillBtn = h("button", {
+      type: "button",
+      class: "ghost",
+      onclick: () => {
+        cancelAnimationFrame(frame);
+        const next = c.example();
+        if (mode === "fields") {
+          cert = next.map(String);
+          state.certs[c.id] = cert;
+          inputs.forEach((label, i) => { label.querySelector("input").value = cert[i]; });
+          resetResult();
+        } else setCert(next);
+      },
+    }, t("ui.views.check.fill"));
+    const clearBtn = h("button", {
+      type: "button",
+      class: "ghost",
+      onclick: () => {
+        if (mode === "fields") {
+          cert = emptyCert(c);
+          state.certs[c.id] = cert;
+          inputs.forEach((label) => { label.querySelector("input").value = ""; });
+          resetResult();
+        } else setCert(emptyCert(c));
+      },
+    }, t("ui.views.check.clear"));
+
+    // Find side.
+    const testedEl = h("b", {}, "0");
+    const findStatus = h("p", { class: "status", "aria-live": "polite" });
+    const findBtn = h("button", { type: "button", class: "primary" }, c.solve ? t("ui.views.check.solve") : t("ui.views.check.bruteForce"));
+    const setBusy = (busy) => findBtn.setAttribute("aria-disabled", String(busy));
+    const finish = (found, params) => {
+      findStatus.textContent = copy(c, "found", params);
+      setBusy(false);
+      resetResult();
+      if (mode === "fields") {
+        cert = found.map(String);
+        state.certs[c.id] = cert;
+        inputs.forEach((label, i) => { label.querySelector("input").value = cert[i]; });
+      } else setCert(found);
+    };
+    findBtn.addEventListener("click", () => {
+      if (findBtn.getAttribute("aria-disabled") === "true") return;
+      findStatus.textContent = "";
+      if (c.solve) {
+        const r = c.solve();
+        testedEl.textContent = nf(r.params.steps);
+        finish(r.cert, r.params);
         return;
       }
-      state.picked = new Set(maskToIndices(numbers, brute.first));
-      state.note = t("ui.views.check.bruteDone", { total: nf(total), found: nf(brute.found), target: nf(target) });
-      update();
-      setBusy(false);
+      setBusy(true);
+      const chunk = prefersReducedMotion() ? c.search.total : chunkFor(c.search.total);
+      let run = newSearch();
+      const step = () => {
+        if (!findBtn.isConnected) return;
+        run = stepSearch(c.search, run, chunk);
+        testedEl.textContent = nf(run.next);
+        if (!run.done) {
+          frame = requestAnimationFrame(step);
+          return;
+        }
+        finish(c.searchCert(run), c.searchParams(run));
+      };
+      frame = requestAnimationFrame(step);
+    });
+
+    const candidates = c.solve ? c.facts.colorings : c.search.total;
+    const controls = mode === "fields"
+      ? h("div", { class: "case-fields" }, inputs)
+      : h("div", { class: mode === "set" && c.display.type === "numbers" ? "nums" : "nums nodes", role: "group", "aria-label": t("ui.views.check.certificate") }, buttons);
+    sync();
+
+    return h("section", { class: "case-card", "aria-labelledby": "case-title" },
+      heading(c),
+      instanceBlock(c, certificate),
+      h("div", { class: "question" }, h("p", { class: "eyebrow" }, t("ui.views.check.questionLabel")), h("p", { class: "q-line" }, copy(c, "question"))),
+      h("div", { class: "halves" },
+        h("div", { class: "half" },
+          h("h4", {}, t("ui.views.check.checkTitle")),
+          h("p", { class: "case-hint" }, t("ui.views.check.checkHint")),
+          h("p", {}, copy(c, "certificate")),
+          controls,
+          h("div", { class: "demo-row" }, verifyBtn, fillBtn, clearBtn),
+          statusEl,
+          stat(t("ui.views.check.stepsLabel"), stepsEl)),
+        h("div", { class: "half" },
+          h("h4", {}, t("ui.views.check.findTitle")),
+          h("p", { class: "case-hint" }, t("ui.views.check.findHint")),
+          h("p", {}, copy(c, "findIntro")),
+          h("div", { class: "demo-row" }, stat(t("ui.views.check.candidatesLabel"), h("b", {}, nf(candidates))), stat(t("ui.views.check.testedLabel"), testedEl)),
+          h("div", { class: "demo-row" }, findBtn),
+          findStatus)),
+      h("p", { class: "scale-note" }, copy(c, "note")),
+      sourceLine(ctx, c.sources));
+  };
+
+  const haltingCard = (c) => {
+    const program = ({ key, code, run, resultKey }) => {
+      const status = h("p", { class: "status", "aria-live": "polite" }, t("ui.views.check.unchecked"));
+      const input = h("input", { type: "number", min: 1, max: STEP_CAP, value: DEFAULT_STEPS, id: `steps-${key}` });
+      const go = h("button", {
+        type: "button",
+        class: "primary",
+        onclick: () => {
+          const steps = clampSteps(input.value);
+          input.value = steps;
+          const r = run(steps);
+          status.textContent = r.halted
+            ? copy(c, `${resultKey}.halted`, { steps: r.steps, k: r.counterexample ?? 0 })
+            : copy(c, `${resultKey}.running`, { steps: r.steps, last: r.lastTested ?? 0, p: r.pair?.[0] ?? 0, q: r.pair?.[1] ?? 0 });
+        },
+      }, t("ui.views.check.run"));
+      return h("div", { class: "half" },
+        h("h4", {}, copy(c, `program${key}`)),
+        h("code", { class: "case-code" }, copy(c, `code${key}`)),
+        key === "B" ? h("p", { class: "case-hint" }, copy(c, "aboutB")) : null,
+        h("label", { class: "case-field", for: `steps-${key}` }, h("span", {}, t("ui.views.check.stepsField")), input),
+        h("div", { class: "demo-row" }, go),
+        status);
     };
-    frame = requestAnimationFrame(step);
-  });
-  clearBtn.addEventListener("click", () => {
-    cancelAnimationFrame(frame);
-    setBusy(false);
-    state.picked.clear();
-    state.tried = 0;
-    state.note = null;
-    update();
-  });
+    return h("section", { class: "case-card", "aria-labelledby": "case-title" },
+      heading(c),
+      h("div", { class: "question" }, h("p", { class: "eyebrow" }, t("ui.views.check.questionLabel")), h("p", { class: "q-line" }, copy(c, "question"))),
+      h("p", {}, copy(c, "intro")),
+      h("div", { class: "halves" },
+        program({ key: "A", run: runCountdown, resultKey: "resultA" }),
+        program({ key: "B", run: runGoldbachSearch, resultKey: "resultB" })),
+      h("p", { class: "scale-note" }, copy(c, "note")),
+      sourceLine(ctx, c.sources));
+  };
 
-  const demo = h("div", { class: "demo" },
-    h("div", { class: "demo-row" },
-      h("div", { class: "stat" }, h("span", {}, t("ui.views.check.target")), h("b", {}, nf(target))),
-      h("div", { class: "stat" }, h("span", {}, t("ui.views.check.sum")), sumEl),
-      h("div", { class: "stat" }, h("span", {}, t("ui.views.check.checks")), checksEl),
-      h("div", { class: "stat" }, h("span", {}, t("ui.views.check.tried")), triedEl)),
-    h("div", { class: "nums", role: "group", "aria-label": t("ui.views.check.numbers") }, buttons),
-    statusEl,
-    h("div", { class: "demo-row" }, bruteBtn, clearBtn),
-    h("p", { class: "scale-note" }, t("ui.views.check.scale", { subsets: nf(subsetCount(numbers)), numbers: nf(numbers.length) })));
-
-  update();
-  root.append(h("div", { class: "plate" }, plateHead(ctx, "check", h("p", {}, t("ui.views.check.detail"))), demo, plateFoot(ctx)));
+  show();
+  root.append(h("div", { class: "plate" },
+    plateHead(ctx, "check"),
+    h("div", { class: "case-chips", role: "group", "aria-label": t("ui.views.check.cases") }, chips),
+    host,
+    plateFoot(ctx)));
 };

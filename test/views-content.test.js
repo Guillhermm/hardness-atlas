@@ -1,0 +1,180 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
+import timeline from "../data/timeline.js";
+import { byClass, byText, installDom } from "./fake-dom.js";
+
+installDom();
+for (const code of LANGUAGES) await loadLocale(code);
+const { h } = await import("../js/dom.js");
+const history = await import("../js/views/history.js");
+const growth = await import("../js/views/growth.js");
+const check = await import("../js/views/check.js");
+
+const ctxFor = (lang = "en", prefs = {}) => ({ lang, t: (key, params) => translate(lang, key, params), prefs, savePrefs() { this.saved = true; } });
+const mount = (view, ctx) => {
+  const root = h("section");
+  view.render(root, ctx);
+  return root;
+};
+
+test("history renders every timeline event, in order, with its text unchanged", () => {
+  for (const lang of LANGUAGES) {
+    const root = mount(history, ctxFor(lang));
+    const items = root.find((el) => el.tag === "li");
+    assert.equal(items.length, timeline.length);
+    timeline.forEach((e, i) => {
+      const text = items[i].textContent;
+      assert.ok(text.includes(String(e.year)), `${lang} ${e.id} year`);
+      assert.ok(text.includes(translate(lang, `timeline.${e.id}.who`)), `${lang} ${e.id} who`);
+      assert.ok(text.includes(translate(lang, `timeline.${e.id}.what`)), `${lang} ${e.id} what`);
+    });
+  }
+});
+
+test("history: turning points are marked, each event is a focusable named card", () => {
+  const root = mount(history, ctxFor());
+  const items = root.find((el) => el.tag === "li");
+  assert.deepEqual(items.map((li) => li.attrs.class === "major"), timeline.map((e) => e.major === true));
+  assert.equal(items.filter((li) => li.attrs.class === "major").length, 4);
+  for (const li of items) {
+    const card = li.find((el) => el.tag === "article")[0];
+    assert.equal(card.attrs.tabindex, "0");
+    const ids = card.attrs["aria-labelledby"].split(" ");
+    for (const id of ids) assert.ok(li.find((el) => el.attrs.id === id).length === 1, id);
+  }
+  assert.equal(root.find((el) => el.attrs.class === "tag").length, 4);
+});
+
+test("growth: tablist with roving tabindex, arrows wrap, Home and End jump, panels follow", () => {
+  const ctx = ctxFor();
+  const root = mount(growth, ctx);
+  const [raw, cls] = root.find((el) => el.attrs.role === "tab");
+  const [panelRaw, panelCls] = root.find((el) => el.attrs.role === "tabpanel");
+  assert.equal(root.find((el) => el.attrs.role === "tablist").length, 1);
+  assert.deepEqual([raw.attrs["aria-selected"], raw.attrs.tabindex, cls.attrs["aria-selected"], cls.attrs.tabindex], ["true", "0", "false", "-1"]);
+  assert.deepEqual([panelRaw.hidden, panelCls.hidden], [false, true]);
+  assert.equal(raw.textContent, "n² vs 2ⁿ vs n!");
+  assert.equal(cls.textContent, "By class");
+
+  const press = (tab, key) => {
+    const e = tab.dispatch("keydown", { key });
+    return e.defaultPrevented;
+  };
+  assert.equal(press(raw, "ArrowRight"), true);
+  assert.deepEqual([cls.attrs["aria-selected"], cls.attrs.tabindex, panelCls.hidden, panelRaw.hidden], ["true", "0", false, true]);
+  assert.equal(globalThis.document.activeElement, cls);
+  press(cls, "ArrowRight");
+  assert.equal(raw.attrs["aria-selected"], "true");
+  press(raw, "End");
+  assert.equal(cls.attrs["aria-selected"], "true");
+  press(cls, "Home");
+  assert.equal(raw.attrs["aria-selected"], "true");
+  assert.equal(press(raw, "a"), undefined, "other keys are left alone");
+  cls.click();
+  assert.equal(panelCls.hidden, false);
+});
+
+test("growth: the chosen tab is stored in prefs and restored on the next render", () => {
+  const ctx = ctxFor("en", { growthTab: "cls" });
+  const root = mount(growth, ctx);
+  const [, cls] = root.find((el) => el.attrs.role === "tab");
+  assert.equal(cls.attrs["aria-selected"], "true");
+  const [raw] = root.find((el) => el.attrs.role === "tab");
+  raw.click();
+  assert.equal(ctx.prefs.growthTab, "raw");
+  assert.equal(ctx.saved, true);
+  const again = mount(growth, ctxFor("en", { growthTab: "nonsense" }));
+  assert.equal(again.find((el) => el.attrs.role === "tab")[0].attrs["aria-selected"], "true", "an invalid stored value falls back to the module state");
+});
+
+test("growth: the by-class panel has the caption, axis labels, a labeled chart and the table at n = 10 and 20", () => {
+  const root = mount(growth, ctxFor());
+  const text = root.textContent;
+  assert.match(text, /plot formulas that count steps\. They are not measured running times/);
+  assert.match(text, /n \(input size\)/);
+  assert.match(text, /steps \(log scale\)/);
+  for (const label of ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)", "O(2ⁿ)", "O(n!)"]) assert.ok(root.find((el) => el.tag === "text" && el.textContent === label).length === 1, label);
+  const chart = root.find((el) => el.tag === "svg")[0];
+  assert.equal(chart.attrs.role, "img");
+  assert.ok(chart.attrs["aria-label"].length > 20);
+  const table = root.find((el) => el.tag === "table")[0];
+  const rows = table.find((el) => el.tag === "tr");
+  assert.equal(rows.length, 8);
+  assert.deepEqual(rows[0].find((el) => el.tag === "th").map((el) => el.textContent), ["Formula", "n = 10", "n = 20"]);
+  assert.deepEqual(rows[7].children.map((c) => c.textContent), ["O(n!)", "3,628,800", "2.43 × 10¹⁸"]);
+  assert.equal(table.find((el) => el.tag === "caption").length, 1);
+});
+
+test("check: the chip row lists every case and picking one swaps the card", () => {
+  const root = mount(check, ctxFor());
+  const chips = byClass(root, "case-chip");
+  assert.deepEqual(chips.map((c) => c.textContent), ["Subset sum", "3-SAT", "Hamiltonian cycle", "2-coloring", "Factoring", "Shortest tour", "Halting"]);
+  assert.equal(chips[0].attrs["aria-pressed"], "true");
+  chips[1].click();
+  assert.deepEqual(chips.map((c) => c.attrs["aria-pressed"]), ["false", "true", "false", "false", "false", "false", "false"]);
+  assert.match(root.textContent, /Can each variable be set to true or false/);
+  chips[0].click();
+});
+
+test("check: fill an answer, verify, and the result is announced with its step count", () => {
+  const root = mount(check, ctxFor());
+  byText(root, "Fill in an answer").click();
+  byText(root, "Verify").click();
+  const status = root.find((el) => el.attrs["aria-live"] === "polite")[0];
+  assert.match(status.textContent, /^Correct\. 3 numbers took 2 additions to check\.$/);
+  byText(root, "Clear").click();
+  assert.equal(status.textContent, "Not verified yet.");
+  byText(root, "Verify").click();
+  assert.equal(status.textContent, "Tap numbers to build a group first.");
+});
+
+test("check: brute force reports its computed result and the button stays focusable", () => {
+  const root = mount(check, ctxFor());
+  const find = byText(root, "Search by brute force");
+  find.click();
+  assert.equal(find.attrs["aria-disabled"], "false");
+  assert.equal("disabled" in find.attrs, false);
+  assert.match(root.textContent, /Brute force tested 4,096 subsets and found 19 that add up to 222\./);
+});
+
+test("check: halting runs for a capped number of steps and never claims it will not stop", () => {
+  const root = mount(check, ctxFor());
+  byClass(root, "case-chip")[6].click();
+  const inputs = root.find((el) => el.tag === "input");
+  const runs = root.find((el) => el.tag === "button" && el.textContent === "Run");
+  assert.equal(runs.length, 2);
+  inputs[1].value = "999999999";
+  runs[1].click();
+  assert.equal(inputs[1].value, 100000, "the input is clamped to the cap");
+  const results = root.find((el) => el.attrs["aria-live"] === "polite");
+  assert.match(results[1].textContent, /^Still running after 100,000 steps\. The even numbers from 4 to 200,002 are each a sum of two primes/);
+  assert.doesNotMatch(results[1].textContent, /never|forever/i);
+  inputs[0].value = "3";
+  runs[0].click();
+  assert.match(results[0].textContent, /^Still running after 3 steps/);
+  inputs[0].value = "6";
+  runs[0].click();
+  assert.match(results[0].textContent, /^It stopped after 6 steps\. Seeing it stop is a certificate/);
+  byClass(root, "case-chip")[0].click();
+});
+
+test("check: the Shortest tour result never celebrates and says it is not proof of optimality", () => {
+  const root = mount(check, ctxFor());
+  byClass(root, "case-chip")[5].click();
+  byText(root, "Fill in an answer").click();
+  byText(root, "Verify").click();
+  const status = root.find((el) => el.attrs["aria-live"] === "polite")[0];
+  assert.match(status.textContent, /does not show that it is the shortest/);
+  assert.equal(status.attrs.class, "status");
+  byClass(root, "case-chip")[0].click();
+});
+
+test("check: the two-coloring case solves in the computed number of steps", () => {
+  const root = mount(check, ctxFor());
+  byClass(root, "case-chip")[3].click();
+  byText(root, "Solve with the efficient method").click();
+  assert.match(root.textContent, /colored the graph in 28 steps: 8 corners and 10 roads/);
+  byClass(root, "case-chip")[0].click();
+});
