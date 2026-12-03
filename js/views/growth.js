@@ -1,7 +1,7 @@
 import { h, svg } from "../dom.js";
 import {
   AXIS_TICKS, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, CLASS_TABLE_N, GROWTH, classAxisMax, classGridExponents, classSteps,
-  dodge, gridLabel, humanize, logSeconds, outOfScale, pos, stepsText,
+  DOT_COUNT, dodge, gridLabel, humanize, isHot, litDots, logSeconds, outOfScale, pos, stepsText,
 } from "../growth-math.js";
 import { durationText, formatNumber } from "../format.js";
 import { GROWTH_TABS, setGrowthTab } from "../preferences.js";
@@ -62,6 +62,7 @@ export const drawClassChart = (host, ctx) => {
     const labelX = m.left + plotW + 10;
     return svg("g", { class: `cg-curve${hot ? " hot" : ""}` },
       svg("polyline", { points: points.join(" "), class: "cg-path" }),
+      svg("rect", { class: "cg-labelplate", x: labelX - 4, y: labelYs[i] - 9, width: c.label.length * (narrow ? 11 : 12) * 0.6 + 8, height: 18 }),
       svg("line", { class: "cg-leader", x1: x(CLASS_N_MAX), y1: ends[i], x2: labelX - 3, y2: labelYs[i] }),
       svg("circle", { class: "cg-dot", cx: x(CLASS_N_MAX), cy: ends[i], r: 3 }),
       svg("text", { class: "cg-label", "font-size": narrow ? 11 : 12, x: labelX, y: labelYs[i], "dominant-baseline": "central" }, c.label));
@@ -141,9 +142,10 @@ const tabList = (ctx, panels, onSelect) => {
 export const render = (root, ctx) => {
   const { t, lang } = ctx;
   const rows = GROWTH.map((fn) => {
-    const bar = h("span", { class: `bar ${fn.cls}` });
+    const bar = svg("svg", { class: "dotbar", viewBox: `0 0 ${DOT_COUNT * 10} 10`, "aria-hidden": "true" },
+      Array.from({ length: DOT_COUNT }, (_, i) => svg("circle", { cx: 5 + i * 10, cy: 5, r: 3 })));
     const value = h("span", { class: "cval" });
-    const row = h("div", { class: "crow" },
+    const row = h("div", { class: `crow${isHot(fn) ? " hot" : ""}` },
       h("span", { class: "cfn" }, fn.label, h("small", {}, t(`growth.${fn.id}`))),
       h("span", { class: "track", "aria-hidden": "true" }, bar),
       value);
@@ -158,7 +160,8 @@ export const render = (root, ctx) => {
     for (const r of rows) {
       const lg = logSeconds(r.fn, currentN);
       const text = durationText(t, lang, humanize(lg));
-      r.bar.style.setProperty("width", `${pos(lg)}%`);
+      const lit = litDots(lg);
+      r.bar.childNodes.forEach((dot, i) => dot.classList.toggle("on", i < lit));
       r.value.textContent = outOfScale(lg) ? t("ui.views.growth.offScale", { value: text }) : text;
     }
   };

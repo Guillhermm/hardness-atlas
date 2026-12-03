@@ -32,6 +32,11 @@ export const logSeconds = (fn, n) => fn.log10(n) - NS_EXPONENT;
 // Bar position in percent along the axis.
 export const pos = (lg) => Math.max(0, Math.min(100, ((lg - LMIN) / (LMAX - LMIN)) * 100));
 
+// The dot row: one lit dot per 1/39 of the axis; the two exponential-and-worse rows turn orange.
+export const DOT_COUNT = 39;
+export const litDots = (lg) => Math.round((pos(lg) / 100) * DOT_COUNT);
+export const isHot = (fn) => fn.id === 'two-to-n' || fn.id === 'n-factorial';
+
 export const AXIS_TICKS = [
   { key: 'microsecond', lg: -6 },
   { key: 'second', lg: 0 },

@@ -98,7 +98,7 @@ test("growth: the by-class panel has the caption, axis labels, a labeled chart a
   assert.match(text, /n \(input size\)/);
   assert.match(text, /steps \(log scale\)/);
   for (const label of ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)", "O(2ⁿ)", "O(n!)"]) assert.ok(root.find((el) => el.tag === "text" && el.textContent === label).length === 1, label);
-  const chart = root.find((el) => el.tag === "svg")[0];
+  const chart = root.find((el) => el.tag === "svg" && el.attrs.role === "img")[0];
   assert.equal(chart.attrs.role, "img");
   assert.ok(chart.attrs["aria-label"].length > 20);
   const table = root.find((el) => el.tag === "table")[0];
@@ -124,7 +124,7 @@ test("check: fill an answer, verify, and the result is announced with its step c
   const root = mount(check, ctxFor());
   byText(root, "Fill in an answer").click();
   byText(root, "Verify").click();
-  const status = root.find((el) => el.attrs["aria-live"] === "polite")[0];
+  const status = byClass(root, "status")[0];
   assert.match(status.textContent, /^Correct\. 3 numbers took 2 additions to check\.$/);
   byText(root, "Clear").click();
   assert.equal(status.textContent, "Not verified yet.");
@@ -167,7 +167,7 @@ test("check: the Shortest tour result never celebrates and says it is not proof 
   byClass(root, "case-chip")[5].click();
   byText(root, "Fill in an answer").click();
   byText(root, "Verify").click();
-  const status = root.find((el) => el.attrs["aria-live"] === "polite")[0];
+  const status = byClass(root, "status")[0];
   assert.match(status.textContent, /does not show that it is the shortest/);
   assert.equal(status.attrs.class, "status");
   byClass(root, "case-chip")[0].click();
@@ -193,7 +193,7 @@ test("growth: the by-class note counts brute-force routes as the tsp-decision fa
 test("growth: the n! row says what it counts and a line under the chart gives the salesman count, in every language", () => {
   for (const lang of LANGUAGES) {
     const root = mount(growth, ctxFor(lang));
-    const row = root.find((el) => el.attrs.class === "crow").at(-1);
+    const row = byClass(root, "crow").at(-1);
     assert.ok(row.textContent.includes(translate(lang, "growth.n-factorial")), lang);
     assert.doesNotMatch(row.textContent, /brute|fuerza|força/i, lang);
     assert.ok(root.textContent.includes(translate(lang, "ui.views.growth.rawNote")), lang);
@@ -229,4 +229,52 @@ test("check: halting says 1 step in the singular and shows a message for bad inp
     assert.equal(inputs[0].getAttribute("aria-invalid"), null);
     byClass(root, "case-chip")[0].click();
   }
+});
+
+test("growth: each row is a dot row of 39 dots and the slider lights as many as litDots says", async () => {
+  const { DOT_COUNT, GROWTH, litDots, logSeconds } = await import("../js/growth-math.js");
+  const root = mount(growth, ctxFor());
+  const rows = byClass(root, "crow");
+  assert.equal(rows.length, GROWTH.length);
+  rows.forEach((row, i) => {
+    const bar = byClass(row, "dotbar")[0];
+    assert.equal(bar.children.length, DOT_COUNT);
+    const on = bar.children.filter((dot) => dot.classList.contains("on")).length;
+    assert.equal(on, litDots(logSeconds(GROWTH[i], 30)), GROWTH[i].id);
+  });
+  assert.deepEqual(rows.map((r) => r.attrs.class.includes("hot")), GROWTH.map((f) => f.id === "two-to-n" || f.id === "n-factorial"));
+});
+
+test("history: the thread path starts above the first knot, bows between knots and ends on an open tail", async () => {
+  const { threadPath } = await import("../js/views/history.js");
+  const knots = [{ x: 10, y: 40 }, { x: 10, y: 140 }, { x: 10, y: 300 }];
+  const { d, open } = threadPath(knots, 110);
+  assert.ok(d.startsWith("M10 16L10 40"));
+  assert.equal((d.match(/C/g) ?? []).length, 2);
+  assert.match(d, /10 140C/);
+  assert.ok(d.endsWith("10 300"));
+  assert.ok(open.startsWith("M10 300C"));
+  assert.ok(open.endsWith("10 410"));
+  const bows = [...d.matchAll(/C(-?[\d.]+) /g)].map((m) => Number(m[1]) - 10);
+  assert.ok(bows[0] * bows[1] < 0, "alternating sides");
+  assert.ok(threadPath([{ x: 3, y: 50 }], 20).d.startsWith("M3 26"));
+});
+
+test("history: the page adds the thread layer and the open-ended note", () => {
+  const root = mount(history, ctxFor());
+  assert.equal(byClass(root, "tl-thread").length, 1);
+  assert.match(root.textContent, /P vs NP is still open/);
+});
+
+test("check: the haystack card is gone, the first real case opens by default and each case has its own field", () => {
+  const root = mount(check, ctxFor());
+  const chips = byClass(root, "case-chip");
+  assert.equal(chips.length, 7);
+  assert.equal(chips[0].attrs["aria-pressed"], "true");
+  assert.equal(root.textContent.includes("Any n"), false);
+  assert.equal(byClass(root, "hay").length, 1);
+  chips[6].click();
+  assert.equal(byClass(root, "hay").length, 0, "halting has no finite field");
+  assert.equal(byClass(root, "hay-row").length, 1);
+  chips[0].click();
 });

@@ -169,3 +169,14 @@ test('chart size: capped at 960 with height 400 above 760, 340 up to 760, 300 wh
   assert.equal(labelGap(960), 16);
   assert.equal(labelGap(479), 14);
 });
+
+test('dot rows: lit dots follow the bar position, from none to all 39', async () => {
+  const { DOT_COUNT, litDots, isHot, LMIN, LMAX } = await import('../js/growth-math.js');
+  assert.equal(DOT_COUNT, 39);
+  assert.equal(litDots(LMIN - 5), 0);
+  assert.equal(litDots(LMAX + 5), 39);
+  assert.equal(litDots((LMIN + LMAX) / 2), Math.round(19.5));
+  const lit = GROWTH.map((fn) => litDots(logSeconds(fn, 30)));
+  assert.deepEqual([...lit].sort((a, b) => a - b), lit, 'faster growth never lights fewer dots');
+  assert.deepEqual(GROWTH.filter(isHot).map((f) => f.id), ['two-to-n', 'n-factorial']);
+});

@@ -3,7 +3,7 @@ import { THEMES } from "./preferences.js";
 import { languageButtons } from "./shell.js";
 
 // Same values as --paper in css/atlas.css and the two theme-color metas in index.html; a test keeps them equal.
-export const THEME_COLORS = Object.freeze({ light: "#E8EDEF", dark: "#0C1318" });
+export const THEME_COLORS = Object.freeze({ light: "#FAFAF7", dark: "#050505" });
 
 export const DARK_QUERY = "(prefers-color-scheme: dark)";
 

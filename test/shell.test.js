@@ -42,7 +42,7 @@ test("one nav link and one section per view", () => {
 test("the stylesheet loads only local fonts and each exists", () => {
   assert.doesNotMatch(css, /https?:|@import|style=/);
   const files = [...css.matchAll(/url\("\.\.\/(fonts\/[^"]+)"\)/g)].map(([, f]) => f);
-  assert.equal(files.length, 6);
+  assert.equal(files.length, 2);
   for (const f of files) assert.ok(readdirSync(new URL("../fonts", import.meta.url)).includes(f.slice(6)), f);
 });
 

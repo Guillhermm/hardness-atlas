@@ -331,3 +331,34 @@ test("halting: the result copy is singular for one step in every language and pl
     assert.doesNotMatch(translate(lang, "cases.halting.resultA.runningOne"), /steps|pasos|passos/);
   }
 });
+
+test("indexOfCertificate maps each solution's certificate back to its candidate, in every mode", async () => {
+  const { installDom } = await import("./fake-dom.js");
+  installDom();
+  const { indexOfCertificate, solutionsOf } = await import("../js/views/check.js");
+  for (const c of CASES.filter((x) => x.search)) {
+    const list = solutionsOf(c);
+    assert.ok(list.length > 0, c.id);
+    for (const i of list) assert.equal(indexOfCertificate(c, c.searchCert({ first: i, bestIndex: i })), i, `${c.id} ${i}`);
+  }
+  const colors = caseById("two-coloring");
+  for (const m of solutionsOf(colors)) assert.equal(indexOfCertificate(colors, colors.input.items.map((_, i) => (m >> i) & 1)), m);
+});
+
+test("indexOfCertificate answers -1 for a certificate that names no candidate", async () => {
+  const { indexOfCertificate } = await import("../js/views/check.js");
+  assert.equal(indexOfCertificate(caseById("hamiltonian-cycle"), [0, 1, 2]), -1);
+  assert.equal(indexOfCertificate(caseById("two-coloring"), [0, null, 1, 1, 0, 0, 1, 0]), -1);
+  assert.equal(indexOfCertificate(caseById("factoring"), [2, 3]), -1);
+  assert.equal(indexOfCertificate(caseById("factoring"), [1, COMPOSITE]), -1);
+  assert.equal(indexOfCertificate(caseById("subset-sum"), []), 0);
+});
+
+test("solutionsOf lists exactly the candidates the search accepts, and the one best tour", async () => {
+  const { solutionsOf } = await import("../js/views/check.js");
+  for (const [id, count] of [["subset-sum", 19], ["three-sat", 20], ["factoring", 1], ["tsp-optimal", 1]]) assert.equal(solutionsOf(caseById(id)).length, count, id);
+  const sat = caseById("three-sat");
+  assert.deepEqual(solutionsOf(sat), Array.from({ length: sat.search.total }, (_, i) => i).filter((i) => sat.search.score(i) !== null));
+  assert.equal(solutionsOf(caseById("two-coloring")).length, 2);
+  assert.equal(solutionsOf(sat), solutionsOf(sat), "cached");
+});

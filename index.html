@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Hardness Atlas · P vs NP</title>
 <meta name="description" content="An illustrated atlas of P vs NP: which problems computers solve fast, which they can only check fast, and why nobody knows if the two are the same.">
-<meta name="theme-color" content="#E8EDEF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0C1318" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#050505" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:,">
 <script src="js/theme-boot.js"></script>
 <link rel="stylesheet" href="css/atlas.css">
@@ -16,12 +16,12 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#map" data-i18n="ui.brand">Hardness Atlas</a>
+  <a class="brand" href="#map"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="3" cy="3" r="1.7"/><circle cx="9" cy="3" r="1.7"/><circle cx="15" cy="3" r="1.7"/><circle cx="21" cy="3" r="1.7"/><circle cx="3" cy="9" r="1.7"/><circle cx="9" cy="9" r="1.7"/><circle cx="15" cy="9" r="1.7" class="w"/><circle cx="21" cy="9" r="1.7"/><circle cx="3" cy="15" r="1.7"/><circle cx="9" cy="15" r="1.7"/><circle cx="15" cy="15" r="1.7"/><circle cx="21" cy="15" r="1.7"/><circle cx="3" cy="21" r="1.7"/><circle cx="9" cy="21" r="1.7"/><circle cx="15" cy="21" r="1.7"/><circle cx="21" cy="21" r="1.7"/></svg><span data-i18n="ui.brand">Hardness Atlas</span></a>
   <nav class="nav" data-i18n-aria="ui.nav.label" aria-label="Views">
-    <a href="#map" data-nav="map" data-i18n="ui.nav.map">Map</a>
-    <a href="#growth" data-nav="growth" data-i18n="ui.nav.growth">Growth</a>
-    <a href="#check" data-nav="check" data-i18n="ui.nav.check">Check vs find</a>
-    <a href="#history" data-nav="history" data-i18n="ui.nav.history">History</a>
+    <a href="#map" data-nav="map"><i aria-hidden="true">01</i><span data-i18n="ui.nav.map">Map</span></a>
+    <a href="#growth" data-nav="growth"><i aria-hidden="true">02</i><span data-i18n="ui.nav.growth">Growth</span></a>
+    <a href="#check" data-nav="check"><i aria-hidden="true">03</i><span data-i18n="ui.nav.check">Check vs find</span></a>
+    <a href="#history" data-nav="history"><i aria-hidden="true">04</i><span data-i18n="ui.nav.history">History</span></a>
   </nav>
   <button type="button" class="icon-btn gear" id="settings" aria-haspopup="dialog" aria-expanded="false" data-i18n-aria="ui.settings.open" aria-label="Settings">
     <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>

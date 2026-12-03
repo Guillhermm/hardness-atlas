@@ -19,6 +19,34 @@ export class El {
     this.style = { setProperty() {} };
   }
 
+  get childNodes() {
+    return this.children;
+  }
+
+  get classList() {
+    const el = this;
+    const names = () => (el.attrs.class ?? "").split(" ").filter(Boolean);
+    const write = (list) => { el.attrs.class = list.join(" "); };
+    return {
+      contains: (n) => names().includes(n),
+      add: (n) => write([...new Set([...names(), n])]),
+      remove: (n) => write(names().filter((x) => x !== n)),
+      toggle(n, force) {
+        const on = force ?? !names().includes(n);
+        if (on) this.add(n); else this.remove(n);
+        return on;
+      },
+    };
+  }
+
+  getContext() {
+    return null;
+  }
+
+  getBoundingClientRect() {
+    return { width: 0, height: 0, top: 0, left: 0 };
+  }
+
   setAttribute(name, value) {
     this.attrs[name] = String(value);
     if (name === "value") this.value = String(value);
@@ -91,11 +119,19 @@ export class El {
 }
 
 export const installDom = () => {
+  const noop = class { observe() {} disconnect() {} };
+  globalThis.ResizeObserver = noop;
+  globalThis.MutationObserver = noop;
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => "" });
   globalThis.document = {
     activeElement: null,
+    documentElement: new El("html"),
     createElement: (tag) => new El(tag),
     createElementNS: (ns, tag) => new El(tag),
   };
+  globalThis.addEventListener = () => {};
+  globalThis.removeEventListener = () => {};
+  globalThis.innerHeight = 800;
   globalThis.cancelAnimationFrame = () => {};
   globalThis.requestAnimationFrame = (fn) => {
     fn();
