@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import problems from "../data/problems.js";
+import sources from "../data/sources.js";
 import { panelModel, resolveSources, sourceHref, sourceLabel } from "../js/panel.js";
 import { ICONS } from "../js/icons.js";
 import { documentTitle, introVisible, languageButtons } from "../js/shell.js";
@@ -13,6 +14,7 @@ test("source labels: one, two and many authors, with suffixes dropped", () => {
   assert.equal(sourceLabel({ authors: "Joseph B. Kruskal Jr.", year: 1956 }), "Kruskal 1956");
   assert.equal(sourceLabel({ authors: "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest", year: 2009 }), "Cormen et al. 2009");
   assert.equal(sourceLabel({ authors: "Armin Biere, et al. (eds.)", year: 2009 }), "Biere et al. 2009");
+  assert.equal(sourceLabel(sources.oliveira2014), "Oliveira e Silva et al. 2014");
 });
 
 test("source links: DOI, URL, or none; never another scheme", () => {

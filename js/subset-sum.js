@@ -33,21 +33,6 @@ export const countSolutions = (numbers, target) => {
   return { total: subsetCount(numbers), found, first };
 };
 
-export const BRUTE_CHUNK = 48;
-
-export const newBrute = () => ({ mask: 0, found: 0, first: -1, done: false });
-
-// One animation frame of brute force: tests `chunk` more masks and returns the next state.
-export const stepBrute = (numbers, target, state, chunk = BRUTE_CHUNK) => {
-  const r = scan(numbers, target, state.mask, state.mask + chunk);
-  return {
-    mask: r.next,
-    found: state.found + r.found,
-    first: state.first < 0 ? r.first : state.first,
-    done: r.next >= subsetCount(numbers),
-  };
-};
-
 // What the status line says about the user's pick. Views translate the key.
 export const describePick = (sum, target, count) => {
   if (count === 0) return { key: "idle", params: {} };

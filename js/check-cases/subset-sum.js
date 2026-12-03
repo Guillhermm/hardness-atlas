@@ -1,4 +1,4 @@
-import { INSTANCE, describePick, maskToIndices, scan, subsetCount, sumOfMask } from "../subset-sum.js";
+import { INSTANCE, describePick, maskToIndices, subsetCount, sumOfMask } from "../subset-sum.js";
 import { runSearch } from "./util.js";
 
 const { numbers, target } = INSTANCE;
@@ -21,7 +21,7 @@ export default {
     if (pick.key === "idle") return { ok: false, key: "idle", params: {}, steps: 0 };
     return { ok: pick.key === "solved", key: pick.key, params: { ...pick.params, sum }, steps: cert.length - 1 };
   },
-  example: () => maskToIndices(numbers, scan(numbers, target, 0, total).first),
+  example: () => maskToIndices(numbers, solved.first),
   search,
   searchCert: (state) => maskToIndices(numbers, state.first),
   searchParams: (state) => ({ total, found: state.found, target, tests: state.first + 1 }),

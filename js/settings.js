@@ -5,26 +5,34 @@ import { languageButtons } from "./shell.js";
 // Same values as --paper in css/atlas.css and the two theme-color metas in index.html; a test keeps them equal.
 export const THEME_COLORS = Object.freeze({ light: "#E8EDEF", dark: "#0C1318" });
 
-// "system" keeps one meta per color scheme so the browser picks; an override sets both to the chosen color.
-export const themeColorPlan = (theme) => {
-  if (theme === "light" || theme === "dark") {
-    return [{ content: THEME_COLORS[theme], media: "all" }, { content: THEME_COLORS[theme], media: "all" }];
-  }
-  return [
-    { content: THEME_COLORS.light, media: "(prefers-color-scheme: light)" },
-    { content: THEME_COLORS.dark, media: "(prefers-color-scheme: dark)" },
-  ];
+export const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+const systemIsDark = () => globalThis.matchMedia?.(DARK_QUERY).matches ?? false;
+
+// An override sets both metas to its color. "System" resolves to the scheme the OS reports now, so the
+// metas never depend on a browser honoring media on theme-color; watchSystemTheme re-applies on a flip.
+export const themeColorPlan = (theme, systemDark = false) => {
+  const resolved = theme === "light" || theme === "dark" ? theme : systemDark ? "dark" : "light";
+  return [{ content: THEME_COLORS[resolved], media: "all" }, { content: THEME_COLORS[resolved], media: "all" }];
 };
 
-// With no data-theme the stylesheet follows prefers-color-scheme by itself, live, so "system" needs no listener.
-export const applyTheme = (doc, theme) => {
+// With no data-theme the stylesheet follows prefers-color-scheme by itself; only the metas need script.
+export const applyTheme = (doc, theme, systemDark = systemIsDark()) => {
   const root = doc.documentElement;
   if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
   else root.removeAttribute("data-theme");
   const metas = doc.querySelectorAll('meta[name="theme-color"]');
-  themeColorPlan(theme).forEach((plan, i) => {
+  themeColorPlan(theme, systemDark).forEach((plan, i) => {
     metas[i]?.setAttribute("content", plan.content);
     metas[i]?.setAttribute("media", plan.media);
+  });
+};
+
+// While on System, an OS flip re-applies the theme so the metas follow it live. An override ignores it.
+export const watchSystemTheme = (query, getTheme, apply) => {
+  if (!query?.addEventListener) return;
+  query.addEventListener("change", (event) => {
+    if (getTheme() === "system") apply(event.matches);
   });
 };
 

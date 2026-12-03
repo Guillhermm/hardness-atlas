@@ -20,6 +20,11 @@ export const setTheme = (prefs, theme) => {
   else delete prefs.theme;
 };
 
+export const setGrowthTab = (prefs, tab) => {
+  if (!GROWTH_TABS.includes(tab)) throw new Error(`unknown growth tab: ${tab}`);
+  prefs.growthTab = tab;
+};
+
 // Anything stored is untrusted: unknown fields and values are dropped rather than applied.
 export const loadPreferences = (storage, languages = LANGUAGES) => {
   let raw = {};

@@ -4,23 +4,22 @@ import {
   dodge, gridLabel, humanize, logSeconds, outOfScale, pos, stepsText,
 } from "../growth-math.js";
 import { durationText, formatNumber } from "../format.js";
+import { GROWTH_TABS, setGrowthTab } from "../preferences.js";
 import { plateFoot, plateHead } from "./plate.js";
 
 const N_MIN = 5;
 const N_MAX = 100;
 let currentN = 30;
 
-const TABS = ["raw", "cls"];
-let growthTab = "raw";
+let growthTab = GROWTH_TABS[0];
 let resizeObserver = null;
 
-// Integration point for the stored preference. preferences.js validates `growthTab` (raw or cls) and
-// exposes it as ctx.prefs.growthTab; until that lands the tab lives in this module only.
-const storedGrowthTab = (ctx) => (TABS.includes(ctx.prefs?.growthTab) ? ctx.prefs.growthTab : null);
+// ctx.prefs comes from loadPreferences, which already dropped any stored value outside GROWTH_TABS.
+const storedGrowthTab = (ctx) => ctx.prefs?.growthTab ?? null;
 const rememberGrowthTab = (ctx, tab) => {
   growthTab = tab;
   if (!ctx.prefs) return;
-  ctx.prefs.growthTab = tab;
+  setGrowthTab(ctx.prefs, tab);
   ctx.savePrefs?.();
 };
 
@@ -104,28 +103,28 @@ const classPanel = (ctx) => {
 // Tablist with roving tabindex: arrows move and select, Home and End jump.
 const tabList = (ctx, panels, onSelect) => {
   const { t } = ctx;
-  const tabs = TABS.map((id) => h("button", {
+  const tabs = GROWTH_TABS.map((id) => h("button", {
     type: "button",
     role: "tab",
     id: `growth-tab-${id}`,
     "aria-controls": `growth-panel-${id}`,
     onclick: () => select(id, false, true),
     onkeydown: (event) => {
-      const at = TABS.indexOf(id);
-      const next = { ArrowRight: (at + 1) % TABS.length, ArrowLeft: (at + TABS.length - 1) % TABS.length, Home: 0, End: TABS.length - 1 }[event.key];
+      const at = GROWTH_TABS.indexOf(id);
+      const next = { ArrowRight: (at + 1) % GROWTH_TABS.length, ArrowLeft: (at + GROWTH_TABS.length - 1) % GROWTH_TABS.length, Home: 0, End: GROWTH_TABS.length - 1 }[event.key];
       if (next === undefined) return;
       event.preventDefault();
-      select(TABS[next], true, true);
+      select(GROWTH_TABS[next], true, true);
     },
   }, t(`ui.views.growth.tabs.${id}`)));
   const select = (id, focus, byUser) => {
     tabs.forEach((tab, i) => {
-      const on = TABS[i] === id;
+      const on = GROWTH_TABS[i] === id;
       tab.setAttribute("aria-selected", String(on));
       tab.tabIndex = on ? 0 : -1;
       panels[i].hidden = !on;
     });
-    if (focus) tabs[TABS.indexOf(id)].focus();
+    if (focus) tabs[GROWTH_TABS.indexOf(id)].focus();
     if (byUser) onSelect(id);
   };
   const list = h("div", { class: "growth-tabs", role: "tablist", "aria-label": t("ui.views.growth.tabs.label") }, tabs);

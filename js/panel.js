@@ -9,7 +9,9 @@ const surname = (name) => {
 };
 
 // "Michael R. Garey, David S. Johnson" -> "Garey & Johnson 1979"; three or more authors -> "Garey et al. 1979".
+// A compound surname the last word would cut ("Oliveira e Silva") sets shortLabel instead.
 export const sourceLabel = (source) => {
+  if (source.shortLabel) return `${source.shortLabel} ${source.year}`;
   const names = source.authors.split(",").map((name) => name.trim()).filter(Boolean);
   const etAl = names.some((name) => /^et al\.?/i.test(name)) || names.length > 2;
   const people = names.filter((name) => !/^et al\.?/i.test(name)).map(surname);

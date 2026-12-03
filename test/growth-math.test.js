@@ -144,7 +144,7 @@ test('the by-class note gives only examples the problem data backs, and no NP la
   assert.equal(bound('2-coloring'), 'O(n + m)');
   assert.match(bound('sat'), /^O\(2ⁿ/);
   const note = translate('en', 'ui.views.growth.cls.note');
-  assert.ok(note.includes('n log n') && note.includes(bound('2-coloring')) && note.includes('2ⁿ') && note.includes('n!'));
+  assert.ok(note.includes('n log n') && note.includes(bound('2-coloring')) && note.includes('2ⁿ') && note.includes('(n − 1)!/2'));
   assert.match(note, /growth rates of running times, not complexity classes/);
   assert.match(note, /no known polynomial-time algorithm, but nobody has proved that none can exist/);
   assert.doesNotMatch(note, /exponential/i);

@@ -127,6 +127,7 @@ export const render = (root, ctx) => {
         h("input", {
           type: "number",
           inputmode: "numeric",
+          name: `number-${i + 1}`,
           min: f.min,
           max: f.max,
           value: cert[i] ?? "",

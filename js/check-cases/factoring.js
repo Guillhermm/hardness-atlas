@@ -1,12 +1,9 @@
-import { runSearch } from "./util.js";
-
 export const N = 8633;
 const P = 89;
 const Q = 97;
 const LIMIT = Math.floor(Math.sqrt(N));
 // Candidate i is the trial divisor i + 2, up to the square root of N.
 const search = { total: LIMIT - 1, score: (i) => (N % (i + 2) === 0 ? 0 : null) };
-const solved = runSearch(search);
 
 export default {
   id: "factoring",

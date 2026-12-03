@@ -3,16 +3,15 @@ export default {
   ui: {
     title: "Hardness Atlas · P vs NP",
     description: "Um atlas ilustrado de P vs NP: quais problemas os computadores resolvem rápido, quais só conferem rápido, e por que ninguém sabe se as duas coisas são iguais.",
-    brand: "Atlas da Dificuldade",
+    brand: "Hardness Atlas",
     nav: {
       label: "Visões",
       map: "Mapa",
-      twins: "Gêmeos",
       growth: "Crescimento",
       check: "Conferir e encontrar",
       history: "História",
     },
-    language: { label: "Idioma", unreviewedSuffix: "tradução não revisada" },
+    language: { unreviewedSuffix: "tradução não revisada" },
     unreviewed: "Esta tradução ainda não foi revisada. Algum texto pode estar errado ou ainda em inglês.",
     switchToEnglish: "Ler em inglês",
     settings: {
@@ -96,12 +95,6 @@ export default {
       sources: "Fontes",
       back: "← Voltar ao mapa",
       map: { title: "O mapa da dificuldade" },
-      twins: {
-        title: "Gêmeos separados na fronteira",
-        intro: "Pares de problemas que parecem quase iguais, mas moram em lados opostos da fronteira.",
-        changes: "O que muda",
-        open: "Mostrar {name} no mapa",
-      },
       growth: {
         title: "A velocidade do crescimento",
         intro: "Como o trabalho cresce com o tamanho da entrada, em fórmulas e em tempo de relógio.",
@@ -131,7 +124,7 @@ export default {
           axisY: "passos (escala log)",
           tableCaption: "Número de passos em n = 10 e n = 20",
           colGrowth: "Fórmula",
-          note: "Estas são taxas de crescimento de tempos de execução, não classes de complexidade. Alguns exemplos: ordenar leva cerca de n log n passos, e 2-coloração leva O(n + m), que é polinomial. SAT por força bruta leva cerca de 2ⁿ passos e o caixeiro viajante por força bruta cerca de n!. Os problemas NP-completos não têm algoritmo polinomial conhecido, mas ninguém provou que não possa existir.",
+          note: "Estas são taxas de crescimento de tempos de execução, não classes de complexidade. Alguns exemplos: ordenar leva cerca de n log n passos, e 2-coloração leva O(n + m), que é polinomial. A força bruta testa 2ⁿ atribuições no SAT com n variáveis e (n − 1)!/2 rotas no caixeiro viajante com n cidades. Os problemas NP-completos não têm algoritmo polinomial conhecido, mas ninguém provou que não possa existir.",
         },
       },
       check: {
@@ -149,7 +142,6 @@ export default {
         findTitle: "Encontrar",
         findHint: "Ninguém lhe entrega nada. Quanto trabalho dá para encontrar uma resposta?",
         certificate: "Seu certificado",
-        empty: "Nada escolhido ainda.",
         verify: "Verificar",
         fill: "Preencher uma resposta",
         clear: "Limpar",
@@ -165,7 +157,6 @@ export default {
         numberField: "Número {n}",
         stepsField: "Passos a executar",
         run: "Executar",
-        sources: "Fontes deste problema",
       },
       history: {
         title: "Como o mapa foi desenhado",

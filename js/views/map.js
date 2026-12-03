@@ -347,7 +347,6 @@ export const render = (root, ctx) => {
   const twinsButton = h("button", {
     type: "button",
     class: "icon-btn tool",
-    "aria-haspopup": "true",
     "aria-expanded": "false",
     "aria-controls": "twin-pop",
     "aria-label": t("ui.map.twins.button"),

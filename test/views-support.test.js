@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
 import { boundText, durationText, formatNumber, superscript } from "../js/format.js";
 import { AXIS_TICKS, humanize } from "../js/growth-math.js";
-import { INSTANCE, BRUTE_CHUNK, describePick, newBrute, stepBrute, subsetCount, countSolutions } from "../js/subset-sum.js";
+import { describePick } from "../js/subset-sum.js";
 import problems from "../data/problems.js";
 
 for (const code of LANGUAGES) await loadLocale(code);
@@ -43,28 +43,6 @@ test("boundText uses the formula or the translated key", () => {
   const t = (key) => translate("en", key);
   assert.equal(boundText(t, problems.find((p) => p.id === "sorting")), "O(n log n)");
   assert.equal(boundText(t, problems.find((p) => p.id === "halting")), "undecidable");
-});
-
-test("stepBrute in chunks reaches the same answer as countSolutions", () => {
-  const { numbers, target } = INSTANCE;
-  let state = newBrute();
-  let frames = 0;
-  while (!state.done) {
-    state = stepBrute(numbers, target, state, BRUTE_CHUNK);
-    frames++;
-  }
-  const all = countSolutions(numbers, target);
-  assert.equal(state.found, all.found);
-  assert.equal(state.first, all.first);
-  assert.equal(state.mask, subsetCount(numbers));
-  assert.equal(frames, Math.ceil(subsetCount(numbers) / BRUTE_CHUNK));
-});
-
-test("one huge chunk (reduced motion) finishes in a single step", () => {
-  const { numbers, target } = INSTANCE;
-  const state = stepBrute(numbers, target, newBrute(), subsetCount(numbers));
-  assert.equal(state.done, true);
-  assert.equal(state.found, 19);
 });
 
 test("describePick covers idle, solved, short and over", () => {
@@ -120,4 +98,12 @@ test("the brute-force button keeps keyboard focus: aria-disabled, never disabled
 test("source links open with noopener noreferrer", () => {
   const src = readFileSync(new URL("../js/views/plate.js", import.meta.url), "utf8");
   assert.match(src, /rel: "noopener noreferrer"/);
+});
+
+test("the twin-pairs button is a disclosure, not a menu trigger, and every check input has a name or id", () => {
+  const map = readFileSync(new URL("../js/views/map.js", import.meta.url), "utf8");
+  assert.doesNotMatch(map, /aria-haspopup/);
+  assert.match(map, /"aria-controls": "twin-pop"/);
+  const check = readFileSync(new URL("../js/views/check.js", import.meta.url), "utf8");
+  for (const input of check.matchAll(/h\("input", \{([^}]*)/g)) assert.match(input[1], /\b(name|id):/);
 });

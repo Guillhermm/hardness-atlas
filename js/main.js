@@ -2,7 +2,7 @@ import { FALLBACK_LANGUAGE, LANGUAGES, isReviewed, languageName, loadLocale, pic
 import { browserStorage, loadPreferences, savePreferences, setTheme } from "./preferences.js";
 import { START_VIEW, VIEWS, parseHash } from "./router.js";
 import { requestTwins } from "./selection.js";
-import { applyTheme, createSettings } from "./settings.js";
+import { DARK_QUERY, applyTheme, createSettings, watchSystemTheme } from "./settings.js";
 import { documentTitle } from "./shell.js";
 import * as check from "./views/check.js";
 import * as growth from "./views/growth.js";
@@ -83,6 +83,8 @@ createSettings({
     applyTheme(document, prefs.theme);
   },
 });
+
+watchSystemTheme(globalThis.matchMedia?.(DARK_QUERY), () => prefs.theme ?? "system", (dark) => applyTheme(document, prefs.theme, dark));
 
 const boot = async () => {
   await Promise.all(LANGUAGES.map((code) => loadLocale(code).catch((error) => console.error(`Locale ${code} failed`, error))));

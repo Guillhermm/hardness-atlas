@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import vm from "node:vm";
 
 import { h, svg } from "../js/dom.js";
 import { VIEWS } from "../js/router.js";
@@ -63,4 +64,31 @@ test("css sizes are rem, except hairlines and SVG text drawn in user units", () 
       assert.ok(allowed, `${selector.trim()}: ${value}`);
     }
   }
+});
+
+test("the theme boot script is a classic script in <head>, ahead of the stylesheet", () => {
+  const head = html.slice(0, html.indexOf("</head>"));
+  const boot = head.indexOf('<script src="js/theme-boot.js"></script>');
+  assert.ok(boot > 0, "a classic script tag, no type=module, no defer or async");
+  assert.ok(boot < head.indexOf('<link rel="stylesheet"'));
+});
+
+test("the theme boot script applies a stored override and ignores anything else", () => {
+  const code = read("js/theme-boot.js");
+  const run = (stored) => {
+    const attrs = {};
+    const localStorage = { getItem: (key) => (key === "hardness-atlas" ? stored : null) };
+    const document = { documentElement: { setAttribute: (k, v) => { attrs[k] = v; } } };
+    vm.runInNewContext(code, { localStorage, document, JSON });
+    return attrs["data-theme"];
+  };
+  assert.equal(run('{"theme":"dark","language":"pt"}'), "dark");
+  assert.equal(run('{"theme":"light"}'), "light");
+  assert.equal(run('{"theme":"system"}'), undefined);
+  assert.equal(run('{"theme":"<b>"}'), undefined);
+  assert.equal(run("not json"), undefined);
+  assert.equal(run("null"), undefined);
+  assert.equal(run(null), undefined);
+  const throwing = { getItem: () => { throw new Error("denied"); } };
+  assert.doesNotThrow(() => vm.runInNewContext(code, { localStorage: throwing, document: {}, JSON }));
 });

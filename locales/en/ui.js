@@ -7,12 +7,11 @@ export default {
     nav: {
       label: "Views",
       map: "Map",
-      twins: "Twins",
       growth: "Growth",
       check: "Check vs find",
       history: "History",
     },
-    language: { label: "Language", unreviewedSuffix: "translation not reviewed" },
+    language: { unreviewedSuffix: "translation not reviewed" },
     unreviewed: "This translation has not been reviewed yet. Some text may be wrong or still in English.",
     switchToEnglish: "Read in English",
     settings: {
@@ -96,12 +95,6 @@ export default {
       sources: "Sources",
       back: "← Back to the map",
       map: { title: "The map of hardness" },
-      twins: {
-        title: "Twins across the border",
-        intro: "Pairs of problems that look almost the same but sit on opposite sides of the border.",
-        changes: "What changes",
-        open: "Show {name} on the map",
-      },
       growth: {
         title: "How fast things grow",
         intro: "How fast the work grows with input size, as formulas and as clock time.",
@@ -131,7 +124,7 @@ export default {
           axisY: "steps (log scale)",
           tableCaption: "Step counts at n = 10 and n = 20",
           colGrowth: "Formula",
-          note: "These are growth rates of running times, not complexity classes. Some examples: sorting takes about n log n steps, and 2-coloring takes O(n + m), which is polynomial. Brute-force SAT takes about 2ⁿ steps and brute-force traveling salesman about n!. NP-complete problems have no known polynomial-time algorithm, but nobody has proved that none can exist.",
+          note: "These are growth rates of running times, not complexity classes. Some examples: sorting takes about n log n steps, and 2-coloring takes O(n + m), which is polynomial. Brute force tries 2ⁿ assignments for SAT with n variables, and (n − 1)!/2 routes for a traveling salesman with n cities. NP-complete problems have no known polynomial-time algorithm, but nobody has proved that none can exist.",
         },
       },
       check: {
@@ -149,7 +142,6 @@ export default {
         findTitle: "Find",
         findHint: "Nobody hands you anything. How much work is it to find an answer?",
         certificate: "Your certificate",
-        empty: "Nothing picked yet.",
         verify: "Verify",
         fill: "Fill in an answer",
         clear: "Clear",
@@ -165,7 +157,6 @@ export default {
         numberField: "Number {n}",
         stepsField: "Steps to run",
         run: "Run",
-        sources: "Sources for this problem",
       },
       history: {
         title: "How the map was drawn",

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import { VIEWS } from "../js/router.js";
 import { LANGUAGES, isReviewed, languageName, pickLanguage, registerLocale, translate, translateOr } from "../js/i18n.js";
 
 const catalogs = {};
@@ -58,7 +59,7 @@ test("a key a locale lacks falls back to English, a key nobody has to the caller
   delete catalogs.pt.ui.nav.map;
   try {
     assert.equal(translate("pt", "ui.nav.map"), "Map");
-    assert.equal(translate("pt", "ui.nav.twins"), "Gêmeos");
+    assert.equal(translate("pt", "ui.nav.growth"), "Crescimento");
   } finally {
     catalogs.pt.ui.nav.map = original;
   }
@@ -94,4 +95,18 @@ test("language pick: stored, then browser base subtag, then English", () => {
   assert.equal(pickLanguage({ navigatorLanguages: ["fr", null, 7] }), "en");
   assert.equal(pickLanguage({}), "en");
   assert.equal(pickLanguage(), "en");
+});
+
+test("the product name is never translated", () => {
+  for (const code of LANGUAGES) {
+    assert.equal(catalogs[code].ui.brand, "Hardness Atlas", code);
+    assert.match(catalogs[code].ui.title, /^Hardness Atlas · /, code);
+  }
+});
+
+test("nav and view keys name only the views the router knows, in every locale", () => {
+  for (const code of LANGUAGES) {
+    assert.deepEqual(Object.keys(catalogs[code].ui.nav).sort(), ["label", ...VIEWS].sort(), code);
+    assert.deepEqual(Object.keys(catalogs[code].ui.views).sort(), ["back", "sources", ...VIEWS].sort(), code);
+  }
 });

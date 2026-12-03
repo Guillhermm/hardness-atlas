@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
 import timeline from "../data/timeline.js";
+import { loadPreferences } from "../js/preferences.js";
 import { byClass, byText, installDom } from "./fake-dom.js";
 
 installDom();
@@ -85,7 +86,8 @@ test("growth: the chosen tab is stored in prefs and restored on the next render"
   raw.click();
   assert.equal(ctx.prefs.growthTab, "raw");
   assert.equal(ctx.saved, true);
-  const again = mount(growth, ctxFor("en", { growthTab: "nonsense" }));
+  const stored = loadPreferences({ getItem: () => '{"growthTab":"nonsense"}' }, LANGUAGES);
+  const again = mount(growth, ctxFor("en", stored));
   assert.equal(again.find((el) => el.attrs.role === "tab")[0].attrs["aria-selected"], "true", "an invalid stored value falls back to the module state");
 });
 
@@ -177,4 +179,13 @@ test("check: the two-coloring case solves in the computed number of steps", () =
   byText(root, "Solve with the efficient method").click();
   assert.match(root.textContent, /colored the graph in 28 steps: 8 corners and 10 roads/);
   byClass(root, "case-chip")[0].click();
+});
+
+test("growth: the by-class note counts brute-force routes as the tsp-decision fact does, and claims no n! bound", () => {
+  for (const lang of LANGUAGES) {
+    const note = translate(lang, "ui.views.growth.cls.note");
+    assert.ok(translate(lang, "problems.tsp-decision.fact").includes("(n − 1)!/2"), lang);
+    assert.ok(note.includes("(n − 1)!/2"), lang);
+    assert.doesNotMatch(note, /\bn!/, lang);
+  }
 });

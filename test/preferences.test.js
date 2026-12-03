@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { LANGUAGES } from "../js/i18n.js";
-import { STORAGE_KEY, loadPreferences, savePreferences, setTheme } from "../js/preferences.js";
+import { STORAGE_KEY, loadPreferences, savePreferences, setGrowthTab, setTheme } from "../js/preferences.js";
 
 const fakeStorage = (initial = {}) => {
   const data = new Map(Object.entries(initial));
@@ -71,4 +71,14 @@ test("growthTab accepts raw and cls only", () => {
   assert.deepEqual(load('{"growthTab":"cls"}'), { growthTab: "cls" });
   assert.deepEqual(load('{"growthTab":"other"}'), {});
   assert.deepEqual(load('{"growthTab":["raw"]}'), {});
+});
+
+test("setGrowthTab stores a known tab, survives a save and load, and refuses anything else", () => {
+  const storage = fakeStorage();
+  const prefs = {};
+  setGrowthTab(prefs, "cls");
+  savePreferences(storage, prefs);
+  assert.deepEqual(loadPreferences(storage, LANGUAGES), { growthTab: "cls" });
+  assert.throws(() => setGrowthTab(prefs, "other"), /unknown growth tab/);
+  assert.equal(prefs.growthTab, "cls");
 });

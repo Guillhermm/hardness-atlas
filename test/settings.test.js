@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { THEME_COLORS, applyTheme, radioTarget, themeColorPlan, trapTarget } from "../js/settings.js";
+import { THEME_COLORS, applyTheme, radioTarget, themeColorPlan, trapTarget, watchSystemTheme } from "../js/settings.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -38,13 +38,29 @@ test("Tab wraps inside the dialog and leaves the middle to the browser", () => {
   assert.equal(trapTarget(0, -1, false), null);
 });
 
-test("system theme sets no data-theme and keeps one meta per color scheme", () => {
+test("system theme sets no data-theme and points both metas at the scheme the OS reports", () => {
   const doc = fakeDoc();
-  applyTheme(doc, "dark");
-  applyTheme(doc, undefined);
+  applyTheme(doc, "dark", false);
+  applyTheme(doc, undefined, true);
   assert.equal(doc.root.attrs.has("data-theme"), false);
-  assert.deepEqual(doc.metas.map((m) => m.attrs.get("media")), ["(prefers-color-scheme: light)", "(prefers-color-scheme: dark)"]);
-  assert.deepEqual(doc.metas.map((m) => m.attrs.get("content")), [THEME_COLORS.light, THEME_COLORS.dark]);
+  assert.deepEqual(doc.metas.map((m) => m.attrs.get("content")), [THEME_COLORS.dark, THEME_COLORS.dark]);
+  applyTheme(doc, undefined, false);
+  assert.deepEqual(doc.metas.map((m) => m.attrs.get("content")), [THEME_COLORS.light, THEME_COLORS.light]);
+  assert.deepEqual(doc.metas.map((m) => m.attrs.get("media")), ["all", "all"]);
+});
+
+test("an OS flip re-applies the theme on System and is ignored under an override", () => {
+  let listener = null;
+  const query = { addEventListener: (type, fn) => { if (type === "change") listener = fn; } };
+  let theme = "system";
+  const applied = [];
+  watchSystemTheme(query, () => theme, (dark) => applied.push(dark));
+  listener({ matches: true });
+  listener({ matches: false });
+  theme = "light";
+  listener({ matches: true });
+  assert.deepEqual(applied, [true, false]);
+  assert.doesNotThrow(() => watchSystemTheme(undefined, () => theme, () => {}));
 });
 
 test("an override sets data-theme and both metas to its color", () => {
