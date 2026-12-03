@@ -207,6 +207,14 @@ export class Field {
     }
   }
 
+  // A detached canvas keeps its WebGL context until the browser collects it, and Chrome loses the oldest
+  // one past sixteen; each case switch builds a new field, so the context is released here.
+  dispose() {
+    this.gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    this.gl = null;
+    this.backend = "none";
+  }
+
   init2d() {
     this.ctx = this.canvas.getContext("2d");
     if (this.ctx) this.backend = "2d";

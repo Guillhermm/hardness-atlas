@@ -322,6 +322,7 @@ export const createStage = ({ t, lang }) => {
       cancel();
       observer.disconnect();
       mo.disconnect();
+      field.dispose();
     },
   };
 };

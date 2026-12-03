@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
 import { RATE, countText, timeText } from "../js/stage.js";
-import { GL_MAX_BITS, capBits, cellOf, extent, parseColor, spread } from "../js/field.js";
+import { Field, GL_MAX_BITS, capBits, cellOf, extent, parseColor, spread } from "../js/field.js";
 
 for (const code of LANGUAGES) await loadLocale(code);
 const t = (lang) => (key, params) => translate(lang, key, params);
@@ -67,4 +67,17 @@ test("parseColor reads hex, rgb and rgba, and falls back to opaque black", () =>
   assert.deepEqual(parseColor("rgb(255, 255, 255)"), [1, 1, 1, 1]);
   assert.deepEqual(parseColor("rgba(0, 0, 255, 0.5)"), [0, 0, 1, 0.5]);
   assert.deepEqual(parseColor(""), [0, 0, 0, 1]);
+});
+
+test("Field.dispose releases the WebGL context and leaves nothing to draw", () => {
+  let lost = 0;
+  const field = Object.create(Field.prototype);
+  field.gl = { getExtension: (name) => (name === "WEBGL_lose_context" ? { loseContext: () => { lost += 1; } } : null) };
+  field.backend = "gl";
+  field.dispose();
+  assert.equal(lost, 1);
+  assert.equal(field.gl, null);
+  assert.equal(field.backend, "none");
+  field.dispose();
+  assert.equal(lost, 1);
 });
