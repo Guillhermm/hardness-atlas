@@ -1,43 +1,24 @@
-import { h } from "./dom.js";
 import { FALLBACK_LANGUAGE, LANGUAGES, isReviewed, languageName, loadLocale, pickLanguage, translateOr } from "./i18n.js";
-import { browserStorage, loadPreferences, savePreferences } from "./preferences.js";
+import { browserStorage, loadPreferences, savePreferences, setTheme } from "./preferences.js";
 import { START_VIEW, VIEWS, parseHash } from "./router.js";
-import { documentTitle, languageButtons } from "./shell.js";
+import { requestTwins } from "./selection.js";
+import { applyTheme, createSettings } from "./settings.js";
+import { documentTitle } from "./shell.js";
 import * as check from "./views/check.js";
 import * as growth from "./views/growth.js";
 import * as historyView from "./views/history.js";
 import * as map from "./views/map.js";
-import * as twins from "./views/twins.js";
 
-const RENDERERS = { map, twins, growth, check, history: historyView };
+const RENDERERS = { map, growth, check, history: historyView };
 
 const $ = (id) => document.getElementById(id);
 const storage = browserStorage();
 const prefs = loadPreferences(storage);
+applyTheme(document, prefs.theme);
 let lang = FALLBACK_LANGUAGE;
 let currentView = null;
 
 const t = (key, params, fallback = key) => translateOr(lang, key, fallback, params);
-
-const renderLanguages = () => {
-  const buttons = languageButtons({
-    languages: LANGUAGES,
-    current: lang,
-    reviewed: isReviewed,
-    nameOf: languageName,
-    suffix: t("ui.language.unreviewedSuffix"),
-  });
-  const picker = $("languages");
-  const hadFocus = picker.contains(document.activeElement);
-  picker.replaceChildren(...buttons.map((b) => h("button", {
-    type: "button",
-    class: b.reviewed ? null : "draft",
-    "aria-pressed": String(b.pressed),
-    "aria-label": b.name,
-    onclick: () => setLanguage(b.code),
-  }, b.label)));
-  if (hadFocus) picker.querySelector('[aria-pressed="true"]')?.focus();
-};
 
 const applyStatic = () => {
   document.documentElement.lang = lang;
@@ -45,13 +26,13 @@ const applyStatic = () => {
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n, {}, el.textContent);
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria, {}, el.getAttribute("aria-label")));
   $("unreviewed").hidden = isReviewed(lang);
-  renderLanguages();
 };
 
 // `moved` is true when the view changed, so a language switch re-renders in place without jumping to the top.
 const renderView = ({ moved = true } = {}) => {
-  const { view, known } = parseHash(location.hash);
-  if (!known && location.hash && location.hash !== "#") globalThis.history.replaceState(null, "", `#${START_VIEW}`);
+  const { view, known, twins } = parseHash(location.hash);
+  if (twins) requestTwins();
+  if (twins || (!known && location.hash && location.hash !== "#")) globalThis.history.replaceState(null, "", `#${START_VIEW}`);
   const changed = view !== currentView;
   currentView = view;
   for (const name of VIEWS) {
@@ -86,6 +67,22 @@ const setLanguage = (code) => {
   applyStatic();
   renderView({ moved: false });
 };
+
+createSettings({
+  gear: $("settings"),
+  t: (key, params) => t(key, params),
+  languages: LANGUAGES,
+  getLanguage: () => lang,
+  setLanguage: (code) => setLanguage(code),
+  nameOf: languageName,
+  isReviewed,
+  getTheme: () => prefs.theme ?? "system",
+  setTheme: (theme) => {
+    setTheme(prefs, theme);
+    savePreferences(storage, prefs);
+    applyTheme(document, prefs.theme);
+  },
+});
 
 const boot = async () => {
   await Promise.all(LANGUAGES.map((code) => loadLocale(code).catch((error) => console.error(`Locale ${code} failed`, error))));

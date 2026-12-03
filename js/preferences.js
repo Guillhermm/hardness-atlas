@@ -11,6 +11,15 @@ export const browserStorage = () => {
   }
 };
 
+export const THEMES = Object.freeze(["system", "light", "dark"]);
+export const GROWTH_TABS = Object.freeze(["raw", "cls"]);
+
+// "system" is not stored: it is the absence of an override, so the page follows the OS.
+export const setTheme = (prefs, theme) => {
+  if (theme === "light" || theme === "dark") prefs.theme = theme;
+  else delete prefs.theme;
+};
+
 // Anything stored is untrusted: unknown fields and values are dropped rather than applied.
 export const loadPreferences = (storage, languages = LANGUAGES) => {
   let raw = {};
@@ -23,6 +32,8 @@ export const loadPreferences = (storage, languages = LANGUAGES) => {
   if (raw !== null && typeof raw === "object" && !Array.isArray(raw)) {
     if (typeof raw.language === "string" && languages.includes(raw.language)) prefs.language = raw.language;
     if (raw.introSeen === true) prefs.introSeen = true;
+    if (raw.theme === "light" || raw.theme === "dark") prefs.theme = raw.theme;
+    if (GROWTH_TABS.includes(raw.growthTab)) prefs.growthTab = raw.growthTab;
   }
   return prefs;
 };

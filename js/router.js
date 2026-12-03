@@ -1,7 +1,8 @@
-export const VIEWS = Object.freeze(["map", "twins", "growth", "check", "history"]);
+export const VIEWS = Object.freeze(["map", "growth", "check", "history"]);
 export const START_VIEW = "map";
 
-// "#twins" -> { view: "twins", known: true }. Anything else lands on the map with known: false.
+// "#growth" -> { view: "growth", known: true }. Anything else lands on the map with known: false.
+// "#twins" is an old address: it lands on the map with the twin pairs open, and the caller rewrites it to "#map".
 export const parseHash = (hash) => {
   let name = "";
   try {
@@ -9,5 +10,6 @@ export const parseHash = (hash) => {
   } catch {
     name = "";
   }
+  if (name === "twins") return { view: START_VIEW, known: true, twins: true };
   return VIEWS.includes(name) ? { view: name, known: true } : { view: START_VIEW, known: false };
 };

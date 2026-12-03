@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { LANGUAGES } from "../js/i18n.js";
-import { STORAGE_KEY, loadPreferences, savePreferences } from "../js/preferences.js";
+import { STORAGE_KEY, loadPreferences, savePreferences, setTheme } from "../js/preferences.js";
 
 const fakeStorage = (initial = {}) => {
   const data = new Map(Object.entries(initial));
@@ -43,4 +43,32 @@ test("missing or throwing storage degrades quietly", () => {
   assert.deepEqual(loadPreferences({ getItem() { throw new Error("blocked"); } }, LANGUAGES), {});
   assert.doesNotThrow(() => savePreferences(null, {}));
   assert.doesNotThrow(() => savePreferences({ setItem() { throw new Error("full"); } }, {}));
+});
+
+test("theme: only light and dark are kept, system is the absence of a value", () => {
+  const load = (raw) => loadPreferences(fakeStorage({ [STORAGE_KEY]: raw }), LANGUAGES);
+  assert.deepEqual(load('{"theme":"dark"}'), { theme: "dark" });
+  assert.deepEqual(load('{"theme":"light"}'), { theme: "light" });
+  for (const bad of ['"system"', '"auto"', "1", "null", '{"a":1}']) assert.deepEqual(load(`{"theme":${bad}}`), {}, bad);
+});
+
+test("setTheme: system removes the override and the key leaves storage", () => {
+  const storage = fakeStorage();
+  const prefs = { language: "pt" };
+  setTheme(prefs, "dark");
+  savePreferences(storage, prefs);
+  assert.equal(JSON.parse(storage.data.get(STORAGE_KEY)).theme, "dark");
+  setTheme(prefs, "system");
+  savePreferences(storage, prefs);
+  assert.deepEqual(JSON.parse(storage.data.get(STORAGE_KEY)), { language: "pt" });
+  setTheme(prefs, "nope");
+  assert.ok(!("theme" in prefs));
+});
+
+test("growthTab accepts raw and cls only", () => {
+  const load = (raw) => loadPreferences(fakeStorage({ [STORAGE_KEY]: raw }), LANGUAGES);
+  assert.deepEqual(load('{"growthTab":"raw"}'), { growthTab: "raw" });
+  assert.deepEqual(load('{"growthTab":"cls"}'), { growthTab: "cls" });
+  assert.deepEqual(load('{"growthTab":"other"}'), {});
+  assert.deepEqual(load('{"growthTab":["raw"]}'), {});
 });

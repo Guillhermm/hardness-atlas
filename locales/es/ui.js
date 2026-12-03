@@ -15,6 +15,15 @@ export default {
     language: { label: "Idioma", unreviewedSuffix: "traducción no revisada" },
     unreviewed: "Esta traducción aún no ha sido revisada. Parte del texto puede ser incorrecto o seguir en inglés.",
     switchToEnglish: "Leer en inglés",
+    settings: {
+      open: "Ajustes",
+      title: "Ajustes",
+      close: "Cerrar ajustes",
+      done: "Listo",
+      language: "Idioma",
+      theme: "Tema",
+      themes: { system: "Sistema", light: "Claro", dark: "Oscuro" },
+    },
     map: {
       eyebrow: "Atlas de la complejidad computacional",
       h1: { a: "¿Encontrar la respuesta es tan fácil como", em: "comprobar", b: "la respuesta?" },
@@ -26,6 +35,16 @@ export default {
       svgLabel: "Diagrama de las clases P, NP, NP-completo y NP-difícil con problemas colocados en él",
       selected: "Seleccionado: {name}, {class}",
       inPHere: "en P en este mundo",
+      panelLabel: "Detalles del problema",
+      closePanel: "Cerrar detalles",
+      info: { button: "Detalles del problema", none: "Elige un problema para ver sus detalles" },
+      twins: {
+        button: "Pares gemelos",
+        title: "Gemelos a ambos lados de la frontera",
+        hint: "Pares que parecen casi iguales, pero están en lados opuestos. Elige uno para marcar los dos problemas en el mapa; elígelo de nuevo para quitarlo.",
+        shown: "Gemelos: {a} y {b}",
+        cleared: "Par de gemelos quitado",
+      },
       label: { npc: "NP-completo", nph: "NP-difícil", optimization: "optimización", games: "juegos · EXPTIME", undecidable: "Indecidible" },
       where: {
         p: "Resolverlo es rápido (tiempo polinómico). Por eso también está en NP: si se puede resolver, se puede comprobar.",

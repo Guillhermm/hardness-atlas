@@ -68,7 +68,7 @@ test("a key a locale lacks falls back to English, a key nobody has to the caller
 
 test("every literal key index.html and the scripts ask for exists in English", () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-  const scripts = ["js/main.js", ...["map", "twins", "growth", "check", "history", "plate"].map((v) => `js/views/${v}.js`)];
+  const scripts = ["js/main.js", "js/settings.js", ...["map", "growth", "check", "history", "plate"].map((v) => `js/views/${v}.js`)];
   const keys = [
     ...[...read("index.html").matchAll(/data-i18n(?:-aria)?="([^"]+)"/g)].map(([, k]) => k),
     ...scripts.flatMap((file) => [...read(file).matchAll(/\bt\("([^"]+)"/g)].map(([, k]) => k)),
@@ -78,7 +78,7 @@ test("every literal key index.html and the scripts ask for exists in English", (
 });
 
 test("every view has a title key English has", () => {
-  for (const name of ["map", "twins", "growth", "check", "history"]) {
+  for (const name of ["map", "growth", "check", "history"]) {
     assert.ok(englishKeys.includes(`ui.views.${name}.title`), name);
   }
 });

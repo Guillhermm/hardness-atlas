@@ -13,3 +13,9 @@ test("empty and unknown hashes land on the map", () => {
   }
   assert.equal(START_VIEW, "map");
 });
+
+test("twins is no longer a view; its old address opens the map with the twin pairs", () => {
+  assert.ok(!VIEWS.includes("twins"));
+  assert.deepEqual(parseHash("#twins"), { view: "map", known: true, twins: true });
+  assert.equal(parseHash("#map").twins, undefined);
+});

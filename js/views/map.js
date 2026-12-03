@@ -1,40 +1,72 @@
 import problems from "../../data/problems.js";
 import reductions from "../../data/reductions.js";
+import twins from "../../data/twins.js";
 import { h, svg } from "../dom.js";
-import { edgeEnds, related } from "../graph.js";
+import { byId, edgeEnds, related } from "../graph.js";
 import { ICONS, drawIcon } from "../icons.js";
-import { panelModel } from "../panel.js";
-import { getSelected, setSelected } from "../selection.js";
+import { miniIcon } from "../mini-icon.js";
+import { infoState, panelModel } from "../panel.js";
+import { getSelected, getTwin, isPanelOpen, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin } from "../selection.js";
 import { introVisible } from "../shell.js";
-import { sourceLink } from "./plate.js";
+import { sourceLine, sourceLink } from "./plate.js";
 
 const GEO = {
   np: { cx: 390, cy: 330, rx: 370, ry: 290 },
   pSmall: { cx: 195, cy: 330, rx: 150, ry: 225 },
 };
 
-// The selection lives in js/selection.js; the two switches survive re-renders (a language switch, a trip to another view and back).
-const state = { selected: null, showAll: false, collapsed: false };
+// The selection, the open panel and the ringed twin pair live in js/selection.js; the two switches survive
+// re-renders (a language switch, a trip to another view and back).
+const state = { showAll: false, collapsed: false };
 const intro = { shown: false, dismissed: false };
 let frame = 0;
+let observer = null;
+let onKey = null;
+let onPointer = null;
+
+const CONTENT = { w: 1000, h: 640 };
+const NARROW_REM = 44;
+const SETTLE_MS = 520;
 
 const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+// The viewBox that centers the 1000 x 640 drawing in a w x h box, so the extra room shows more of the
+// graph paper instead of an empty strip.
+export const fitViewBox = (w, hgt) => {
+  if (!(w > 0) || !(hgt > 0)) return `0 0 ${CONTENT.w} ${CONTENT.h}`;
+  const box = w / hgt;
+  const drawing = CONTENT.w / CONTENT.h;
+  const vw = box > drawing ? CONTENT.h * box : CONTENT.w;
+  const vh = box > drawing ? CONTENT.h : CONTENT.w / box;
+  const r = (n) => Math.round(n * 100) / 100;
+  return `${r((CONTENT.w - vw) / 2)} ${r((CONTENT.h - vh) / 2)} ${r(vw)} ${r(vh)}`;
+};
+
+const icon = (...children) => svg("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, ...children);
 
 export const render = (root, ctx) => {
   const t = (key, params, fallback) => ctx.t(key, params, fallback);
   cancelAnimationFrame(frame);
-  state.selected = getSelected();
+  observer?.disconnect();
+  if (onKey) document.removeEventListener("keydown", onKey);
+  if (onPointer) document.removeEventListener("pointerdown", onPointer);
 
   const nodes = {};
-  const map = svg("svg", { id: "map", viewBox: "0 0 1000 640", role: "group", "aria-label": t("ui.map.svgLabel") });
+  const map = svg("svg", {
+    id: "map",
+    viewBox: fitViewBox(0, 0),
+    role: "group",
+    "aria-label": t("ui.map.svgLabel"),
+    onclick: (event) => { if (!event.target.closest(".ic")) deselect(); },
+  });
 
   const clip = svg("clipPath", { id: "clip-np" }, svg("ellipse", GEO.np));
   const marker = svg("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, svg("path", { d: "M0 0L10 5L0 10z", class: "arrowhead" }));
   map.append(svg("defs", {}, clip, marker));
 
   const grat = svg("g", { "aria-hidden": "true" });
-  for (let x = 50; x < 1000; x += 50) grat.append(svg("path", { d: `M${x} 0V640`, class: "grat" }));
-  for (let y = 40; y < 640; y += 50) grat.append(svg("path", { d: `M0 ${y}H1000`, class: "grat" }));
+  for (let x = -950; x < 1950; x += 50) grat.append(svg("path", { d: `M${x} -1000V1640`, class: "grat" }));
+  for (let y = -960; y < 1640; y += 50) grat.append(svg("path", { d: `M-1000 ${y}H2000`, class: "grat" }));
   map.append(grat);
 
   const nphRect = { x: 450, y: 15, width: 535, height: 610, rx: 36 };
@@ -64,7 +96,8 @@ export const render = (root, ctx) => {
   ));
 
   const edgeLayer = svg("g", { "aria-hidden": "true" });
-  map.append(edgeLayer);
+  const twinLayer = svg("g", { "aria-hidden": "true" });
+  map.append(edgeLayer, twinLayer);
 
   for (const p of problems) {
     const classKey = p.undecidable ? "undecidable" : p.cls;
@@ -98,45 +131,62 @@ export const render = (root, ctx) => {
   };
 
   const renderEdges = () => {
+    const selected = getSelected();
+    const pair = twins.find((entry) => entry.id === getTwin());
     edgeLayer.replaceChildren();
-    map.classList.toggle("has-sel", !state.showAll && Boolean(state.selected));
+    twinLayer.replaceChildren();
     for (const [id, node] of Object.entries(nodes)) {
-      node.classList.remove("is-sel", "is-rel");
-      node.setAttribute("aria-pressed", String(id === state.selected));
+      node.classList.remove("is-sel", "is-rel", "is-twin");
+      node.setAttribute("aria-pressed", String(id === selected));
     }
+    if (pair) {
+      const { x1, y1, x2, y2 } = edgeEnds(pair.a, pair.b);
+      twinLayer.append(svg("line", { x1, y1, x2, y2, class: "edge twin-link" }));
+      nodes[pair.a].classList.add("is-twin");
+      nodes[pair.b].classList.add("is-twin");
+    }
+    map.classList.toggle("has-focus", (!state.showAll && Boolean(selected)) || Boolean(pair));
+    if (selected) nodes[selected].classList.add("is-sel");
     if (state.showAll) {
       for (const r of reductions) drawEdge(r.from, r.to, "", r.via);
-      nodes[state.selected].classList.add("is-sel");
       return;
     }
-    const { from, to, twinOf } = related(state.selected);
-    nodes[state.selected].classList.add("is-sel");
+    if (!selected) return;
+    const { from, to, twinOf } = related(selected);
     for (const r of [...from, ...to]) {
       drawEdge(r.from, r.to, "", r.via);
       nodes[r.from].classList.add("is-rel");
       nodes[r.to].classList.add("is-rel");
     }
-    nodes[state.selected].classList.remove("is-rel");
+    nodes[selected].classList.remove("is-rel");
     if (twinOf) {
-      drawEdge(state.selected, twinOf, "twin");
+      drawEdge(selected, twinOf, "twin");
       nodes[twinOf].classList.add("is-rel");
     }
   };
 
-  const panel = h("aside", { class: "panel", id: "panel" });
   const status = h("p", { class: "visually-hidden", role: "status", "aria-live": "polite", "aria-atomic": "true" });
+  const panelBody = h("div", { class: "panel-body" });
+  const panel = h("aside", { class: "panel", id: "panel", "aria-label": t("ui.map.panelLabel") },
+    h("div", { class: "panel-in" },
+      h("button", { type: "button", class: "icon-btn panel-close", "aria-label": t("ui.map.closePanel"), onclick: () => deselect() },
+        icon(svg("path", { d: "M6 6l12 12M18 6L6 18" }))),
+      panelBody));
 
   const linkButton = (id) => h("button", { type: "button", class: "link", onclick: () => select(id, "panel") }, t(`problems.${id}.name`));
   const linkGroup = (label, ids) => ids.length
     ? h("div", { class: "linkgroup" }, h("span", { class: "eyebrow" }, label), h("div", { class: "links" }, ids.map(linkButton)))
     : null;
 
+  // After a close the panel keeps its last content while it slides away.
   const renderPanel = () => {
-    const m = panelModel(state.selected, { collapsed: state.collapsed });
+    const selected = getSelected();
+    if (!selected) return;
+    const m = panelModel(selected, { collapsed: state.collapsed });
     const name = t(`problems.${m.id}.name`);
     const badgeText = t(`classes.${m.classKey}`) + (m.inPHere ? ` · ${t("ui.map.inPHere")}` : "");
     const bound = m.boundText ?? t(`bounds.${m.boundKey}`);
-    panel.replaceChildren(...[
+    panelBody.replaceChildren(...[
       h("span", { class: `badge ${m.badgeClass}` }, badgeText),
       h("h3", { tabindex: -1 }, name),
       h("p", { class: "q" }, t(`problems.${m.id}.q`)),
@@ -161,20 +211,83 @@ export const render = (root, ctx) => {
     ].filter(Boolean));
   };
 
+  const hostWidth = () => host.clientWidth;
+  const remPx = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+  // The map scales with its box by itself while the panel slides; the viewBox is re-fitted once the slide ends.
+  const fit = () => {
+    const narrow = hostWidth() < NARROW_REM * remPx();
+    map.setAttribute("viewBox", narrow ? fitViewBox(0, 0) : fitViewBox(mapArea.clientWidth, mapArea.clientHeight));
+  };
+
+  let moving = false;
+  let settleTimer = 0;
+  const settle = () => {
+    clearTimeout(settleTimer);
+    moving = false;
+    fit();
+  };
+
+  const infoButton = h("button", {
+    type: "button",
+    class: "icon-btn tool",
+    "aria-controls": "panel",
+    "aria-pressed": "false",
+    "aria-label": t("ui.map.info.button"),
+    onclick: () => {
+      if (!getSelected()) return;
+      const closing = isPanelOpen();
+      const inPanel = panel.contains(document.activeElement);
+      setPanelOpen(!closing);
+      syncDock();
+      if (closing && inPanel) infoButton.focus();
+    },
+  }, icon(svg("circle", { cx: 12, cy: 12, r: 9 }), svg("path", { d: "M12 11v5.5" }), svg("circle", { cx: 12, cy: 7.8, r: 0.7, class: "ico-fill" })));
+
+  // Selection, panel state and the info button all follow from selection.js; this is the one place that reflects it.
+  const syncDock = () => {
+    const info = infoState({ selected: getSelected(), panelOpen: isPanelOpen() });
+    const was = dock.hasAttribute("data-open");
+    dock.toggleAttribute("data-open", info.pressed);
+    panel.toggleAttribute("inert", !info.pressed);
+    infoButton.setAttribute("aria-pressed", String(info.pressed));
+    infoButton.toggleAttribute("data-dot", info.dot);
+    if (info.disabled) infoButton.setAttribute("aria-disabled", "true");
+    else infoButton.removeAttribute("aria-disabled");
+    infoButton.setAttribute("title", info.disabled ? t("ui.map.info.none") : t("ui.map.info.button"));
+    if (was === info.pressed || !dock.isConnected) return;
+    if (prefersReducedMotion()) settle();
+    else {
+      moving = true;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, SETTLE_MS);
+    }
+  };
+
   // `how` is absent for the initial render and re-renders, which announce nothing and move no focus.
   // A panel link replaces the clicked button, so focus follows the selection onto the map; a keyboard
   // activation on an icon moves focus to the panel heading, a mouse click leaves it where it is.
   const select = (id, how) => {
-    state.selected = id;
     setSelected(id);
     renderEdges();
     renderPanel();
+    syncDock();
     if (!how) return;
     status.textContent = t("ui.map.selected", { name: t(`problems.${id}.name`), class: t(`classes.${panelModel(id).classKey}`) });
     if (how === "panel") {
       nodes[id].scrollIntoView?.({ block: "nearest", inline: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
       nodes[id].focus({ preventScroll: true });
     } else if (how === "keyboard") panel.querySelector("h3")?.focus();
+  };
+
+  const deselect = () => {
+    const previous = getSelected();
+    if (!previous) return;
+    const inPanel = panel.contains(document.activeElement);
+    setSelected(null);
+    renderEdges();
+    syncDock();
+    if (inPanel) nodes[previous].focus({ preventScroll: true });
   };
 
   const note = h("p", { class: "collapse-note" });
@@ -229,18 +342,97 @@ export const render = (root, ctx) => {
     },
   }, t("ui.map.showAll"));
 
+  // Twin pairs: a popover from the toolbar. Picking a pair rings both problems and links them; picking it again clears.
+  const twinPicks = [];
+  const twinsButton = h("button", {
+    type: "button",
+    class: "icon-btn tool",
+    "aria-haspopup": "true",
+    "aria-expanded": "false",
+    "aria-controls": "twin-pop",
+    "aria-label": t("ui.map.twins.button"),
+    title: t("ui.map.twins.button"),
+    onclick: () => (pop.hidden ? openPop() : closePop(true)),
+  }, icon(svg("circle", { cx: 7.5, cy: 12, r: 4.5 }), svg("circle", { cx: 16.5, cy: 12, r: 4.5, class: "dashed" })));
+
+  const syncTwins = () => {
+    const current = getTwin();
+    for (const pick of twinPicks) pick.setAttribute("aria-pressed", String(pick.dataset.twin === current));
+    twinsButton.toggleAttribute("data-dot", Boolean(current));
+  };
+
+  const pickTwin = (id) => {
+    const now = toggleTwin(id);
+    renderEdges();
+    syncTwins();
+    const pair = twins.find((entry) => entry.id === id);
+    status.textContent = now
+      ? t("ui.map.twins.shown", { a: t(`problems.${pair.a}.name`), b: t(`problems.${pair.b}.name`) })
+      : t("ui.map.twins.cleared");
+    closePop(true);
+  };
+
+  const pop = h("div", { class: "pop", id: "twin-pop", role: "group", "aria-label": t("ui.map.twins.title"), hidden: true },
+    h("p", { class: "pop-hint" }, t("ui.map.twins.hint")),
+    h("ul", { class: "twin-list" }, twins.map((pair) => {
+      const pick = h("button", { type: "button", class: "twin-pick", "aria-pressed": "false", "data-twin": pair.id, onclick: () => pickTwin(pair.id) },
+        miniIcon(byId(pair.a)),
+        h("span", { class: "twin-names" }, t(`problems.${pair.a}.name`), " ", h("span", { "aria-hidden": "true" }, "\u2194"), " ", t(`problems.${pair.b}.name`)),
+        miniIcon(byId(pair.b)));
+      twinPicks.push(pick);
+      return h("li", {}, pick, h("p", { class: "twin-diff" }, t(`twins.${pair.id}`)), sourceLine(ctx, pair.sources));
+    })));
+
+  const closePop = (returnFocus) => {
+    if (pop.hidden) return;
+    pop.hidden = true;
+    twinsButton.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", onPointer);
+    if (returnFocus) twinsButton.focus();
+  };
+
+  const openPop = () => {
+    pop.hidden = false;
+    twinsButton.setAttribute("aria-expanded", "true");
+    onPointer = (event) => {
+      if (!pop.contains(event.target) && !twinsButton.contains(event.target)) closePop(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    (pop.querySelector('[aria-pressed="true"]') ?? pop.querySelector("button"))?.focus();
+  };
+
+  onKey = (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || !root.isConnected || root.hidden) return;
+    if (!pop.hidden) closePop(true);
+    else if (getSelected()) deselect();
+    else return;
+    event.preventDefault();
+  };
+  document.addEventListener("keydown", onKey);
+
   const legend = h("div", { class: "legend" }, ["p", "np", "gray", "npc", "nph"].map((c) =>
     h("div", {}, h("span", { class: `sw ${c}` }), h("span", {}, h("b", {}, t(`ui.map.legend.${c}.title`)), ": ", t(`ui.map.legend.${c}.text`)))));
 
   const hero = h("header", { class: "hero" },
     h("span", { class: "eyebrow" }, t("ui.map.eyebrow")),
     h("h1", { tabindex: -1 }, t("ui.map.h1.a"), " ", h("em", {}, t("ui.map.h1.em")), " ", t("ui.map.h1.b")),
+  );
+
+  const toolbar = h("div", { class: "toolbar" },
+    h("span", { class: "eyebrow sheet-title" }, t("ui.map.sheet")),
     h("div", { class: "switch", role: "group", "aria-label": t("ui.map.world.label") },
       worldButton("neq", () => setWorld(false)),
       worldButton("eq", () => setWorld(true))),
-  );
+    h("div", { class: "tools" }, allEdges, twinsButton, infoButton),
+    pop);
 
-  const sheetScroll = h("div", { class: "sheet-scroll" }, map);
+  const mapArea = h("div", { class: "map-area" }, map);
+  const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, toolbar, mapArea), panel);
+  const host = h("div", { class: "dock-host" }, dock);
+  dock.addEventListener("transitionend", (event) => {
+    if (event.target === dock && /^grid-template/.test(event.propertyName)) settle();
+  });
+
   const parts = [hero];
   if (introVisible(ctx.prefs, intro)) {
     intro.shown = true;
@@ -257,23 +449,29 @@ export const render = (root, ctx) => {
   }
 
   parts.push(
-    h("section", { class: "atlas", "aria-label": t("ui.map.sectionLabel") },
-      h("div", { class: "sheet" },
-        h("div", { class: "sheet-bar" }, h("span", { class: "eyebrow" }, t("ui.map.sheet")), allEdges),
-        sheetScroll,
-        note,
-        legend),
-      panel,
-      status),
+    h("section", { class: "atlas", "aria-label": t("ui.map.sectionLabel") }, host, status),
+    h("div", { class: "sheet" }, note, legend),
     h("footer", {}, h("p", {}, t("ui.map.notes.decision")), h("p", {}, t("ui.map.notes.arrows")), h("p", {}, t("ui.map.notes.dot"))),
   );
-  root.append(...parts);
 
   setWorld(state.collapsed, false);
-  select(state.selected);
-  // The selection may come from another view (a twins link) and sit outside the visible part of the sheet on a phone.
-  // Only the sheet scrolls sideways: scrollIntoView would also move the window on a language switch or first load.
-  const nodeBox = nodes[state.selected].getBoundingClientRect();
-  const sheetBox = sheetScroll.getBoundingClientRect();
-  sheetScroll.scrollLeft += nodeBox.left + nodeBox.width / 2 - (sheetBox.left + sheetBox.width / 2);
+  renderEdges();
+  renderPanel();
+  syncDock();
+  syncTwins();
+  root.append(...parts);
+
+  observer = new ResizeObserver(() => { if (!moving) fit(); });
+  observer.observe(host);
+  fit();
+
+  if (takeTwinsRequest()) openPop();
+
+  // On a phone the drawing is wider than the screen: bring the selection into view without moving the window.
+  const selected = getSelected();
+  if (selected) {
+    const nodeBox = nodes[selected].getBoundingClientRect();
+    const areaBox = mapArea.getBoundingClientRect();
+    mapArea.scrollLeft += nodeBox.left + nodeBox.width / 2 - (areaBox.left + areaBox.width / 2);
+  }
 };

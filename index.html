@@ -14,22 +14,22 @@
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
+<header class="topbar">
+  <a class="brand" href="#map" data-i18n="ui.brand">Hardness Atlas</a>
+  <nav class="nav" data-i18n-aria="ui.nav.label" aria-label="Views">
+    <a href="#map" data-nav="map" data-i18n="ui.nav.map">Map</a>
+    <a href="#growth" data-nav="growth" data-i18n="ui.nav.growth">Growth</a>
+    <a href="#check" data-nav="check" data-i18n="ui.nav.check">Check vs find</a>
+    <a href="#history" data-nav="history" data-i18n="ui.nav.history">History</a>
+  </nav>
+  <button type="button" class="icon-btn gear" id="settings" aria-haspopup="dialog" aria-expanded="false" data-i18n-aria="ui.settings.open" aria-label="Settings">
+    <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+</header>
 <div class="wrap">
-  <header class="topbar">
-    <a class="brand" href="#map" data-i18n="ui.brand">Hardness Atlas</a>
-    <nav class="nav" data-i18n-aria="ui.nav.label" aria-label="Views">
-      <a href="#map" data-nav="map" data-i18n="ui.nav.map">Map</a>
-      <a href="#twins" data-nav="twins" data-i18n="ui.nav.twins">Twins</a>
-      <a href="#growth" data-nav="growth" data-i18n="ui.nav.growth">Growth</a>
-      <a href="#check" data-nav="check" data-i18n="ui.nav.check">Check vs find</a>
-      <a href="#history" data-nav="history" data-i18n="ui.nav.history">History</a>
-    </nav>
-    <div class="switch lang" id="languages" role="group" data-i18n-aria="ui.language.label" aria-label="Language"></div>
-  </header>
   <p class="unreviewed" id="unreviewed" role="note" hidden><span data-i18n="ui.unreviewed">This translation has not been reviewed yet. Some text may be wrong or still in English.</span> <button type="button" class="textlink" id="to-english" data-i18n="ui.switchToEnglish">Read in English</button></p>
   <main>
     <section id="view-map" class="view" hidden></section>
-    <section id="view-twins" class="view" hidden></section>
     <section id="view-growth" class="view" hidden></section>
     <section id="view-check" class="view" hidden></section>
     <section id="view-history" class="view" hidden></section>

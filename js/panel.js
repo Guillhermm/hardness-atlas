@@ -52,3 +52,10 @@ export const panelModel = (id, { collapsed = false } = {}) => {
     twinOf,
   };
 };
+
+// The info button: disabled until something is selected, then it toggles the docked panel.
+export const infoState = ({ selected, panelOpen }) => ({
+  disabled: !selected,
+  pressed: Boolean(selected) && Boolean(panelOpen),
+  dot: Boolean(selected),
+});

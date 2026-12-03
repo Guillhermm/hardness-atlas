@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 
 import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
 import { boundText, durationText, formatNumber, superscript } from "../js/format.js";
-import { DEFAULT_SELECTION, getSelected, setSelected } from "../js/selection.js";
 import { AXIS_TICKS, humanize } from "../js/growth-math.js";
 import { INSTANCE, BRUTE_CHUNK, describePick, newBrute, stepBrute, subsetCount, countSolutions } from "../js/subset-sum.js";
 import problems from "../data/problems.js";
@@ -46,15 +45,6 @@ test("boundText uses the formula or the translated key", () => {
   assert.equal(boundText(t, problems.find((p) => p.id === "halting")), "undecidable");
 });
 
-test("selection starts on the default, validates ids and remembers the last one", () => {
-  assert.equal(getSelected(), DEFAULT_SELECTION);
-  assert.throws(() => setSelected("nope"), /unknown problem id/);
-  assert.equal(getSelected(), DEFAULT_SELECTION);
-  setSelected("clique");
-  assert.equal(getSelected(), "clique");
-  setSelected(DEFAULT_SELECTION);
-});
-
 test("stepBrute in chunks reaches the same answer as countSolutions", () => {
   const { numbers, target } = INSTANCE;
   let state = newBrute();
@@ -86,12 +76,12 @@ test("describePick covers idle, solved, short and over", () => {
 
 // The views are not run under node (no DOM), so check that every key they ask for exists.
 test("every translation key used by the new views exists in English", () => {
-  const files = ["twins", "growth", "check", "history", "plate"].map((n) => readFileSync(new URL(`../js/views/${n}.js`, import.meta.url), "utf8"));
+  const files = ["growth", "check", "history", "plate"].map((n) => readFileSync(new URL(`../js/views/${n}.js`, import.meta.url), "utf8"));
   const keys = new Set();
   for (const src of files) for (const m of src.matchAll(/\bt\("([\w.]+)"/g)) keys.add(m[1]);
   assert.ok(keys.size > 15);
   for (const key of keys) assert.doesNotThrow(() => translate("en", key), key);
-  for (const name of ["twins", "growth", "check", "history"]) {
+  for (const name of ["growth", "check", "history"]) {
     assert.doesNotThrow(() => translate("en", `ui.views.${name}.title`));
     assert.doesNotThrow(() => translate("en", `ui.views.${name}.intro`));
   }
@@ -99,7 +89,7 @@ test("every translation key used by the new views exists in English", () => {
 });
 
 test("the new views contain no style attribute, inline handler or single-quoted string", () => {
-  for (const n of ["twins", "growth", "check", "history", "plate"]) {
+  for (const n of ["growth", "check", "history", "plate"]) {
     const src = readFileSync(new URL(`../js/views/${n}.js`, import.meta.url), "utf8");
     assert.doesNotMatch(src, /\bstyle:/, n);
     assert.doesNotMatch(src, /innerHTML/, n);

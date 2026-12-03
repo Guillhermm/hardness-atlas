@@ -15,6 +15,15 @@ export default {
     language: { label: "Idioma", unreviewedSuffix: "tradução não revisada" },
     unreviewed: "Esta tradução ainda não foi revisada. Algum texto pode estar errado ou ainda em inglês.",
     switchToEnglish: "Ler em inglês",
+    settings: {
+      open: "Configurações",
+      title: "Configurações",
+      close: "Fechar configurações",
+      done: "Concluir",
+      language: "Idioma",
+      theme: "Tema",
+      themes: { system: "Sistema", light: "Claro", dark: "Escuro" },
+    },
     map: {
       eyebrow: "Atlas da complexidade computacional",
       h1: { a: "Encontrar a resposta é tão fácil quanto", em: "conferir", b: "a resposta?" },
@@ -26,6 +35,16 @@ export default {
       svgLabel: "Diagrama das classes P, NP, NP-completo e NP-difícil com problemas posicionados",
       selected: "Selecionado: {name}, {class}",
       inPHere: "em P neste mundo",
+      panelLabel: "Detalhes do problema",
+      closePanel: "Fechar detalhes",
+      info: { button: "Detalhes do problema", none: "Selecione um problema para ver os detalhes" },
+      twins: {
+        button: "Pares gêmeos",
+        title: "Gêmeos separados na fronteira",
+        hint: "Pares que parecem quase iguais, mas ficam em lados opostos. Escolha um para circular os dois problemas no mapa; escolha de novo para limpar.",
+        shown: "Gêmeos: {a} e {b}",
+        cleared: "Par de gêmeos limpo",
+      },
       label: { npc: "NP-completo", nph: "NP-difícil", optimization: "otimização", games: "jogos · EXPTIME", undecidable: "Indecidível" },
       where: {
         p: "Resolver é rápido (tempo polinomial). Por isso também está em NP: se dá para resolver, dá para conferir.",

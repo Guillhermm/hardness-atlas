@@ -15,6 +15,15 @@ export default {
     language: { label: "Language", unreviewedSuffix: "translation not reviewed" },
     unreviewed: "This translation has not been reviewed yet. Some text may be wrong or still in English.",
     switchToEnglish: "Read in English",
+    settings: {
+      open: "Settings",
+      title: "Settings",
+      close: "Close settings",
+      done: "Done",
+      language: "Language",
+      theme: "Theme",
+      themes: { system: "System", light: "Light", dark: "Dark" },
+    },
     map: {
       eyebrow: "Atlas of computational complexity",
       h1: { a: "Is finding an answer as easy as", em: "checking", b: "one?" },
@@ -26,6 +35,16 @@ export default {
       svgLabel: "Diagram of the classes P, NP, NP-complete and NP-hard with problems placed on it",
       selected: "Selected: {name}, {class}",
       inPHere: "in P in this world",
+      panelLabel: "Problem details",
+      closePanel: "Close details",
+      info: { button: "Problem details", none: "Select a problem to see its details" },
+      twins: {
+        button: "Twin pairs",
+        title: "Twins across the border",
+        hint: "Pairs that look almost the same but sit on opposite sides. Pick one to ring both problems on the map; pick it again to clear.",
+        shown: "Twins: {a} and {b}",
+        cleared: "Twin pair cleared",
+      },
       label: { npc: "NP-complete", nph: "NP-hard", optimization: "optimization", games: "games · EXPTIME", undecidable: "Undecidable" },
       where: {
         p: "Solving it is fast (polynomial time). That also puts it in NP: if you can solve it, you can check it.",
