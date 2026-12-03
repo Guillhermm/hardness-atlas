@@ -322,6 +322,7 @@ footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display: gri
 .axis { position: relative; height: 1.6rem; margin-left: 7.75rem; margin-right: 15.75rem; }
 @media (max-width: 44rem) { .axis { margin-left: 5.75rem; margin-right: 0; } }
 .tick { position: absolute; top: 0; font: 400 0.65rem/1.2 var(--f-mono); color: var(--muted); white-space: nowrap; border-left: var(--bw) solid var(--line); padding-left: 0.25rem; height: 100%; }
+@media (max-width: 44rem) { .tick:last-child { white-space: normal; max-width: 5rem; } }
 .cls { display: grid; gap: 1.25rem; }
 .cg-host { min-width: 0; border: var(--bw) solid var(--line); padding: 0.5rem; }
 .cg { display: block; max-width: 100%; height: auto; font-family: var(--f-mono); }
