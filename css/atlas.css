@@ -278,14 +278,9 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
   .panel-in { width: auto; clip-path: circle(0% at 50% 0%); }
   .dock[data-open] .panel-in { clip-path: circle(160% at 50% 0%); }
 }
-.swipe-hint { display: none; }
-@container (max-width: 44rem) {
-  .map-area { overflow-x: auto; }
-  .map-area svg { min-width: 46rem; }
-  .map-area[data-more] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
-  .swipe-hint { display: block; padding: 0.35rem 0.75rem; font: 500 0.72rem var(--f-label); letter-spacing: 0.04em; color: var(--muted); text-align: right; border-bottom: var(--bw) solid var(--line); }
-  .swipe-hint[hidden] { display: none; }
-}
+#map.portrait .ilabel { font-size: 12px; }
+#map.portrait .rlabel.sub { font-size: 12px; }
+#map.portrait .elabel { font-size: 11px; }
 .badge { display: inline-flex; align-items: center; gap: 0.4rem; font: 600 0.7rem/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.35rem 0.55rem; border: var(--bw) solid currentColor; width: fit-content; }
 .badge.p { color: var(--p); } .badge.gray { color: var(--gray); } .badge.npc { color: var(--npc); } .badge.nph { color: var(--nph); }
 .panel .q { font-size: 1.05rem; }

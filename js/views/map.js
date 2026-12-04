@@ -1,9 +1,11 @@
+import LAYOUTS from "../../data/layouts.js";
 import problems from "../../data/problems.js";
 import reductions from "../../data/reductions.js";
 import twins from "../../data/twins.js";
 import { h, svg } from "../dom.js";
 import { byId, edgeEnds, related } from "../graph.js";
 import { ICONS, closeIcon, drawIcon } from "../icons.js";
+import { LANDSCAPE_REM, PORTRAIT_REM, pickLayout, portraitViewBox, shapeAttrs, shapeTag } from "../layout.js";
 import { miniIcon } from "../mini-icon.js";
 import { infoState, panelModel } from "../panel.js";
 import { clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, openReductions, openTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin } from "../selection.js";
@@ -12,46 +14,40 @@ import { syncSwitch } from "../switch.js";
 import { learnMore } from "./impact-shared.js";
 import { sourceLine, sourceLink } from "./plate.js";
 
-const GEO = {
-  np: { cx: 390, cy: 330, rx: 370, ry: 290 },
-  pSmall: { cx: 195, cy: 330, rx: 150, ry: 225 },
-};
-
 // The selection, the open panel, the ringed twin pair and the all-reductions mode live in js/selection.js (the
 // last is simply "the reductions content is in the slot"); the world switch survives re-renders (a language
 // switch, a trip to another view and back).
 const state = { collapsed: false };
 const REDUCTION_SOURCES = ["cook1971", "karp1972"];
 const intro = { shown: false, dismissed: false };
-let swiped = false;
+// Remembered across re-renders so a language switch does not flash the other drawing.
+let layoutKey = null;
 let frame = 0;
 let observer = null;
 let onKey = null;
 let onFullscreen = null;
 
-const CONTENT = { w: 1000, h: 640 };
-// Below STACK_REM the panel docks under the map (the map would drop under 36rem beside a 23rem panel);
-// below SCROLL_REM the drawing is wider than the box and scrolls sideways.
+// Below STACK_REM the panel docks under the map (the map would drop under 36rem beside a 23rem panel); below
+// PORTRAIT_REM the map is drawn upright (data/layouts.js) instead of shrinking the wide drawing further.
 const STACK_REM = 59;
-const SCROLL_REM = 44;
-const SHORT_EDGE = 100;
 
 const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-// The viewBox that centers the 1000 x 640 drawing in a w x h box, so the extra room shows more of the
+// The viewBox that centers the landscape drawing in a w x h box, so the extra room shows more of the
 // graph paper instead of an empty strip.
 export const fitViewBox = (w, hgt) => {
-  if (!(w > 0) || !(hgt > 0)) return `0 0 ${CONTENT.w} ${CONTENT.h}`;
+  const { width, height } = LAYOUTS.landscape;
+  if (!(w > 0) || !(hgt > 0)) return `0 0 ${width} ${height}`;
   const box = w / hgt;
-  const drawing = CONTENT.w / CONTENT.h;
-  const vw = box > drawing ? CONTENT.h * box : CONTENT.w;
-  const vh = box > drawing ? CONTENT.h : CONTENT.w / box;
+  const drawing = width / height;
+  const vw = box > drawing ? height * box : width;
+  const vh = box > drawing ? height : width / box;
   const r = (n) => Math.round(n * 100) / 100;
-  return `${r((CONTENT.w - vw) / 2)} ${r((CONTENT.h - vh) / 2)} ${r(vw)} ${r(vh)}`;
+  return `${r((width - vw) / 2)} ${r((height - vh) / 2)} ${r(vw)} ${r(vh)}`;
 };
 
 // Drawing scale of the map in a w x h box, as fitViewBox lays it out.
-export const drawingScale = (w, hgt) => (w > 0 && hgt > 0 ? Math.min(w / CONTENT.w, hgt / CONTENT.h) : 0);
+export const drawingScale = (w, hgt) => (w > 0 && hgt > 0 ? Math.min(w / LAYOUTS.landscape.width, hgt / LAYOUTS.landscape.height) : 0);
 
 // A nudge, not a match: past this the toolbar reads oversized next to the page it came from.
 export const FULLSCREEN_ZOOM_MAX = 1.15;
@@ -71,13 +67,9 @@ const oneLineWidth = (bar) => {
 };
 
 // A "via ..." label needs room: on a short edge it lands on the nodes, and with every edge drawn the labels pile up.
-export const showEdgeLabel = ({ x1, y1, x2, y2 }, showAll) => !showAll && Math.hypot(x2 - x1, y2 - y1) >= SHORT_EDGE;
-
-// What the sideways scroll cue needs: is there more to the right, and has the user moved the map at all.
-export const scrollCue = ({ scrollLeft, clientWidth, scrollWidth }) => ({
-  more: scrollWidth - clientWidth - scrollLeft > 1,
-  scrolled: scrollLeft > 1,
-});
+// The portrait drawing also wants the edge to run across rows (minDy): a label on a sideways edge sits on the discs.
+export const showEdgeLabel = ({ x1, y1, x2, y2 }, showAll, rule = LAYOUTS.landscape.edgeLabel) =>
+  !showAll && Math.hypot(x2 - x1, y2 - y1) >= rule.minLength && Math.abs(y2 - y1) >= rule.minDy;
 
 const expandIcon = () => icon(svg("path", { d: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" }));
 const collapseIcon = () => icon(svg("path", { d: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" }));
@@ -106,77 +98,100 @@ export const render = (root, ctx) => {
     onclick: (event) => { if (!event.target.closest(".ic")) deselect(); },
   });
 
-  const clip = svg("clipPath", { id: "clip-np" }, svg("ellipse", GEO.np));
-  const marker = svg("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, svg("path", { d: "M0 0L10 5L0 10z", class: "arrowhead" }));
-  map.append(svg("defs", {}, clip, marker));
+  const remPx = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
-  const grat = svg("g", { "aria-hidden": "true" });
-  for (let x = -950; x < 1950; x += 50) grat.append(svg("path", { d: `M${x} -1000V1640`, class: "grat" }));
-  for (let y = -960; y < 1640; y += 50) grat.append(svg("path", { d: `M-1000 ${y}H2000`, class: "grat" }));
-  map.append(grat);
+  // Seed the layout from the window so the first paint is already the right drawing; fit() settles it from the box.
+  layoutKey ??= pickLayout(globalThis.innerWidth, remPx(), "landscape");
+  let layout = LAYOUTS[layoutKey];
+  let pShape = null;
+  let pLabel = null;
+  let npLabel = null;
+  let edgeLayer = null;
+  let twinLayer = null;
 
-  const nphRect = { x: 450, y: 15, width: 535, height: 610, rx: 36 };
-  map.append(svg("rect", { ...nphRect, class: "reg reg-nph" }));
-  map.append(svg("ellipse", { ...GEO.np, class: "reg reg-np" }));
-  map.append(svg("rect", { ...nphRect, class: "reg reg-npc", "clip-path": "url(#clip-np)" }));
-  for (const k of [0.92, 0.82]) {
-    map.append(svg("ellipse", { cx: GEO.np.cx, cy: GEO.np.cy, rx: GEO.np.rx * k, ry: GEO.np.ry * k, class: "contour contour-np", "clip-path": "url(#clip-np)" }));
-  }
-  const pEllipse = svg("ellipse", { ...(state.collapsed ? GEO.np : GEO.pSmall), class: "reg reg-p" });
-  map.append(pEllipse);
-  map.append(svg("ellipse", { cx: 195, cy: 330, rx: 150 * 0.88, ry: 225 * 0.88, class: "contour contour-p hide-when-collapsed" }));
-  map.append(svg("ellipse", { cx: 397, cy: 330, rx: 40, ry: 150, class: "gray-zone" }));
-  map.append(svg("rect", { x: 790, y: 440, width: 180, height: 165, rx: 20, class: "undec" }));
+  const region = (shape, cls, extra = {}) => svg(shapeTag(shape), { ...shapeAttrs(shape), class: cls, ...extra });
 
-  const pLabel = svg("text", { x: 195, y: 138, "text-anchor": "middle", class: "rlabel big rl-p", opacity: state.collapsed ? 0 : 1 }, "P");
-  const npLabel = svg("text", { x: 300, y: 594, "text-anchor": "middle", class: `rlabel big ${state.collapsed ? "rl-p" : "rl-np"}` }, state.collapsed ? "P = NP" : "NP");
-  map.append(svg("g", { "aria-hidden": "true" },
-    pLabel,
-    npLabel,
-    svg("text", { x: 397, y: 165, "text-anchor": "middle", class: "rlabel big rl-gray hide-when-collapsed" }, "?"),
-    svg("text", { x: 520, y: 588, "text-anchor": "middle", class: "rlabel rl-npc" }, t("ui.map.label.npc")),
-    svg("text", { x: 880, y: 52, "text-anchor": "middle", class: "rlabel rl-nph" }, t("ui.map.label.nph")),
-    svg("text", { x: 880, y: 186, "text-anchor": "middle", class: "rlabel rl-nph sub" }, t("ui.map.label.optimization")),
-    svg("text", { x: 880, y: 336, "text-anchor": "middle", class: "rlabel rl-nph sub" }, t("ui.map.label.games")),
-    svg("text", { x: 880, y: 470, "text-anchor": "middle", class: "rlabel rl-nph" }, t("ui.map.label.undecidable")),
-  ));
+  // Everything the layout positions: regions, labels, icons. Selection, panel and world live elsewhere, so a switch
+  // between the two drawings is just this function again followed by renderEdges().
+  const drawScene = () => {
+    layout = LAYOUTS[layoutKey];
+    const { shapes, contours, labels, pos } = layout;
+    for (const id of Object.keys(nodes)) delete nodes[id];
+    map.classList.toggle("portrait", layoutKey === "portrait");
+    map.replaceChildren();
 
-  const edgeLayer = svg("g", { "aria-hidden": "true" });
-  const twinLayer = svg("g", { "aria-hidden": "true" });
-  map.append(edgeLayer, twinLayer);
+    const clip = svg("clipPath", { id: "clip-np" }, svg(shapeTag(shapes.np), shapeAttrs(shapes.np)));
+    const marker = svg("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, svg("path", { d: "M0 0L10 5L0 10z", class: "arrowhead" }));
+    map.append(svg("defs", {}, clip, marker));
 
-  for (const p of problems) {
-    const classKey = p.undecidable ? "undecidable" : p.cls;
-    const name = t(`problems.${p.id}.name`);
-    const g = svg("g", {
-      class: `ic ${p.cls}`,
-      transform: `translate(${p.x} ${p.y})`,
-      tabindex: 0,
-      role: "button",
-      "aria-pressed": "false",
-      "aria-label": `${name}: ${t(`classes.${classKey}`)}`,
-      onclick: () => select(p.id, "mouse"),
-      onkeydown: (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        select(p.id, "keyboard");
-      },
-    }, svg("circle", { r: 27, class: "halo" }), svg("circle", { r: 22, class: "disc" }));
-    drawIcon(ICONS[p.icon], g);
-    if (p.moved) g.append(svg("circle", { cx: 16, cy: -16, r: 4.5, class: "moved-dot" }));
-    g.append(svg("text", { y: 39, class: "ilabel" }, t(`problems.${p.id}.short`, {}, name)));
-    map.append(g);
-    nodes[p.id] = g;
-  }
+    const grat = svg("g", { "aria-hidden": "true" });
+    for (let x = -950; x < 1950; x += 50) grat.append(svg("path", { d: `M${x} -1000V2400`, class: "grat" }));
+    for (let y = -950; y < 2400; y += 50) grat.append(svg("path", { d: `M-1000 ${y}H2000`, class: "grat" }));
+    map.append(grat);
+
+    map.append(region(shapes.nph, "reg reg-nph"));
+    map.append(region(shapes.np, "reg reg-np"));
+    map.append(region(shapes.nph, "reg reg-npc", { "clip-path": "url(#clip-np)" }));
+    for (const contour of contours.np) map.append(region(contour, "contour contour-np", { "clip-path": "url(#clip-np)" }));
+    pShape = region(state.collapsed ? shapes.np : shapes.p, "reg reg-p");
+    map.append(pShape);
+    for (const contour of contours.p) map.append(region(contour, "contour contour-p hide-when-collapsed"));
+    map.append(region(shapes.gray, "gray-zone"));
+    map.append(region(shapes.undec, "undec"));
+
+    const label = (id, cls, text, extra = {}) => svg("text", { x: labels[id][0], y: labels[id][1], "text-anchor": "middle", class: `rlabel ${cls}`, ...extra }, text);
+    pLabel = label("p", "big rl-p", "P", { opacity: state.collapsed ? 0 : 1 });
+    npLabel = label("np", `big ${state.collapsed ? "rl-p" : "rl-np"}`, state.collapsed ? "P = NP" : "NP");
+    map.append(svg("g", { "aria-hidden": "true" },
+      pLabel,
+      npLabel,
+      label("gray", "big rl-gray hide-when-collapsed", "?"),
+      label("npc", "rl-npc", t("ui.map.label.npc")),
+      label("nph", "rl-nph", t("ui.map.label.nph")),
+      label("optimization", "rl-nph sub", t("ui.map.label.optimization")),
+      label("games", "rl-nph sub", t("ui.map.label.games")),
+      label("undecidable", "rl-nph", t("ui.map.label.undecidable")),
+    ));
+
+    edgeLayer = svg("g", { "aria-hidden": "true" });
+    twinLayer = svg("g", { "aria-hidden": "true" });
+    map.append(edgeLayer, twinLayer);
+
+    for (const p of problems) {
+      const classKey = p.undecidable ? "undecidable" : p.cls;
+      const name = t(`problems.${p.id}.name`);
+      const [x, y] = pos[p.id];
+      const g = svg("g", {
+        class: `ic ${p.cls}`,
+        transform: `translate(${x} ${y})`,
+        "data-id": p.id,
+        tabindex: 0,
+        role: "button",
+        "aria-pressed": "false",
+        "aria-label": `${name}: ${t(`classes.${classKey}`)}`,
+        onclick: () => select(p.id, "mouse"),
+        onkeydown: (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          select(p.id, "keyboard");
+        },
+      }, svg("circle", { r: 27, class: "halo" }), svg("circle", { r: 22, class: "disc" }));
+      drawIcon(ICONS[p.icon], g);
+      if (p.moved) g.append(svg("circle", { cx: 16, cy: -16, r: 4.5, class: "moved-dot" }));
+      g.append(svg("text", { y: 39, class: "ilabel" }, t(`problems.${p.id}.short`, {}, name)));
+      map.append(g);
+      nodes[p.id] = g;
+    }
+  };
 
   const showAll = () => getSlot() === "reductions";
 
   const drawEdge = (from, to, kind, via) => {
-    const ends = edgeEnds(from, to);
+    const ends = edgeEnds(from, to, layout);
     const { x1, y1, x2, y2 } = ends;
     const line = svg("line", { x1, y1, x2, y2, class: kind ? `edge ${kind}` : "edge", "marker-end": kind === "twin" ? null : "url(#arr)" });
     edgeLayer.append(line);
-    if (via && showEdgeLabel(ends, showAll())) edgeLayer.append(svg("text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4, class: "elabel" }, t(`via.${via}`)));
+    if (via && showEdgeLabel(ends, showAll(), layout.edgeLabel)) edgeLayer.append(svg("text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + layout.edgeLabel.dy, class: "elabel" }, t(`via.${via}`)));
   };
 
   const renderEdges = () => {
@@ -189,7 +204,7 @@ export const render = (root, ctx) => {
       node.setAttribute("aria-pressed", String(id === selected));
     }
     if (pair) {
-      const { x1, y1, x2, y2 } = edgeEnds(pair.a, pair.b);
+      const { x1, y1, x2, y2 } = edgeEnds(pair.a, pair.b, layout);
       twinLayer.append(svg("line", { x1, y1, x2, y2, class: "edge twin-link" }));
       nodes[pair.a].classList.add("is-twin");
       nodes[pair.b].classList.add("is-twin");
@@ -280,23 +295,26 @@ export const render = (root, ctx) => {
   };
 
   const hostWidth = () => host.clientWidth;
-  const remPx = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
-  // Fitted on every size change of the map box, including each frame of the panel slide: the drawing scale is
-  // min(width / 1000, height / 640) at every step, so it holds while there is room and only then shrinks, never
-  // dipping below its final size and jumping back.
-  const fit = () => {
-    const stacked = hostWidth() < STACK_REM * remPx();
-    map.setAttribute("viewBox", stacked ? fitViewBox(0, 0) : fitViewBox(mapArea.clientWidth, mapArea.clientHeight));
-    syncCue();
+  // Redraws for the other drawing without touching selection, slot, twin or world (they live in selection.js and
+  // `state`); focus goes back to the same icon.
+  const setLayout = (key) => {
+    const focused = document.activeElement?.closest?.(".ic")?.dataset?.id;
+    cancelAnimationFrame(frame);
+    layoutKey = key;
+    drawScene();
+    renderEdges();
+    if (focused && nodes[focused]) nodes[focused].focus({ preventScroll: true });
   };
 
-  // The fade and the hint are CSS-driven from these two attributes; the hint stays gone once the user has scrolled.
-  const syncCue = () => {
-    const cue = scrollCue(mapArea);
-    mapArea.toggleAttribute("data-more", cue.more);
-    if (cue.scrolled) swiped = true;
-    swipeHint.hidden = swiped;
+  // Fitted on every size change of the map box, including each frame of the panel slide. Landscape: the drawing
+  // scale is min(width / 1000, height / 640) at every step, so it holds while there is room and only then shrinks,
+  // never dipping below its final size and jumping back. Portrait: full width, the height follows.
+  const fit = () => {
+    const next = pickLayout(hostWidth(), remPx(), layoutKey);
+    if (next !== layoutKey) setLayout(next);
+    if (layoutKey === "portrait") map.setAttribute("viewBox", portraitViewBox(mapArea.clientWidth));
+    else map.setAttribute("viewBox", hostWidth() < STACK_REM * remPx() ? fitViewBox(0, 0) : fitViewBox(mapArea.clientWidth, mapArea.clientHeight));
   };
 
   const infoButton = h("button", {
@@ -312,8 +330,22 @@ export const render = (root, ctx) => {
   // The slot, both buttons and the two panes all follow from selection.js; this is the one place that reflects it.
   // The last content stays in the panel while it slides shut, so a close never shows an empty box.
   let shown = "info";
+  let wasOpen = getSlot() !== null;
+
+  // The upright map is tall and the panel docks under it, so opening the panel brings it into view once its slide ends.
+  const revealPanel = () => {
+    const reduced = prefersReducedMotion();
+    // window.scrollBy rather than scrollIntoView: the dock clips with overflow hidden, which scrollIntoView would scroll too.
+    setTimeout(() => {
+      const gap = panel.getBoundingClientRect().bottom - globalThis.innerHeight;
+      if (gap > 0) globalThis.scrollBy({ top: gap, behavior: reduced ? "auto" : "smooth" });
+    }, reduced ? 0 : 450);
+  };
+
   const syncDock = () => {
     const slot = getSlot();
+    if (slot !== null && !wasOpen && layoutKey === "portrait") revealPanel();
+    wasOpen = slot !== null;
     const info = infoState({ selected: getSelected(), panelOpen: slot === "info" });
     const content = slot === "info" && !getSelected() ? "empty" : slot;
     if (content && content !== shown) {
@@ -347,7 +379,7 @@ export const render = (root, ctx) => {
     if (!how) return;
     status.textContent = t("ui.map.selected", { name: t(`problems.${id}.name`), class: t(`classes.${panelModel(id).classKey}`) });
     if (how === "panel") {
-      nodes[id].scrollIntoView?.({ block: "nearest", inline: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      if (layoutKey !== "portrait") nodes[id].scrollIntoView?.({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
       nodes[id].focus({ preventScroll: true });
     } else if (how === "keyboard") panel.querySelector("h3")?.focus();
   };
@@ -366,13 +398,13 @@ export const render = (root, ctx) => {
   const worldButtons = {};
   const animateP = (to) => {
     cancelAnimationFrame(frame);
-    const from = Object.fromEntries(["cx", "cy", "rx", "ry"].map((k) => [k, Number(pEllipse.getAttribute(k))]));
+    const from = Object.fromEntries(Object.keys(to).map((k) => [k, Number(pShape.getAttribute(k))]));
     const start = performance.now();
     const duration = prefersReducedMotion() ? 0 : 750;
     const step = (now) => {
       const p = duration ? Math.min(1, (now - start) / duration) : 1;
       const e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
-      for (const k of Object.keys(from)) pEllipse.setAttribute(k, from[k] + (to[k] - from[k]) * e);
+      for (const k of Object.keys(from)) pShape.setAttribute(k, from[k] + (to[k] - from[k]) * e);
       if (p < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
@@ -389,7 +421,7 @@ export const render = (root, ctx) => {
     worldButtons.eq.setAttribute("aria-pressed", String(collapsed));
     worldButtons.neq.setAttribute("aria-pressed", String(!collapsed));
     syncSwitch(worldSwitch);
-    if (animate) animateP(collapsed ? GEO.np : GEO.pSmall);
+    if (animate) animateP(shapeAttrs(collapsed ? layout.shapes.np : layout.shapes.p));
     pLabel.setAttribute("opacity", collapsed ? 0 : 1);
     npLabel.textContent = collapsed ? "P = NP" : "NP";
     npLabel.setAttribute("class", `rlabel big ${collapsed ? "rl-p" : "rl-np"}`);
@@ -558,9 +590,7 @@ export const render = (root, ctx) => {
     h("div", { class: "tools" }, allEdges, twinsButton, infoButton, document.fullscreenEnabled ? fullscreenButton : null));
 
   const mapArea = h("div", { class: "map-area" }, map);
-  const swipeHint = h("p", { class: "swipe-hint", hidden: swiped }, t("ui.map.swipeHint"));
-  mapArea.addEventListener("scroll", syncCue, { passive: true });
-  const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, swipeHint, mapArea), panel);
+  const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, mapArea), panel);
   const host = h("div", { class: "dock-host" }, h("div", { class: "frame" }, toolbar, dock));
   syncFullscreen();
 
@@ -585,6 +615,7 @@ export const render = (root, ctx) => {
     h("footer", {}, h("p", {}, t("ui.map.notes.decision")), h("p", {}, t("ui.map.notes.arrows")), h("p", {}, t("ui.map.notes.dot"))),
   );
 
+  drawScene();
   setWorld(state.collapsed, false);
   renderEdges();
   renderPanel();
@@ -598,12 +629,4 @@ export const render = (root, ctx) => {
   fit();
 
   if (takeTwinsRequest()) showTwins();
-
-  // On a phone the drawing is wider than the screen: bring the selection into view without moving the window.
-  const selected = getSelected();
-  if (selected) {
-    const nodeBox = nodes[selected].getBoundingClientRect();
-    const areaBox = mapArea.getBoundingClientRect();
-    mapArea.scrollLeft += nodeBox.left + nodeBox.width / 2 - (areaBox.left + areaBox.width / 2);
-  }
 };

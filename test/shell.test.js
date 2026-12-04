@@ -66,7 +66,7 @@ test("no source file writes a style attribute or innerHTML", () => {
 });
 
 test("css sizes are rem, except hairlines and SVG text drawn in user units", () => {
-  const svgRules = /^\.(rlabel|itext|ilabel|moved-dot|elabel)\b/;
+  const svgRules = /^(#map\.portrait )?\.(rlabel|itext|ilabel|moved-dot|elabel)\b/;
   for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     for (const [value] of body.matchAll(/\b\d+(?:\.\d+)?px/g)) {
       const allowed = ["0px", "1px", "2px"].includes(value) || svgRules.test(selector.trim());
