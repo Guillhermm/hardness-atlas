@@ -181,7 +181,7 @@ export default {
           poly: "polynomial",
           expo: "exponential",
           chartLabel: "Seven step-count formulas for n from 1 to 20 on a logarithmic scale. A vertical marker follows the n slider and shows each formula's value at that n. The values are also in the table below.",
-          caption: "Each curve counts the steps an algorithm takes on an input of size n. The vertical axis is logarithmic: each gridline is a thousand times the one below it.",
+          caption: "Each curve counts the steps an algorithm takes on an input of size n. The vertical axis is logarithmic: each gridline is a million times the one below it.",
           note: "Sorting a list takes about n log n steps. Brute force tries up to 2ⁿ assignments for SAT with n variables, and compares (n − 1)!/2 routes for a traveling salesman with n cities. Nobody knows a polynomial-time algorithm for any NP-complete problem, and nobody has proved that none exists.",
           axisX: "n (input size)",
           axisY: "steps (log scale)",

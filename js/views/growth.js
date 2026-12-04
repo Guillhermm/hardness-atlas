@@ -1,6 +1,6 @@
 import { h, svg } from "../dom.js";
 import {
-  AXIS_TICKS, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, GROWTH, classAxisMax, classExit, classGridExponents, classSteps,
+  AXIS_TICKS, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, GROWTH, classAxisMax, classGridExponents, classSteps,
   DAY_OF_STEPS, DOT_COUNT, CLASS_N_DEFAULT, dodge, gridLabel, humanize, infeasible, isHot, litDots, logSeconds, outOfScale, pos, stepsText,
 } from "../growth-math.js";
 import { durationText, formatNumber } from "../format.js";
@@ -60,14 +60,14 @@ export const labelSpec = (narrow) => {
 // The longest word a group caption can be, so the right margin has room for it in every language.
 const WORD_MAX_CHARS = 11;
 
-// Chart geometry in chart units: margins, plot size and the two scales (n to x, log10 steps to y). The top margin holds
-// the exit arrows and the labels of the curves that leave the plot; the right one holds the other labels.
+// Chart geometry in chart units: margins, plot size and the two scales (n to x, log10 steps to y). The right margin
+// holds the labels.
 export const classLayout = (width, height) => {
   const narrow = width < 480;
   const spec = labelSpec(narrow);
   const textW = Math.max(...CLASS_CURVES.map((c) => c.label.length)) * spec.glyph;
   const wordW = WORD_MAX_CHARS * (WORD_FONT * 0.66);
-  const m = { left: 58, top: 28, bottom: 44, right: spec.pad + Math.ceil(Math.max(textW, wordW)) + 4 };
+  const m = { left: 58, top: 14, bottom: 44, right: spec.pad + Math.ceil(Math.max(textW, wordW)) + 4 };
   const plotW = width - m.left - m.right;
   const plotH = height - m.top - m.bottom;
   const top = classAxisMax();
@@ -78,65 +78,55 @@ export const classLayout = (width, height) => {
   };
 };
 
-// Direct labels. A curve that stays in the plot is labeled at its end, in the right margin, dodged only as far as
-// needed (a short leader joins a moved label to its end). A curve that leaves the top is labeled at its exit arrow, in
-// the top margin: to the right of the arrow when it exits near the right edge, to the left otherwise. One uppercase word
-// per group sits next to its cluster: under the label of the last curve to exit for the exponential group, above the
-// topmost in-plot label for the polynomial one. Every item carries its bounding box for the overlap tests.
+// Direct labels: each curve is labeled at its end, in the right margin, dodged only as far as needed (a short leader
+// joins a moved label to its end). One uppercase word per group sits above the topmost label of that group. Every item
+// carries its bounding box for the overlap tests.
 export const placeLabels = (layout, labelWords) => {
   const { m, plotH, x, y, narrow } = layout;
   const spec = labelSpec(narrow);
   const half = spec.font / 2;
-  const topLine = m.top - 10;
-  const boxOf = (ax, ay, w, h, anchor) => ({ x1: anchor === "end" ? ax - w : ax, x2: anchor === "end" ? ax : ax + w, y1: ay - h / 2, y2: ay + h / 2 });
+  const boxOf = (ax, ay, w, h) => ({ x1: ax, x2: ax + w, y1: ay - h / 2, y2: ay + h / 2 });
   const labelX = x(CLASS_N_MAX) + spec.pad;
-
   const items = CLASS_CURVES.map((c) => {
-    const exit = classExit(c);
-    const kind = curveKind(c);
-    const width = c.label.length * spec.glyph;
-    if (exit === null) {
-      const end = { x: x(CLASS_N_MAX), y: y(c.log10(CLASS_N_MAX)) };
-      return { id: c.id, kind, label: c.label, width, end, arrow: null, anchor: "start", x: labelX, y: end.y, exit: null };
-    }
-    const arrow = { x: x(exit), y: m.top };
-    const right = exit > CLASS_N_MAX - 2;
-    return { id: c.id, kind, label: c.label, width, end: arrow, arrow, anchor: right ? "start" : "end", x: right ? labelX : arrow.x - 10, y: topLine, exit };
+    const end = { x: x(CLASS_N_MAX), y: y(c.log10(CLASS_N_MAX)) };
+    return { id: c.id, kind: curveKind(c), label: c.label, width: c.label.length * spec.glyph, end, x: labelX, y: end.y };
   });
-
-  const exiting = items.filter((it) => it.arrow);
-  const rightExit = exiting.filter((it) => it.anchor === "start").at(-1) ?? exiting.at(-1);
-  const hotWord = rightExit ? { kind: "hot", x: rightExit.x, y: m.top + 8, anchor: rightExit.anchor, text: labelWords.hot } : null;
-  const floor = (hotWord ? hotWord.y + spec.wordFont / 2 : m.top) + half + 4 + spec.wordFont + 6;
-  const inPlot = items.filter((it) => !it.arrow);
-  const placed = dodge(inPlot.map((it) => it.y), spec.gap, floor, m.top + plotH + half);
-  inPlot.forEach((it, k) => { it.y = placed[k]; });
-  const polyItems = inPlot.filter((it) => it.kind === "poly");
-  const polyTop = polyItems.length ? Math.min(...polyItems.map((it) => it.y)) : null;
-  const polyWord = polyTop === null ? null : { kind: "poly", x: labelX, y: polyTop - half - 8, anchor: "start", text: labelWords.poly };
-
-  const words = [polyWord, hotWord].filter(Boolean);
-  for (const it of items) {
-    it.leader = Math.abs(it.y - it.end.y) > 1.5 && !it.arrow;
-    it.box = boxOf(it.x, it.y, it.width, spec.font, it.anchor);
+  // Room above each group for its word: the gap between neighbors is widened where a group starts.
+  const wordRoom = spec.wordFont + 8;
+  const floor = m.top + half + wordRoom;
+  // The bottom label stays on the baseline, clear of the x tick under the plot end.
+  const placed = dodge(items.map((it) => it.y), spec.gap, floor, m.top + plotH);
+  items.forEach((it, k) => { it.y = placed[k]; });
+  const polyItems = items.filter((it) => it.kind === "poly");
+  const hotItems = items.filter((it) => it.kind === "hot");
+  const polyTop = Math.min(...polyItems.map((it) => it.y));
+  // The exponential labels must clear the polynomial word.
+  let ceiling = polyTop - half - wordRoom - half;
+  for (const it of [...hotItems].sort((a, b) => b.y - a.y)) {
+    it.y = Math.max(floor, Math.min(it.y, ceiling));
+    ceiling = it.y - spec.gap;
   }
-  for (const w of words) w.box = boxOf(w.x, w.y, spec.wordWidth(w.text), spec.wordFont, w.anchor);
+  const hotTop = Math.min(...hotItems.map((it) => it.y));
+  const words = [
+    { kind: "poly", x: labelX, y: polyTop - half - 8, text: labelWords.poly },
+    { kind: "hot", x: labelX, y: hotTop - half - 8, text: labelWords.hot },
+  ];
+  for (const it of items) {
+    it.leader = Math.abs(it.y - it.end.y) > 1.5;
+    it.box = boxOf(it.x, it.y, it.width, spec.font);
+  }
+  for (const w of words) w.box = boxOf(w.x, w.y, spec.wordWidth(w.text), spec.wordFont);
   return { items, words, spec };
 };
 
-// Where the marker for input size n goes: one x for the vertical line and a y per curve for its dot. A curve that is
-// above the top of the chart at n has its dot held at the top edge and is flagged off, which draws an arrow over it.
+// Where the marker for input size n goes: one x for the vertical line and a y per curve for its dot.
 export const classMarker = (layout, n) => ({
   x: layout.x(n),
-  dots: CLASS_CURVES.map((c) => ({ id: c.id, y: Math.max(layout.m.top, layout.y(c.log10(n))), off: c.log10(n) > layout.top })),
+  dots: CLASS_CURVES.map((c) => ({ id: c.id, y: layout.y(c.log10(n)) })),
 });
 
-const ARROW_W = 4;
-const ARROW_H = 8;
-const arrowPoints = (ax, base) => `${(ax - ARROW_W).toFixed(1)},${base.toFixed(1)} ${(ax + ARROW_W).toFixed(1)},${base.toFixed(1)} ${ax.toFixed(1)},${(base - ARROW_H).toFixed(1)}`;
-
-// The "By complexity" chart: step counts for n = 1..20 on a log axis capped at 10⁶, each curve labeled at its own end. A
-// curve that goes past the cap is clipped at the top and ends in an arrow. The frame stays fixed while the n slider
+// The "By complexity" chart: step counts for n = 1..20 on a log axis up to 10¹⁹, each curve labeled at its own end. The
+// frame stays fixed while the n slider
 // moves a marker across it, so the eye compares the same curves at different n instead of guessing whether the curve or
 // the axis changed. Returns move(n), which only repositions the marker.
 export const drawClassChart = (host, ctx, n = classN) => {
@@ -152,27 +142,22 @@ export const drawClassChart = (host, ctx, n = classN) => {
   const xTicks = [1, 5, 10, 15, 20].map((tick) => svg("text", { class: "cg-tick", "font-size": 11, x: x(tick), y: m.top + plotH + 16, "text-anchor": "middle" }, String(tick)));
 
   const { items, words, spec } = placeLabels(layout, { poly: t("ui.views.growth.cls.poly"), hot: t("ui.views.growth.cls.expo") });
-  const wordNodes = words.map((w) => svg("text", { class: `cg-word ${w.kind}`, "aria-hidden": "true", "font-size": spec.wordFont, x: w.x, y: w.y, "text-anchor": w.anchor, "dominant-baseline": "central" }, w.text));
+  const wordNodes = words.map((w) => svg("text", { class: `cg-word ${w.kind}`, "aria-hidden": "true", "font-size": spec.wordFont, x: w.x, y: w.y, "dominant-baseline": "central" }, w.text));
   const curves = CLASS_CURVES.map((c, i) => {
     const it = items[i];
     const points = Array.from({ length: CLASS_N_MAX - CLASS_N_MIN + 1 }, (_, k) => {
       const at = CLASS_N_MIN + k;
       return `${x(at).toFixed(1)},${y(c.log10(at)).toFixed(1)}`;
     });
-    const end = it.arrow
-      ? svg("polygon", { class: "cg-arrow", points: arrowPoints(it.arrow.x, it.arrow.y) })
-      : svg("circle", { class: "cg-dot", cx: it.end.x, cy: it.end.y, r: 3 });
     return svg("g", { class: `cg-curve ${it.kind}` },
-      svg("polyline", { points: points.join(" "), class: "cg-path", "clip-path": "url(#cg-clip)" }),
+      svg("polyline", { points: points.join(" "), class: "cg-path" }),
       it.leader ? svg("line", { class: "cg-leader", x1: it.end.x, y1: it.end.y, x2: it.x - 3, y2: it.y }) : null,
-      end,
-      svg("text", { class: "cg-label", "font-size": spec.font, x: it.x, y: it.y, "text-anchor": it.anchor, "dominant-baseline": "central" }, c.label));
+      svg("circle", { class: "cg-dot", cx: it.end.x, cy: it.end.y, r: 3 }),
+      svg("text", { class: "cg-label", "font-size": spec.font, x: it.x, y: it.y, "dominant-baseline": "central" }, c.label));
   });
-  const clip = svg("defs", {}, svg("clipPath", { id: "cg-clip" }, svg("rect", { x: m.left - 3, y: m.top, width: plotW + 6, height: plotH + 3 })));
 
   const line = svg("line", { class: "cg-marker-line", y1: m.top, y2: m.top + plotH });
   const dots = CLASS_CURVES.map((c) => svg("circle", { class: `cg-marker-dot ${curveKind(c)}`, r: 4.5 }));
-  const arrows = CLASS_CURVES.map((c) => svg("polygon", { class: `cg-marker-arrow ${curveKind(c)}` }));
   const move = (at) => {
     const marker = classMarker(layout, at);
     line.setAttribute("x1", marker.x.toFixed(2));
@@ -180,15 +165,13 @@ export const drawClassChart = (host, ctx, n = classN) => {
     marker.dots.forEach((dot, i) => {
       dots[i].setAttribute("cx", marker.x.toFixed(2));
       dots[i].setAttribute("cy", dot.y.toFixed(2));
-      arrows[i].classList.toggle("on", dot.off);
-      if (dot.off) arrows[i].setAttribute("points", arrowPoints(marker.x, dot.y - 5));
     });
   };
   move(n);
 
   host.replaceChildren(svg("svg", { class: "cg", viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": t("ui.views.growth.cls.chartLabel") },
-    clip, ...grid, ...xTicks, ...curves, ...wordNodes,
-    svg("g", { class: "cg-marker", "aria-hidden": "true" }, line, ...dots, ...arrows),
+    ...grid, ...xTicks, ...curves, ...wordNodes,
+    svg("g", { class: "cg-marker", "aria-hidden": "true" }, line, ...dots),
     svg("text", { class: "cg-axis", "font-size": 12, x: m.left + plotW / 2, y: height - 6, "text-anchor": "middle" }, t("ui.views.growth.cls.axisX")),
     svg("text", { class: "cg-axis", "font-size": 12, transform: `translate(11 ${m.top + plotH / 2}) rotate(-90)`, "text-anchor": "middle" }, t("ui.views.growth.cls.axisY"))));
   return { move };

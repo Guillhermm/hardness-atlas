@@ -97,22 +97,12 @@ export const classSteps = (curve, n) => {
   return Math.abs(value - whole) < 1e-9 * value ? whole : value;
 };
 
-// The axis runs from 1 step to 10⁶, with a gridline every three decades. 10⁶ keeps the five polynomial curves apart
-// (n² ends at 400, a little over 40% of the height) and the gridline labels at 1, 10³ and 10⁶, so each line is a
-// thousand times the one below. 2ⁿ (1,048,576 at n = 20) and n! (3,628,800 at n = 10) leave the top.
-export const CLASS_AXIS_MAX = 6;
+// The axis runs from 1 step to 10¹⁹, so every curve stays whole up to n = 20 (20! is about 2.4 × 10¹⁸), with a gridline
+// every six decades: 1, 10⁶, 10¹², 10¹⁸, each a million times the one below.
+export const CLASS_AXIS_MAX = 19;
+export const CLASS_GRID_STEP = 6;
 export const classAxisMax = () => CLASS_AXIS_MAX;
-export const classGridExponents = () => Array.from({ length: Math.floor(CLASS_AXIS_MAX / 3) + 1 }, (_, i) => i * 3);
-
-// Where a curve leaves the top of the chart: the n at which the polyline (straight between whole n, as it is drawn)
-// crosses the axis maximum, or null when the curve stays inside for the whole range.
-export const classExit = (curve) => {
-  if (curve.log10(CLASS_N_MAX) <= CLASS_AXIS_MAX) return null;
-  let n = CLASS_N_MIN;
-  while (curve.log10(n + 1) <= CLASS_AXIS_MAX) n++;
-  const lo = curve.log10(n);
-  return n + (CLASS_AXIS_MAX - lo) / (curve.log10(n + 1) - lo);
-};
+export const classGridExponents = () => Array.from({ length: Math.floor(CLASS_AXIS_MAX / CLASS_GRID_STEP) + 1 }, (_, i) => i * CLASS_GRID_STEP);
 
 // Moves labels apart so neighbors are at least `gap` apart, keeping their order, inside [min, max].
 // Input and output are positions in the same order.

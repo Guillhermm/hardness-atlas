@@ -378,14 +378,11 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .cg-axis { font-family: var(--f-label); font-weight: 500; fill: var(--muted); }
 .cg-path { fill: none; stroke: var(--ink); stroke-opacity: 0.45; stroke-width: 1.5; stroke-linejoin: round; }
 .cg-curve.poly .cg-path { stroke: var(--p); stroke-opacity: 0.85; }
-.cg-curve.poly .cg-dot, .cg-marker-dot.poly, .cg-marker-arrow.poly { fill: var(--p); }
+.cg-curve.poly .cg-dot, .cg-marker-dot.poly { fill: var(--p); }
 .cg-word { letter-spacing: 0.06em; text-transform: uppercase; fill: var(--p); }
 .cg-word.hot { fill: var(--witness-ink); }
 .cg-curve.poly .cg-leader { stroke: var(--p); stroke-opacity: 0.5; }
 .cg-curve.hot .cg-leader { stroke: var(--witness); stroke-opacity: 0.5; }
-.cg-arrow, .cg-marker-arrow.hot { fill: var(--witness); }
-.cg-marker-arrow { display: none; stroke: var(--paper); stroke-width: 1px; }
-.cg-marker-arrow.on { display: inline; }
 .cg-curve.hot .cg-path { stroke: var(--witness); stroke-opacity: 1; stroke-width: 2.5; }
 .cg-leader { stroke: var(--line); stroke-width: 1px; }
 .cg-dot { fill: var(--ink); }

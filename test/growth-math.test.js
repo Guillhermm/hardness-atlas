@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { humanize, log10Fact, GROWTH, logSeconds, pos, YEAR, UNIVERSE_YEARS, outOfScale, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, classAxisMax, classExit, classGridExponents, classSteps, dodge, gridLabel, stepsText } from '../js/growth-math.js';
+import { humanize, log10Fact, GROWTH, logSeconds, pos, YEAR, UNIVERSE_YEARS, outOfScale, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, classAxisMax, classGridExponents, classSteps, dodge, gridLabel, stepsText } from '../js/growth-math.js';
 import problems from '../data/problems.js';
 import { LANGUAGES, loadLocale, translate } from '../js/i18n.js';
 
@@ -111,27 +111,13 @@ test('by-class labels are the seven growth rates and never carry a complexity cl
   for (const c of CLASS_CURVES) assert.doesNotMatch(c.label, /NP|P\b/);
 });
 
-test('log axis is capped at 10⁶ with a gridline every three decades', () => {
-  assert.equal(classAxisMax(), 6);
-  assert.deepEqual(classGridExponents(), [0, 3, 6]);
-  assert.equal(gridLabel(0), '1');
-  assert.equal(gridLabel(6), '10⁶');
-  const inside = CLASS_CURVES.filter((c) => classExit(c) === null).map((c) => c.id);
-  assert.deepEqual(inside, ['o1', 'o-log-n', 'o-n', 'o-n-log-n', 'o-n-squared'], 'the five polynomial curves stay in the plot');
-  assert.ok(CLASS_CURVES[4].log10(CLASS_N_MAX) / classAxisMax() > 0.4, 'n² reaches over 40% of the height, so the polynomial band has room');
+test('log axis runs to 10¹⁹ with a gridline every six decades, so every curve fits whole', () => {
+  assert.equal(classAxisMax(), 19);
+  assert.deepEqual(classGridExponents(), [0, 6, 12, 18]);
+  assert.equal(gridLabel(18), '10¹⁸');
+  for (const c of CLASS_CURVES) assert.ok(c.log10(CLASS_N_MAX) <= classAxisMax(), `${c.label} fits at n = 20`);
 });
 
-test('classExit finds where 2ⁿ and n! cross the cap, on the same straight segments the polyline draws', () => {
-  const two = classExit(CLASS_CURVES[5]);
-  assert.ok(two > 19 && two < CLASS_N_MAX, `2ⁿ leaves between n = 19 and 20, got ${two}`);
-  assert.ok(Math.abs(two - 6 / Math.log10(2)) < 0.05, 'close to the exact crossing of 2ⁿ = 10⁶');
-  const fact = classExit(CLASS_CURVES[6]);
-  assert.ok(fact > 9 && fact < 10, `n! leaves between n = 9 and 10, got ${fact}`);
-  const lo = CLASS_CURVES[6].log10(9);
-  const hi = CLASS_CURVES[6].log10(10);
-  assert.ok(Math.abs(lo + (fact - 9) * (hi - lo) - 6) < 1e-9);
-  assert.ok(CLASS_N_MIN < fact);
-});
 
 test('step counts print whole numbers in full and huge ones in powers of ten', () => {
   assert.equal(stepsText('en', 1024), '1,024');
@@ -162,7 +148,7 @@ test('the by-class text keeps the n! row and the salesman count, and has no slid
     assert.ok(translate(code, 'ui.views.growth.cls.note').includes('(n − 1)!/2'), `${code} note`);
     assert.doesNotMatch(translate(code, 'ui.views.growth.cls.note'), /O\(n \+ m\)/, `${code} note drops the undefined m`);
   }
-  assert.match(translate('en', 'ui.views.growth.cls.caption'), /each gridline is a thousand times the one below it/);
+  assert.match(translate('en', 'ui.views.growth.cls.caption'), /each gridline is a million times the one below it/);
   for (const code of LANGUAGES) assert.doesNotMatch(translate(code, 'ui.views.growth.cls.note'), /classes|classes de complexidade|clases de complejidad/, `${code} note does not contradict the tab`);
 });
 

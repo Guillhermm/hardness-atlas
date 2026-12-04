@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
-import { AXIS_TICKS, CLASS_CURVES, CLASS_N_DEFAULT, CLASS_N_MAX, CLASS_N_MIN, classExit, pos } from "../js/growth-math.js";
+import { AXIS_TICKS, CLASS_CURVES, CLASS_N_DEFAULT, CLASS_N_MAX, CLASS_N_MIN, pos } from "../js/growth-math.js";
 import { loadPreferences, setClassN } from "../js/preferences.js";
 import { byClass, installDom } from "./fake-dom.js";
 
@@ -48,13 +48,6 @@ test("classLayout and classMarker put the marker on the scale: left edge at n = 
   const at20 = growth.classMarker(layout, 20);
   const ys = at20.dots.map((d) => d.y);
   assert.deepEqual([...ys].sort((a, b) => b - a), ys, "faster growth is never lower on the chart");
-  assert.deepEqual(at20.dots.map((d) => d.off), [false, false, false, false, false, true, true]);
-  assert.equal(at20.dots[6].y, layout.m.top, "a curve above the cap has its dot held at the top edge");
-  assert.equal(at20.dots[5].y, layout.m.top);
-  const at9 = growth.classMarker(layout, 9);
-  assert.deepEqual(at9.dots.map((d) => d.off), [false, false, false, false, false, false, false], "n! at 9 is still under 10^6");
-  assert.ok(at9.dots[6].y > layout.m.top);
-  assert.deepEqual(growth.classMarker(layout, 10).dots.map((d) => d.off).slice(5), [false, true], "n! leaves at 10, 2ⁿ stays in");
   for (let n = CLASS_N_MIN; n <= CLASS_N_MAX; n++) for (const d of growth.classMarker(layout, n).dots) assert.ok(d.y >= layout.m.top && d.y <= layout.m.top + layout.plotH, `no dot off the chart at n = ${n}`);
 });
 
@@ -80,13 +73,9 @@ test("moving the slider moves the marker and the live column, with no second rea
   assert.notEqual(line.attrs.x1, before);
   const layout = growth.classLayout(640, 400);
   assert.equal(line.attrs.x1, layout.x(12).toFixed(2));
-  assert.equal(dots[6].attrs.cy, layout.m.top.toFixed(2), "n! at 12 is held at the top edge");
+  assert.equal(dots[6].attrs.cy, growth.classMarker(layout, 12).dots[6].y.toFixed(2), "n! at 12 sits on its own curve");
   assert.equal(dots[4].attrs.cy, growth.classMarker(layout, 12).dots[4].y.toFixed(2));
-  const arrows = byClass(root, "cg-marker-arrow");
-  assert.deepEqual(arrows.map((a) => (a.attrs.class ?? "").includes(" on")), [false, false, false, false, false, false, true]);
-  assert.ok(arrows[6].attrs.points.startsWith((layout.x(12) - 4).toFixed(1)), "the arrow sits over the clamped dot");
-  const at20 = mount(ctxFor("en", { classN: 20 }));
-  assert.equal(byClass(at20, "cg-marker-arrow").filter((a) => a.attrs.class.includes(" on")).length, 2, "2ⁿ and n! both flag at n = 20");
+  assert.equal(byClass(root, "cg-marker-arrow").length, 0, "no arrows: every dot stays on its curve");
   const live = byClass(root, "live");
   assert.equal(live[0].textContent, "n = 12");
   assert.equal(live[live.length - 1].textContent, "479,001,600");
@@ -123,33 +112,19 @@ test("classN preference accepts whole numbers inside the slider bounds only", ()
   assert.throws(() => setClassN(prefs, 21), /out of range/);
 });
 
-test("the top margin holds the exit of 2ⁿ and n!: a clip path, an arrow at each exit point, none for the polynomial curves", () => {
+test("every curve is drawn whole: no clip path, no arrow, an end dot on each of the seven", () => {
   const root = mount(ctxFor("en", { classN: CLASS_N_DEFAULT }));
-  const clip = root.find((el) => el.tag === "clipPath");
-  assert.equal(clip.length, 1);
+  assert.equal(root.find((el) => el.tag === "clipPath").length, 0);
+  assert.equal(byClass(root, "cg-arrow").length, 0);
+  assert.equal(byClass(root, "cg-dot").length, 7);
   const layout = growth.classLayout(640, 400);
-  const rect = clip[0].find((el) => el.tag === "rect")[0];
-  assert.equal(Number(rect.attrs.y), layout.m.top, "the clip starts at the 10⁶ gridline");
-  const paths = byClass(root, "cg-path");
-  assert.equal(paths.length, 7);
-  for (const p of paths) assert.equal(p.attrs["clip-path"], `url(#${clip[0].attrs.id})`);
-  const arrows = byClass(root, "cg-arrow");
-  assert.equal(arrows.length, 2);
-  for (const [arrow, curve] of [[arrows[0], CLASS_CURVES[5]], [arrows[1], CLASS_CURVES[6]]]) {
-    const exitX = layout.x(classExit(curve));
-    const [a, b, tip] = arrow.attrs.points.split(" ").map((p) => p.split(",").map(Number));
-    assert.ok(Math.abs((a[0] + b[0]) / 2 - exitX) < 0.1, "centered on the exit point");
-    assert.equal(a[1], layout.m.top, "base on the top edge");
-    assert.ok(tip[1] < layout.m.top, "points up and out");
-  }
-  const dots = byClass(root, "cg-dot");
-  assert.equal(dots.length, 5, "only the curves that end in the plot get an end dot");
+  assert.ok(layout.y(CLASS_CURVES[6].log10(CLASS_N_MAX)) >= layout.m.top, "20! fits under the top of the axis");
 });
 
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const overlap = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
 
-test("each label sits next to its own curve end or exit arrow, and nothing overlaps or leaves the chart, at 960, 600 and 356", () => {
+test("each label sits next to its own curve end, and nothing overlaps or leaves the chart, at 960, 600 and 356", () => {
   assert.deepEqual(CLASS_CURVES.map(growth.curveKind), ["poly", "poly", "poly", "poly", "poly", "hot", "hot"]);
   for (const [width, height] of [[960, 460], [600, 400], [356, 360]]) {
     const layout = growth.classLayout(width, height);
@@ -160,15 +135,12 @@ test("each label sits next to its own curve end or exit arrow, and nothing overl
       assert.ok(b.x1 >= 0 && b.x2 <= width && b.y1 >= 0 && b.y2 <= height, `${width}: a label leaves the chart`);
     }
     for (const it of items) {
-      const edge = { x: it.anchor === "end" ? it.box.x2 + 3 : it.box.x1 - 3, y: it.y };
-      const reach = near(edge, it.end);
-      assert.ok(reach <= (it.arrow ? 16 : spec.gap * 2), `${width}: ${it.label} is ${reach.toFixed(1)} from its end`);
-      assert.equal(it.leader, !it.arrow && Math.abs(it.y - it.end.y) > 1.5, `${width}: ${it.label} leader`);
+      const reach = Math.abs(it.y - it.end.y);
+      assert.ok(reach <= spec.gap * 4, `${width}: ${it.label} is ${reach.toFixed(1)} from its end`);
+      assert.equal(it.leader, reach > 1.5, `${width}: ${it.label} leader`);
     }
-    const arrowed = items.filter((it) => it.arrow).map((it) => it.id);
-    assert.deepEqual(arrowed, ["o-two-to-n", "o-n-factorial"]);
     assert.equal(words.length, 2);
-    assert.ok(layout.m.right >= spec.pad + Math.max(...items.filter((it) => it.anchor === "start").map((it) => it.width)), `${width}: the right margin holds the labels`);
+    assert.ok(layout.m.right >= spec.pad + Math.max(...items.map((it) => it.width)), `${width}: the right margin holds the labels`);
   }
 });
 

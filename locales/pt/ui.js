@@ -181,7 +181,7 @@ export default {
           poly: "polinomial",
           expo: "exponencial",
           chartLabel: "Sete fórmulas de contagem de passos para n de 1 a 20, em escala logarítmica. Um marcador vertical acompanha o controle de n e mostra o valor de cada fórmula nesse n. Os valores também estão na tabela abaixo.",
-          caption: "Cada curva conta os passos que um algoritmo dá numa entrada de tamanho n. O eixo vertical é logarítmico: cada linha de grade vale mil vezes a de baixo.",
+          caption: "Cada curva conta os passos que um algoritmo dá numa entrada de tamanho n. O eixo vertical é logarítmico: cada linha de grade vale um milhão de vezes a de baixo.",
           note: "Ordenar uma lista leva cerca de n log n passos. A força bruta testa até 2ⁿ atribuições no SAT com n variáveis e compara (n − 1)!/2 rotas no caixeiro-viajante com n cidades. Ninguém conhece um algoritmo polinomial para algum problema NP-completo, e ninguém provou que ele não existe.",
           axisX: "n (tamanho da entrada)",
           axisY: "passos (escala log)",
