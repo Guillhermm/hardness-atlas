@@ -321,6 +321,7 @@ export default {
       },
       findIntro: 'Nada dice qué números usar, así que el método simple prueba todos los subconjuntos: {subsets} para {count} números.',
       found: 'La fuerza bruta probó {total} subconjuntos y encontró {found} que suman {target}. El primero está marcado.',
+      field: 'Todos los {subsets} grupos que podrías elegir entre estos {count} números, un punto cada uno.',
       note: 'Con {extra} números habría unos 1,15 trillones de subconjuntos: a mil millones de pruebas por segundo, más de 36 años. Comprobar una respuesta seguiría costando como máximo {extraAdditions} sumas.',
     },
     'three-sat': {
@@ -334,6 +335,7 @@ export default {
       },
       findIntro: 'El método simple prueba todas las asignaciones: {variables} variables dan {assignments}.',
       found: 'La fuerza bruta probó {total} asignaciones y {found} satisfacen todas las cláusulas. La primera está marcada.',
+      field: 'Todas las {assignments} formas de asignar verdadero o falso a las {variables} variables, un punto cada una.',
       note: 'Cada variable más duplica el número de asignaciones a probar, mientras que comprobar una asignación solo lee cada cláusula una vez.',
     },
     'hamiltonian-cycle': {
@@ -349,6 +351,7 @@ export default {
       },
       findIntro: 'Partiendo de A, las otras esquinas se pueden visitar en {orderings} órdenes distintos. El método simple los prueba todos.',
       found: 'La fuerza bruta probó {total} órdenes. {found} de ellos cierran un recorrido, es decir, {cycles} recorridos distintos, cada uno recorrido en los dos sentidos. El primero está marcado.',
+      field: 'Todos los {orderings} órdenes en que podrías visitar las {vertices} esquinas, un punto cada uno.',
       note: 'Comprobar un recorrido es consultar una calle por paso. El número de órdenes a probar crece con el factorial del número de esquinas.',
     },
     'two-coloring': {
@@ -363,6 +366,7 @@ export default {
       },
       findIntro: 'Probar todas las coloraciones costaría hasta {colorings} pruebas. Hay un método mejor: pinta una esquina, lo que fuerza el color de cada vecina, y sigue.',
       found: 'La búsqueda en anchura coloreó el grafo en {steps} pasos: {vertices} esquinas y {edges} calles, cada calle vista desde sus dos extremos. No hizo falta adivinar.',
+      field: 'Todas las {colorings} formas de colorear las {vertices} esquinas con dos colores, un punto cada una.',
       note: 'Existe un método eficiente, así que 2-coloración está en P: encontrar una respuesta cuesta más o menos lo mismo que comprobarla.',
     },
     factoring: {
@@ -377,6 +381,7 @@ export default {
       },
       findIntro: 'El método simple divide entre 2, 3, 4 y así hasta la raíz cuadrada de {n}: {candidates} divisores que probar.',
       found: 'La división por tanteo probó {tests} divisores y encontró {factor}. Por tanto {n} = {factor} × {other}.',
+      field: 'Todos los {candidates} números que podrías probar como divisor de {n}, un punto cada uno.',
       note: 'La factorización está en la zona gris. Comprobar una respuesta es rápido, así que está en NP, pero si está en P es una cuestión abierta. No se conoce un algoritmo polinomial en un ordenador común, y tampoco se ha demostrado que sea NP-completo.',
     },
     'tsp-optimal': {
@@ -390,6 +395,7 @@ export default {
       },
       findIntro: 'Para estar seguro de la más corta, el método simple compara todas las rutas: partiendo de A hay {orderings} órdenes, es decir, {tours} rutas distintas.',
       found: 'La fuerza bruta comparó {total} órdenes. La ruta más corta tiene longitud {shortest} y está marcada.',
+      field: 'Todos los {orderings} órdenes en que podrías visitar las {cities} ciudades, un punto cada uno.',
       note: 'Comprobar muestra que la ruta es una ruta y cuánto cuesta. No prueba que no exista una ruta más corta, y no se conoce una forma rápida de comprobarlo. Esta es la versión de optimización del problema: es NP-difícil.',
     },
     halting: {
@@ -415,6 +421,11 @@ export default {
       stepsInvalid: 'Escribe un número entero de 1 a {cap}. Se sigue usando {value}.',
       note: 'Ver que un programa se detiene prueba que para. No haberlo visto detenerse todavía no prueba nada. Turing demostró en 1936 que ningún algoritmo decide esto para todo programa.',
     },
+  },
+  timelineEnd: {
+    tag: "La pregunta ahora",
+    title: "¿La resolverá una IA?",
+    text: "En 2026, sistemas de IA estuvieron detrás de pruebas anunciadas para otros dos Problemas del Milenio: en septiembre OpenAI anunció un resultado de explosión para las ecuaciones de Navier-Stokes, y en noviembre Levent Alpöge publicó una prueba de la hipótesis de Riemann, hecha con Claude, de Anthropic, y verificada en el asistente de pruebas Lean. El Clay Institute lista ambos problemas como activos y P vs NP como no resuelto. Si una IA también resolverá P vs NP sigue siendo una pregunta abierta.",
   },
   timeline: {
     "konigsberg-1735": { who: "Euler", what: "Presenta su solución de los puentes de Königsberg (impresa en 1741)." },

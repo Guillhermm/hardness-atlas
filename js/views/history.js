@@ -1,5 +1,5 @@
 import { h, svg } from "../dom.js";
-import timeline from "../../data/timeline.js";
+import timeline, { TIMELINE_END_SOURCES } from "../../data/timeline.js";
 import { plateFoot, plateHead, sourceLine } from "./plate.js";
 
 const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -36,7 +36,13 @@ export const render = (root, ctx) => {
       sourceLine(ctx, e.sources))));
   const layer = svg("svg", { class: "tl-thread", "aria-hidden": "true", focusable: "false" });
   const list = h("ol", { class: "tl", "aria-label": t("ui.views.history.rail") }, items, layer);
-  const end = h("div", { class: "tl-end" }, h("p", { class: "hay-plate static" }, t("ui.hay.history.open")));
+  const end = h("div", { class: "tl-end" },
+    h("p", { class: "hay-plate static" }, t("ui.hay.history.open")),
+    h("article", { class: "tl-ask", "aria-labelledby": "tl-ask-title" },
+      h("span", { class: "eyebrow" }, t("timelineEnd.tag")),
+      h("h3", { id: "tl-ask-title" }, t("timelineEnd.title")),
+      h("p", {}, t("timelineEnd.text")),
+      sourceLine(ctx, TIMELINE_END_SOURCES)));
   root.append(h("div", { class: "plate" }, plateHead(ctx, "history"), list, end, plateFoot(ctx)));
 
   let ghost = null;

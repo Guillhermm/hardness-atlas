@@ -321,6 +321,7 @@ export default {
       },
       findIntro: 'Nada diz quais números usar, então o método simples testa todos os subconjuntos: {subsets} para {count} números.',
       found: 'A força bruta testou {total} subconjuntos e achou {found} que somam {target}. O primeiro está marcado.',
+      field: 'Todos os {subsets} grupos que você poderia escolher entre estes {count} números, um ponto cada.',
       note: 'Com {extra} números seriam cerca de 1,15 quintilhão de subconjuntos: a um bilhão de testes por segundo, mais de 36 anos. Conferir uma resposta continuaria custando no máximo {extraAdditions} somas.',
     },
     'three-sat': {
@@ -334,6 +335,7 @@ export default {
       },
       findIntro: 'O método simples tenta todas as atribuições: {variables} variáveis dão {assignments}.',
       found: 'A força bruta tentou {total} atribuições e {found} satisfazem todas as cláusulas. A primeira está marcada.',
+      field: 'Todas as {assignments} formas de atribuir verdadeiro ou falso às {variables} variáveis, um ponto cada.',
       note: 'Cada variável a mais dobra o número de atribuições a tentar, enquanto conferir uma atribuição só lê cada cláusula uma vez.',
     },
     'hamiltonian-cycle': {
@@ -349,6 +351,7 @@ export default {
       },
       findIntro: 'Partindo de A, as outras esquinas podem ser visitadas em {orderings} ordens diferentes. O método simples tenta todas.',
       found: 'A força bruta tentou {total} ordens. {found} delas fecham um passeio, ou seja, {cycles} passeios distintos, cada um percorrido nos dois sentidos. O primeiro está marcado.',
+      field: 'Todas as {orderings} ordens em que você poderia visitar os {vertices} cantos, um ponto cada.',
       note: 'Conferir um passeio é consultar uma rua por passo. O número de ordens a tentar cresce com o fatorial do número de esquinas.',
     },
     'two-coloring': {
@@ -363,6 +366,7 @@ export default {
       },
       findIntro: 'Tentar todas as colorações custaria até {colorings} testes. Há um método melhor: pinte uma esquina, o que força a cor de cada vizinha, e continue.',
       found: 'A busca em largura coloriu o grafo em {steps} passos: {vertices} esquinas e {edges} ruas, cada rua vista pelas duas pontas. Não foi preciso adivinhar.',
+      field: 'Todas as {colorings} formas de pintar os {vertices} cantos com duas cores, um ponto cada.',
       note: 'Existe um método eficiente, então 2-coloração está em P: encontrar uma resposta dá mais ou menos o mesmo trabalho que conferir uma.',
     },
     factoring: {
@@ -377,6 +381,7 @@ export default {
       },
       findIntro: 'O método simples divide por 2, 3, 4 e assim por diante até a raiz quadrada de {n}: {candidates} divisores a tentar.',
       found: 'A divisão por tentativa testou {tests} divisores e achou {factor}. Logo {n} = {factor} × {other}.',
+      field: 'Todos os {candidates} números que você poderia testar como divisor de {n}, um ponto cada.',
       note: 'A fatoração fica na zona cinzenta. Conferir uma resposta é rápido, então está em NP, mas se está em P é uma questão em aberto. Não se conhece algoritmo polinomial num computador comum, e também não se mostrou que seja NP-completo.',
     },
     'tsp-optimal': {
@@ -390,6 +395,7 @@ export default {
       },
       findIntro: 'Para ter certeza da mais curta, o método simples compara todas as rotas: partindo de A há {orderings} ordens, ou seja, {tours} rotas diferentes.',
       found: 'A força bruta comparou {total} ordens. A rota mais curta tem comprimento {shortest} e está marcada.',
+      field: 'Todas as {orderings} ordens em que você poderia visitar as {cities} cidades, um ponto cada.',
       note: 'Conferir mostra que a rota é uma rota e quanto ela custa. Não prova que não existe rota mais curta, e não se conhece um jeito rápido de conferir isso. Esta é a versão de otimização do problema: é NP-difícil.',
     },
     halting: {
@@ -415,6 +421,11 @@ export default {
       stepsInvalid: 'Digite um número inteiro de 1 a {cap}. Continua valendo {value}.',
       note: 'Ver um programa parar prova que ele para. Não ter visto parar ainda não prova nada. Turing provou em 1936 que nenhum algoritmo decide isso para todo programa.',
     },
+  },
+  timelineEnd: {
+    tag: "A pergunta agora",
+    title: "Uma IA vai resolver?",
+    text: "Em 2026, sistemas de IA estiveram por trás de provas anunciadas para outros dois Problemas do Milênio: em setembro a OpenAI anunciou um resultado de explosão para as equações de Navier-Stokes, e em novembro Levent Alpöge publicou uma prova da hipótese de Riemann, feita com o Claude, da Anthropic, e checada no assistente de provas Lean. O Clay Institute lista os dois problemas como ativos e P vs NP como não resolvido. Se uma IA também vai resolver P vs NP continua uma pergunta em aberto.",
   },
   timeline: {
     "konigsberg-1735": { who: "Euler", what: "Apresenta sua solução das pontes de Königsberg (impressa em 1741)." },

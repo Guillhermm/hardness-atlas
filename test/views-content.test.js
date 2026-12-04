@@ -266,7 +266,21 @@ test("history: the page adds the thread layer and the open-ended note", () => {
   assert.match(root.textContent, /P vs NP is still open/);
 });
 
-test("check: the haystack card is gone, the first real case opens by default and each case has its own field", () => {
+test("history: the thread ends on the AI question, in every language, with its sources", () => {
+  for (const lang of LANGUAGES) {
+    const root = mount(history, ctxFor(lang));
+    const ask = byClass(root, "tl-ask");
+    assert.equal(ask.length, 1, lang);
+    for (const key of ["tag", "title", "text"]) {
+      const text = translate(lang, `timelineEnd.${key}`);
+      assert.notEqual(text, `timelineEnd.${key}`, `${lang} ${key}`);
+      assert.ok(ask[0].textContent.includes(text), `${lang} ${key}`);
+    }
+    assert.equal(byClass(ask[0], "sources")[0].find((el) => el.tag === "a").length, 3, lang);
+  }
+});
+
+test("check: the haystack card is gone and the first real case opens by default", () => {
   const root = mount(check, ctxFor());
   const chips = byClass(root, "case-chip");
   assert.equal(chips.length, 7);
@@ -274,7 +288,86 @@ test("check: the haystack card is gone, the first real case opens by default and
   assert.equal(root.textContent.includes("Any n"), false);
   assert.equal(byClass(root, "hay").length, 1);
   chips[6].click();
-  assert.equal(byClass(root, "hay").length, 0, "halting has no finite field");
+  assert.equal(byClass(root, "hay-sentence").length, 0, "halting has no finite field");
   assert.equal(byClass(root, "hay-row").length, 1);
   chips[0].click();
+});
+
+test("check: the field comes after the challenge and before the scale note and sources", () => {
+  const root = mount(check, ctxFor());
+  const card = byClass(root, "case-card")[0];
+  const order = card.children.map((el) => (el.attrs.class ?? "").split(" ")[0]);
+  const at = (name) => order.indexOf(name);
+  assert.ok(at("case-head") < at("instance"));
+  assert.ok(at("instance") < at("question"));
+  assert.ok(at("question") < at("halves"));
+  assert.ok(at("halves") < at("hay"));
+  assert.ok(at("hay") < at("scale-note"));
+  assert.ok(at("scale-note") < at("sources"));
+  byClass(root, "case-chip")[6].click();
+  const halting = byClass(root, "case-card")[0].children.map((el) => (el.attrs.class ?? "").split(" ")[0]);
+  assert.ok(halting.indexOf("halves") < halting.indexOf("hay"), "the static row follows the challenge");
+  byClass(root, "case-chip")[0].click();
+});
+
+test("check: the field is a plain illustration with no controls and one sentence naming the case's candidates", () => {
+  const root = mount(check, ctxFor());
+  const [field] = byClass(root, "hay");
+  assert.equal(field.find((el) => el.tag === "button").length, 0);
+  assert.equal(field.find((el) => (el.attrs.class ?? "").split(" ").some((c) => c === "hay-hud" || c === "hay-btn" || c === "hay-note")).length, 0);
+  assert.match(byClass(field, "eyebrow")[0].textContent, /^Every possible answer$/);
+  assert.match(byClass(field, "hay-sentence")[0].textContent, /^All 4,096 groups you could pick from these 12 numbers, one dot each\./);
+  assert.doesNotMatch(field.textContent, /search space|dots drawn|stands for 2|2¹²/i);
+});
+
+test("check: every case with a field names its own candidates in each language", () => {
+  const sentences = { "subset-sum": /4,096/, "three-sat": /256/, "hamiltonian-cycle": /5,040/, "two-coloring": /2,?\d*/, factoring: /8,?\d{3}|\d/, "tsp-optimal": /\d/ };
+  for (const lang of LANGUAGES) {
+    const root = mount(check, ctxFor(lang));
+    const chips = byClass(root, "case-chip");
+    for (let i = 0; i < 6; i++) {
+      chips[i].click();
+      const text = byClass(root, "hay-sentence")[0].textContent;
+      assert.ok(text.length > 20 && !/[{}]/.test(text), `${lang} case ${i}: ${text}`);
+    }
+    chips[0].click();
+  }
+  assert.ok(Object.keys(sentences).length === 6);
+});
+
+test("check: the field does not fill or verify anything on load", () => {
+  byText(mount(check, ctxFor()), "Clear").click();
+  const root = mount(check, ctxFor());
+  assert.equal(byClass(root, "status")[0].textContent, "Not verified yet.");
+  assert.equal(byClass(root, "hay-status")[0].textContent, "Check an answer or start the search above.");
+  assert.equal(root.find((el) => el.attrs["aria-pressed"] === "true" && el.attrs.class === "num").length, 0);
+  assert.equal(byClass(root, "hay-plate").filter((el) => !el.hidden).length, 0);
+});
+
+test("check: the status line follows verify, a rejected answer, the search and clear", () => {
+  const root = mount(check, ctxFor());
+  const status = () => byClass(root, "hay-status")[0].textContent;
+  byText(root, "Clear").click();
+  byText(root, "Verify").click();
+  assert.equal(status(), "Check an answer or start the search above.", "nothing picked touches no dot");
+  byText(root, "Fill in an answer").click();
+  assert.equal(status(), "Check an answer or start the search above.", "filling alone does not check");
+  byText(root, "Verify").click();
+  assert.match(status(), /^Checking touched 1 (dot of 4,096|of 4,096 answers)\.$/);
+  byText(root, "Clear").click();
+  const [first, second] = root.find((el) => el.tag === "button" && el.attrs.class === "num");
+  first.click();
+  second.click();
+  byText(root, "Verify").click();
+  assert.match(status(), /^Checking touched 1 (dot of 4,096|of 4,096 answers) and rejected it\.$/);
+  byText(root, "Search by brute force").click();
+  assert.match(status(), /^Searched 4,096 of 4,096 (dots|answers)\. The lit dots are answers\.$/);
+});
+
+test("check: the status line says plainly that the efficient method skips the search", () => {
+  const root = mount(check, ctxFor());
+  byClass(root, "case-chip")[3].click();
+  byText(root, "Solve with the efficient method").click();
+  assert.match(byClass(root, "hay-status")[0].textContent, /^Solved in \d+ steps, without trying the other answers\.$/);
+  byClass(root, "case-chip")[0].click();
 });

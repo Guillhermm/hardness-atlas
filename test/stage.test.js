@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
-import { RATE, countText, timeText } from "../js/stage.js";
+import { countText } from "../js/stage.js";
 import { Field, GL_MAX_BITS, capBits, cellOf, extent, parseColor, spread } from "../js/field.js";
 
 for (const code of LANGUAGES) await loadLocale(code);
@@ -12,19 +12,6 @@ test("countText writes exact counts below a quadrillion and a power of ten above
   assert.equal(countText("en", 1024), "1,024");
   assert.equal(countText("en", 2 ** 20), "1,048,576");
   assert.match(countText("en", 2 ** 64), /1\.84 × 10¹⁹/);
-});
-
-test("timeText assumes a billion steps a second", () => {
-  assert.equal(RATE, 1e9);
-  assert.equal(timeText(t("en"), "en", 0), "0 ns");
-  assert.equal(timeText(t("en"), "en", 2), "2 ns");
-  assert.match(timeText(t("en"), "en", 1e9 * 3600 * 24 * 365 * 10), /years/);
-});
-
-test("timeText is translated", () => {
-  const steps = 2 ** 40;
-  assert.notEqual(timeText(t("pt"), "pt", steps), timeText(t("en"), "en", steps));
-  assert.notEqual(timeText(t("es"), "es", steps), timeText(t("en"), "en", steps));
 });
 
 test("cellOf deinterleaves the bits of a candidate: even bits go to x, odd bits to y", () => {
@@ -80,4 +67,36 @@ test("Field.dispose releases the WebGL context and leaves nothing to draw", () =
   assert.equal(field.backend, "none");
   field.dispose();
   assert.equal(lost, 1);
+});
+
+test("a check that interrupts the field's draw-in completes it, so no dot is left undrawn", async () => {
+  const { El, installDom } = await import("./fake-dom.js");
+  installDom();
+  globalThis.location = { search: "" };
+  globalThis.devicePixelRatio = 1;
+  const queued = [];
+  globalThis.requestAnimationFrame = (fn) => queued.push(fn);
+  const ctx2d = new Proxy({}, { get: (target, key) => (key in target ? target[key] : () => ({ addColorStop() {} })), set: (target, key, v) => { target[key] = v; return true; } });
+  const getContext = El.prototype.getContext;
+  const rect = El.prototype.getBoundingClientRect;
+  El.prototype.getContext = (kind) => (kind === "2d" ? ctx2d : null);
+  El.prototype.getBoundingClientRect = () => ({ width: 400, height: 400, top: 0, left: 0 });
+  const reveals = [];
+  const setState = Field.prototype.setState;
+  Field.prototype.setState = function (next = {}) {
+    if (next.reveal !== undefined) reveals.push(next.reveal);
+    return setState.call(this, next);
+  };
+  try {
+    const { createStage } = await import("../js/stage.js");
+    const stage = createStage({ t: t("en"), lang: "en" });
+    stage.setSpec({ total: 64, bitsTotal: 6, exactCount: true, solutionDots: () => [], sentence: "" }, { animate: true });
+    assert.equal(reveals.at(-1), 0, "the draw-in starts from nothing");
+    stage.showThread({ candidate: 5, steps: 8, ok: true, animate: true });
+    assert.equal(reveals.at(-1), 64, "interrupting it draws every dot");
+  } finally {
+    El.prototype.getContext = getContext;
+    El.prototype.getBoundingClientRect = rect;
+    Field.prototype.setState = setState;
+  }
 });

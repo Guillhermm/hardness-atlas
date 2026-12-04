@@ -18,4 +18,7 @@ const timeline = [
   { id: 'babai-2015', year: 2015, sources: ['babai2015', 'babai2016'] },
 ];
 
+// The open end of the thread: a question, not an event. Sources for its text.
+export const TIMELINE_END_SOURCES = ['conover2026', 'leanfro2026', 'claymath2026'];
+
 export default timeline;

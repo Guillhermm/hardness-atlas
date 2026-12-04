@@ -18,6 +18,7 @@ const leaves = (tree, prefix = "") =>
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 const get = (tree, path) => path.split(".").reduce((node, part) => node[part], tree);
 const englishKeys = leaves(catalogs.en).sort();
+const englishContent = (await import("../locales/en/content.js")).default;
 
 test("English is first and reviewed; pt and es are marked unreviewed", () => {
   assert.deepEqual([...LANGUAGES], ["en", "pt", "es"]);
@@ -75,7 +76,8 @@ test("every literal key index.html and the scripts ask for exists in English", (
     ...scripts.flatMap((file) => [...read(file).matchAll(/\bt\("([^"]+)"/g)].map(([, k]) => k)),
   ];
   assert.ok(keys.includes("ui.views.history.major") && keys.includes("ui.map.svgLabel"));
-  for (const key of keys) assert.ok(englishKeys.includes(key), key);
+  const contentKeys = leaves(englishContent);
+  for (const key of keys) assert.ok(englishKeys.includes(key) || contentKeys.includes(key), key);
 });
 
 test("every view has a title key English has", () => {

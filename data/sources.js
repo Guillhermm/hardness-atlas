@@ -90,4 +90,7 @@ export default {
   knuth1998: { authors: 'Donald E. Knuth', title: 'The Art of Computer Programming, Volume 3: Sorting and Searching, second edition', venue: 'Addison-Wesley', year: 1998, doi_or_url: 'ISBN 0-201-89685-0' },
   schrijver1986: { authors: 'Alexander Schrijver', title: 'Theory of Linear and Integer Programming', venue: 'Wiley', year: 1986, doi_or_url: 'ISBN 978-0-471-90854-8' },
   zuckerman2006: { authors: 'David Zuckerman', title: 'Linear degree extractors and the inapproximability of Max Clique and Chromatic Number', venue: 'Proceedings of the 38th ACM Symposium on Theory of Computing (STOC), 681-690; journal version Theory of Computing 3 (2007), doi 10.4086/toc.2007.v003a006', year: 2006, doi_or_url: '10.1145/1132516.1132612' },
+  conover2026: { authors: 'Emily Conover', title: 'OpenAI says its AI solved a Navier-Stokes math puzzle', venue: 'Science News, 9 September 2026', year: 2026, doi_or_url: 'https://www.sciencenews.org/article/ai-math-puzzle-navier-stokes-openai' },
+  leanfro2026: { authors: 'Lean FRO, Mathlib Initiative', shortLabel: 'Lean FRO and Mathlib', title: 'Statement on the Lean proof of the Riemann Hypothesis (21 November 2026)', venue: 'Lean community blog', year: 2026, doi_or_url: 'https://leanprover-community.github.io/blog/posts/riemann-hypothesis/' },
+  claymath2026: { authors: 'Clay Mathematics Institute', shortLabel: 'Clay Institute', title: 'Millennium Problems: status of each problem (read 4 December 2026)', venue: 'claymath.org', year: 2026, doi_or_url: 'https://www.claymath.org/millennium-problems/' },
 };

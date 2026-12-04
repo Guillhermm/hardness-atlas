@@ -3,7 +3,7 @@ import problems from "../../data/problems.js";
 import { CASES, DEFAULT_CASE, caseById } from "../check-cases/index.js";
 import { DEFAULT_STEPS, STEP_CAP, parseSteps, resultKey, runCountdown, runGoldbachSearch } from "../check-cases/halting.js";
 import { chunkFor, factorial, newSearch, runSearch, stepSearch } from "../check-cases/util.js";
-import { createStage, timeText } from "../stage.js";
+import { createStage } from "../stage.js";
 import { formatNumber } from "../format.js";
 import { drawGraph } from "./check-graph.js";
 import { plateFoot, plateHead, sourceLine } from "./plate.js";
@@ -144,19 +144,15 @@ export const render = (root, ctx) => {
     const certificate = { get: () => cert, watch: (fn) => watchers.push(fn) };
     const st = createStage({ t, lang });
     stage = st;
-    const hooks = {};
     const total = caseTotal(c);
     const bitsTotal = Math.max(1, Math.ceil(Math.log2(total)));
     const solutions = solutionsOf(c);
     const spec = {
-      n: bitsTotal,
       total,
       bitsTotal,
-      power: total === 2 ** bitsTotal,
       exactCount: true,
-      fixedLabel: copy(c, "chip") + ` · ${t("ui.hay.caseCount", { count: nf(total) })}`,
+      sentence: copy(c, "field"),
       solutionDots: (dotOf) => [...new Set(solutions.map(dotOf))].sort((a, b) => a - b),
-      note: t("ui.hay.noteCase"),
     };
     const throwThread = (candidate, steps, ok, animate = true) => {
       if (candidate < 0 || candidate >= total || !steps) st.clearThread();
@@ -285,7 +281,7 @@ export const render = (root, ctx) => {
       findStatus.textContent = copy(c, "found", params);
       if (c.solve) {
         throwThread(indexOfCertificate(c, found), params.steps, true);
-        st.setFindText(t("ui.hay.solveRead", { steps: nf(params.steps), time: timeText(t, lang, params.steps) }));
+        st.setSolved(params.steps);
       }
       setBusy(false);
       resetResult();
@@ -328,28 +324,12 @@ export const render = (root, ctx) => {
       ? h("div", { class: "case-fields" }, inputs)
       : h("div", { class: mode === "set" && c.display.type === "numbers" ? "nums" : "nums nodes", role: "group", "aria-label": t("ui.views.check.certificate") }, buttons);
     sync();
-    Object.assign(hooks, { fill: fillBtn, verify: verifyBtn, find: findBtn });
-    st.checkBtn.addEventListener("click", () => {
-      hooks.fill.click();
-      hooks.verify.click();
-    });
-    st.findBtn.addEventListener("click", () => hooks.find.click());
     requestAnimationFrame(() => {
-      if (stage !== st) return;
-      st.setSpec(spec, { animate: !prefersReducedMotion() });
-      if (!!prefersReducedMotion()) {
-        hooks.fill.click();
-        hooks.verify.click();
-      } else setTimeout(() => {
-        if (stage !== st) return;
-        hooks.fill.click();
-        hooks.verify.click();
-      }, 950);
+      if (stage === st) st.setSpec(spec, { animate: !prefersReducedMotion() });
     });
 
     return h("section", { class: "case-card", "aria-labelledby": "case-title" },
       heading(c),
-      st.el,
       instanceBlock(c, certificate),
       h("div", { class: "question" }, h("p", { class: "eyebrow" }, t("ui.views.check.questionLabel")), h("p", { class: "q-line" }, copy(c, "question"))),
       h("div", { class: "halves" },
@@ -368,6 +348,7 @@ export const render = (root, ctx) => {
           h("div", { class: "demo-row" }, stat(t("ui.views.check.candidatesLabel"), h("b", {}, nf(candidates))), stat(t("ui.views.check.testedLabel"), testedEl)),
           h("div", { class: "demo-row btn-row" }, findBtn),
           findStatus)),
+      st.el,
       h("p", { class: "scale-note" }, copy(c, "note")),
       sourceLine(ctx, c.sources));
   };
@@ -410,16 +391,17 @@ export const render = (root, ctx) => {
         h("div", { class: "demo-row btn-row" }, go),
         status);
     };
-    const row = svg("svg", { class: "hay-row", viewBox: "0 0 600 24", role: "img", "aria-label": t("ui.hay.noField") },
+    const row = svg("svg", { class: "hay-row", viewBox: "0 0 600 24", "aria-hidden": "true" },
       Array.from({ length: 40 }, (_, i) => svg("circle", { cx: 8 + i * 15, cy: 12, r: 2.6, class: "hay-row-dot", opacity: i < 24 ? 1 : Math.max(0.08, 1 - (i - 23) * 0.06) })));
     return h("section", { class: "case-card", "aria-labelledby": "case-title" },
       heading(c),
-      h("div", { class: "hay-none" }, row, h("p", { class: "hay-plate static" }, t("ui.hay.noField"))),
       h("div", { class: "question" }, h("p", { class: "eyebrow" }, t("ui.views.check.questionLabel")), h("p", { class: "q-line" }, copy(c, "question"))),
       h("p", {}, copy(c, "intro")),
       h("div", { class: "halves" },
         program({ key: "A", run: runCountdown, resultKey: "resultA" }),
         program({ key: "B", run: runGoldbachSearch, resultKey: "resultB" })),
+      h("section", { class: "hay hay-none", "aria-label": t("ui.hay.label") },
+        h("p", { class: "eyebrow" }, t("ui.hay.eyebrow")), row, h("p", { class: "hay-status" }, t("ui.hay.noField"))),
       h("p", { class: "scale-note" }, copy(c, "note")),
       sourceLine(ctx, c.sources));
   };

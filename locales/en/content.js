@@ -321,6 +321,7 @@ export default {
       },
       findIntro: 'Nothing says which numbers to use, so the plain method tests every subset: {subsets} of them for {count} numbers.',
       found: 'Brute force tested {total} subsets and found {found} that add up to {target}. The first one is selected.',
+      field: 'All {subsets} groups you could pick from these {count} numbers, one dot each.',
       note: 'With {extra} numbers there would be about 1.15 quintillion subsets: at a billion tests per second, more than 36 years. Checking one answer would still take at most {extraAdditions} additions.',
     },
     'three-sat': {
@@ -334,6 +335,7 @@ export default {
       },
       findIntro: 'The plain method tries every assignment: {variables} variables give {assignments} of them.',
       found: 'Brute force tried {total} assignments and {found} of them satisfy every clause. The first one is selected.',
+      field: 'All {assignments} ways to set the {variables} variables to true or false, one dot each.',
       note: 'Each added variable doubles the number of assignments to try, while checking one assignment only reads each clause once.',
     },
     'hamiltonian-cycle': {
@@ -349,6 +351,7 @@ export default {
       },
       findIntro: 'Starting from A, the other corners can be visited in {orderings} different orders. The plain method tries them all.',
       found: 'Brute force tried {total} orders. {found} of them close into a round trip, which is {cycles} distinct trips, each walked in both directions. The first one is selected.',
+      field: 'All {orderings} orders in which you could visit the {vertices} corners, one dot each.',
       note: 'Checking a trip means looking up one road per step. The number of orders to try grows with the factorial of the number of corners.',
     },
     'two-coloring': {
@@ -363,6 +366,7 @@ export default {
       },
       findIntro: 'Trying every coloring would mean up to {colorings} tests. There is a better method: color one corner, which forces the color of each neighbor, and keep going.',
       found: 'Breadth-first search colored the graph in {steps} steps: {vertices} corners and {edges} roads, each road seen from both ends. No guessing was needed.',
+      field: 'All {colorings} ways to color the {vertices} corners with two colors, one dot each.',
       note: 'An efficient method exists, so 2-coloring is in P: finding an answer takes about as much work as checking one.',
     },
     factoring: {
@@ -377,6 +381,7 @@ export default {
       },
       findIntro: 'The plain method divides by 2, 3, 4 and so on up to the square root of {n}: {candidates} divisors to try.',
       found: 'Trial division tested {tests} divisors and found {factor}. So {n} = {factor} × {other}.',
+      field: 'All {candidates} numbers you could try as a divisor of {n}, one dot each.',
       note: 'Factoring sits in the gray zone. Checking an answer is fast, so it is in NP, but whether it is in P is unresolved. No polynomial-time algorithm is known on an ordinary computer, and it has not been shown to be NP-complete either.',
     },
     'tsp-optimal': {
@@ -390,6 +395,7 @@ export default {
       },
       findIntro: 'To be sure of the shortest, the plain method compares every route: starting from A there are {orderings} orders, which is {tours} different routes.',
       found: 'Brute force compared {total} orders. The shortest route has length {shortest} and is now selected.',
+      field: 'All {orderings} orders in which you could visit the {cities} cities, one dot each.',
       note: 'Checking shows that a route is a route and what it costs. It does not prove that no shorter route exists, and no quick way to check that is known. This is the optimization version of the problem: it is NP-hard.',
     },
     halting: {
@@ -415,6 +421,11 @@ export default {
       stepsInvalid: 'Enter a whole number from 1 to {cap}. Still using {value}.',
       note: 'Seeing a program stop proves that it halts. Not having seen it stop yet proves nothing. Turing proved in 1936 that no algorithm decides this for every program.',
     },
+  },
+  timelineEnd: {
+    tag: "The question now",
+    title: "Will AI solve it?",
+    text: "In 2026 AI systems were behind claimed proofs of two other Millennium Prize Problems: OpenAI announced a blow-up result for the Navier-Stokes equations in September, and in November Levent Alpöge released a proof of the Riemann hypothesis, made with Anthropic's Claude and checked in the Lean proof assistant. The Clay Institute lists both problems as active and P vs NP as unsolved. Whether an AI can settle P vs NP too is still an open question.",
   },
   timeline: {
     'konigsberg-1735': { who: 'Euler', what: 'Presents his solution of the bridges of Königsberg (printed in 1741).' },
