@@ -32,8 +32,9 @@ test("index.html has no inline style, inline script or absolute URL", () => {
 });
 
 test("one nav link and one section per view", () => {
+  // Impact has two directions behind one nav item, which opens the first.
   for (const name of VIEWS) {
-    assert.match(html, new RegExp(`href="#${name}" data-nav="${name}"`));
+    if (name !== "impact-b") assert.match(html, new RegExp(`href="#${name}" data-nav="${name}"`));
     assert.match(html, new RegExp(`<section id="view-${name}"`));
   }
   assert.equal([...html.matchAll(/<section /g)].length, VIEWS.length);

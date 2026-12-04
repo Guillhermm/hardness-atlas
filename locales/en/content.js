@@ -422,6 +422,73 @@ export default {
       note: 'Seeing a program stop proves that it halts. Not having seen it stop yet proves nothing. Turing proved in 1936 that no algorithm decides this for every program.',
     },
   },
+  impact: {
+    domains: {
+      crypto: {
+        name: "Locks",
+        today: "Banking, messages and passwords rest on problems nobody knows how to solve quickly.",
+        ifEq: "If P = NP by a fast, practical algorithm, those locks open: finding a key becomes about as easy as checking one.",
+        ifNeq: "If P ≠ NP, the locks keep holding, though that alone does not prove any particular lock safe.",
+      },
+      routes: {
+        name: "Routes",
+        today: "Fleets, crews and chip layouts are planned with good heuristics, not provably best plans.",
+        ifEq: "The best route, timetable or layout would come out of a fast routine, at any size.",
+        ifNeq: "Heuristics keep working, and nobody can promise the best plan for every large case, as today.",
+      },
+      proofs: {
+        name: "Proofs",
+        today: "A mathematician finds a proof through insight and long search. A computer only checks it.",
+        ifEq: "A program could find any proof up to a length you choose, so searching for a proof becomes as mechanical as checking one.",
+        ifNeq: "Finding proofs stays a craft, and checking them stays easy.",
+      },
+      learning: {
+        name: "Learning",
+        today: "Finding the smallest model that explains some data is hard in general, so practice settles for a good fit.",
+        ifEq: "The simplest rule that fits the data could be found on demand.",
+        ifNeq: "Machine learning goes on as it is: useful, approximate, with no promise of the smallest model.",
+      },
+    },
+    intro: {
+      title: "Today",
+      text: "Search is hard and checking is easy, and a great deal is built on that gap. Scroll to see four places where it shows.",
+    },
+    neq: {
+      title: "If P ≠ NP",
+      text: "Everyday computing carries on as it is. A proof would still matter: it would turn a strong belief into a fact and show that no cleverness can close the gap.",
+      caveat: "Even then, a lock is only as safe as the problem behind it, and that is a separate question.",
+    },
+    worlds: {
+      algorithmica: { name: "Algorithmica", tag: "P = NP in practice", blurb: "Search is as easy as checking. Nearly every hard problem on the map falls to a fast algorithm." },
+      heuristica: { name: "Heuristica", tag: "Hard only in the worst case", blurb: "Some inputs are hard, but they are rare: on typical inputs, NP problems are solved quickly." },
+      pessiland: { name: "Pessiland", tag: "The worst of both", blurb: "Problems that are hard on average exist, yet they cannot make a lock. Nothing is easy and nothing is secret." },
+      minicrypt: { name: "Minicrypt", tag: "Shared secrets only", blurb: "One-way functions exist, so locks with a shared key work. Agreeing on a key in the open does not." },
+      cryptomania: { name: "Cryptomania", tag: "Public-key locks work", blurb: "Two strangers can agree on a secret in the open. This is the world the internet is built as if it lived in." },
+    },
+    states: {
+      crypto: {
+        broken: { chip: "Locks open", text: "Keys can be found as fast as they can be checked, so today's locks give way." },
+        secret: { chip: "Shared-key locks hold", text: "Locks with a shared key hold. Strangers still cannot agree on a key in the open." },
+        public: { chip: "Public-key locks hold", text: "Locks hold, and strangers can agree on a key in the open." },
+      },
+      routes: {
+        optimal: { chip: "Best plan, always", text: "The best route comes out of a fast routine, at any size." },
+        typical: { chip: "Best plan, typical inputs", text: "Real-world inputs get the best plan. Contrived worst cases stay out of reach." },
+        hard: { chip: "Good plans only", text: "Good plans, not provably best ones, as today." },
+      },
+      proofs: {
+        mechanical: { chip: "Proofs by program", text: "Proofs up to a length bound are found by a program." },
+        typical: { chip: "Proofs by program, mostly", text: "Most everyday statements get a proof by program. Some still do not." },
+        hard: { chip: "Proofs by people", text: "Proofs are found by people and checked by machines." },
+      },
+      learning: {
+        smallest: { chip: "Smallest model", text: "The simplest rule that fits the data comes on demand." },
+        typical: { chip: "Smallest model, typical data", text: "On typical data the simplest rule is found. Adversarial data can still defeat it." },
+        hard: { chip: "Good-enough models", text: "Models fit the data well enough, with no promise of being the smallest." },
+      },
+    },
+    live: "Most complexity theorists expect P ≠ NP. Which of the other worlds we live in is open.",
+  },
   timelineEnd: {
     tag: "The question now",
     title: "Will AI solve it?",

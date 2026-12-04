@@ -18,6 +18,9 @@ const leaves = (tree, prefix = "") =>
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 const get = (tree, path) => path.split(".").reduce((node, part) => node[part], tree);
 const englishKeys = leaves(catalogs.en).sort();
+// Draft-only: the Impact views are English until their copy is sourced; pt and es fall back to it.
+const DRAFT_ONLY = /^ui\.(impact\.|nav\.impact$|views\.impact-)/;
+const translatable = englishKeys.filter((key) => !DRAFT_ONLY.test(key));
 const englishContent = (await import("../locales/en/content.js")).default;
 
 test("English is first and reviewed; pt and es are marked unreviewed", () => {
@@ -30,11 +33,11 @@ test("English is first and reviewed; pt and es are marked unreviewed", () => {
 
 for (const code of LANGUAGES) {
   test(`${code} has exactly the English ui and classes keys`, () => {
-    assert.deepEqual(leaves(catalogs[code]).sort(), englishKeys);
+    assert.deepEqual(leaves(catalogs[code]).sort(), code === "en" ? englishKeys : translatable);
   });
 
   test(`${code} keeps the English placeholders and value types`, () => {
-    for (const key of englishKeys) {
+    for (const key of translatable) {
       const english = get(catalogs.en, key);
       const own = get(catalogs[code], key);
       assert.equal(typeof own, typeof english, key);
@@ -108,7 +111,10 @@ test("the product name is never translated", () => {
 
 test("nav and view keys name only the views the router knows, in every locale", () => {
   for (const code of LANGUAGES) {
-    assert.deepEqual(Object.keys(catalogs[code].ui.nav).sort(), ["label", ...VIEWS].sort(), code);
-    assert.deepEqual(Object.keys(catalogs[code].ui.views).sort(), ["back", "sources", ...VIEWS].sort(), code);
+    // The Impact views are English-only drafts for now: pt and es fall back, so only English must carry their keys.
+    const own = VIEWS.filter((v) => code === "en" || !v.startsWith("impact"));
+    const nav = [...VIEWS.filter((v) => !v.startsWith("impact")), ...(code === "en" ? ["impact"] : [])];
+    assert.deepEqual(Object.keys(catalogs[code].ui.nav).sort(), ["label", ...nav].sort(), code);
+    assert.deepEqual(Object.keys(catalogs[code].ui.views).sort(), ["back", "sources", ...own].sort(), code);
   }
 });

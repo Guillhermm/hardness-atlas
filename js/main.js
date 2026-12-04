@@ -1,16 +1,18 @@
 import { FALLBACK_LANGUAGE, LANGUAGES, isReviewed, languageName, loadLocale, pickLanguage, translateOr } from "./i18n.js";
 import { createAbout } from "./about.js";
 import { browserStorage, loadPreferences, savePreferences, setTheme } from "./preferences.js";
-import { START_VIEW, VIEWS, parseHash } from "./router.js";
+import { NAV_OF, START_VIEW, VIEWS, parseHash } from "./router.js";
 import { requestTwins } from "./selection.js";
 import { DARK_QUERY, applyTheme, createSettings, watchSystemTheme } from "./settings.js";
 import { documentTitle } from "./shell.js";
 import * as check from "./views/check.js";
 import * as growth from "./views/growth.js";
 import * as historyView from "./views/history.js";
+import * as impactA from "./views/impact-a.js";
+import * as impactB from "./views/impact-b.js";
 import * as map from "./views/map.js";
 
-const RENDERERS = { map, growth, check, history: historyView };
+const RENDERERS = { map, growth, check, history: historyView, "impact-a": impactA, "impact-b": impactB };
 
 const $ = (id) => document.getElementById(id);
 const storage = browserStorage();
@@ -44,7 +46,7 @@ const renderView = ({ moved = true } = {}) => {
   }
   document.title = documentTitle(view, t);
   for (const link of document.querySelectorAll("[data-nav]")) {
-    if (link.dataset.nav === view) {
+    if (NAV_OF[view] === link.dataset.nav || link.dataset.nav === view) {
       link.setAttribute("aria-current", "page");
       link.scrollIntoView?.({ block: "nearest", inline: "center" });
     } else link.removeAttribute("aria-current");
