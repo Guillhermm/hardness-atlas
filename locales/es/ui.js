@@ -12,6 +12,7 @@ export default {
       history: "Historia",
       impact: "Impacto",
     },
+    menu: { open: "Abrir menú", title: "Menú", close: "Cerrar menú" },
     language: { unreviewedSuffix: "traducción no revisada" },
     settings: {
       open: "Ajustes",
@@ -40,6 +41,7 @@ export default {
       madeBy: "Hecho por",
       github: "Código fuente en GitHub (se abre en una pestaña nueva)",
       linkedin: "Perfil de LinkedIn (se abre en una pestaña nueva)",
+      website: "Sitio web personal (se abre en una pestaña nueva)",
       fonts: "Tipografía: Instrument Sans y JetBrains Mono, bajo la SIL Open Font License.",
       license: "Código bajo la licencia MIT. Textos y datos bajo CC BY 4.0.",
     },

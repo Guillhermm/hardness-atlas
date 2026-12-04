@@ -12,6 +12,7 @@ export default {
       history: "History",
       impact: "Impact",
     },
+    menu: { open: "Open menu", title: "Menu", close: "Close menu" },
     language: { unreviewedSuffix: "translation not reviewed" },
     settings: {
       open: "Settings",
@@ -40,6 +41,7 @@ export default {
       madeBy: "Made by",
       github: "Source code on GitHub (opens in a new tab)",
       linkedin: "LinkedIn profile (opens in a new tab)",
+      website: "Personal website (opens in a new tab)",
       fonts: "Type: Instrument Sans and JetBrains Mono, under the SIL Open Font License.",
       license: "Code under the MIT License. Text and data under CC BY 4.0.",
     },

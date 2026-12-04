@@ -1,4 +1,5 @@
 import { h } from "../dom.js";
+import { END_EVENT } from "../disclosure.js";
 import { CATCH, DOMAINS, NEQ, SCENES, TODAY, scenePairs } from "../../data/impact.js";
 import { plateFoot, plateHead } from "./plate.js";
 import { clamp01, learnMore, prose, reducedMotion, scene, sourcesFor } from "./impact-shared.js";
@@ -137,7 +138,11 @@ export const render = (root, ctx) => {
     apply(clamp01((y - r.top) / Math.max(1, Math.min(r.height, rest) * 0.5)));
   };
 
-  for (const el of stepEls) el.querySelector(".imp-more")?.addEventListener("toggle", () => requestAnimationFrame(update));
+  for (const el of stepEls) {
+    const more = el.querySelector(".imp-more");
+    more?.addEventListener("toggle", () => requestAnimationFrame(update));
+    more?.addEventListener(END_EVENT, () => requestAnimationFrame(update));
+  }
 
   flipBtn.addEventListener("click", () => {
     const to = flip >= 0.5 ? 0 : 1;

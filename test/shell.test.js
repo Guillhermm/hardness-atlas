@@ -27,9 +27,14 @@ test("index.html has the title, a P vs NP description and a self-only CSP", () =
 
 test("index.html has no inline style, inline script or absolute URL", () => {
   assert.doesNotMatch(html, /\sstyle=|<style|<script(?![^>]*\ssrc=)/);
-  // The footer credit is the only place the page points off-site, and each such link opens a new tab without opener or referrer.
+  // The footer credit (GitHub, LinkedIn, personal website) is the only place the page points off-site, and each such link opens a new tab without opener or referrer.
   const external = [...html.matchAll(/<a [^>]*href="(?:https?:)?\/\/[^>]*>/g)].map(([tag]) => tag);
-  assert.equal(external.length, 2);
+  assert.equal(external.length, 3);
+  assert.deepEqual(external.map((tag) => tag.match(/href="([^"]+)"/)[1]), [
+    "https://github.com/Guillhermm/hardness-atlas",
+    "https://www.linkedin.com/in/guilherme-zeni/",
+    "https://guilherme.zenus.systems/",
+  ]);
   for (const tag of external) assert.match(tag, /href="https:\/\/[^"]+" target="_blank" rel="noopener noreferrer"/);
   assert.doesNotMatch(html.replace(/<a [^>]*href="https:\/\/[^>]*>/g, ""), /(?:href|src)="(?:https?:)?\/\//);
   assert.doesNotMatch(html, /(?:href|src)="\//);
@@ -95,4 +100,32 @@ test("the theme boot script applies a stored override and ignores anything else"
   assert.equal(run(null), undefined);
   const throwing = { getItem: () => { throw new Error("denied"); } };
   assert.doesNotThrow(() => vm.runInNewContext(code, { localStorage: throwing, document: {}, JSON }));
+});
+
+test("the footer stacks the logo above its text on a phone and keeps the row on desktop", () => {
+  assert.match(css, /\.foot-in \{[^}]*grid-template-columns: auto minmax\(0, 1fr\) auto/);
+  const phone = css.match(/@media \(max-width: 44rem\) \{\s*\.foot-in \{([^}]*)\}([\s\S]*?)\n\}/);
+  assert.ok(phone, "a phone block that starts with .foot-in");
+  assert.match(phone[1], /grid-template-columns: minmax\(0, 1fr\)/);
+  assert.doesNotMatch(phone[2], /grid-column/);
+  const order = [...html.slice(html.indexOf('<footer class="site-foot">')).matchAll(/class="(brand|foot-text|foot-side)"/g)].map((m) => m[1]);
+  assert.deepEqual(order, ["brand", "foot-text", "foot-side"]);
+});
+
+test("the credit has the three links, each with a label in every language", async () => {
+  const credit = html.slice(html.indexOf('<p class="foot-credit">'));
+  assert.deepEqual([...credit.matchAll(/<use href="#(i-[a-z]+)"/g)].map((m) => m[1]), ["i-github", "i-linkedin", "i-profile"]);
+  assert.match(html, /<symbol id="i-profile"/);
+  assert.match(credit, /data-i18n-aria="ui\.footer\.website" aria-label="Personal website \(opens in a new tab\)"/);
+  const { loadLocale, translateOr, LANGUAGES } = await import("../js/i18n.js");
+  for (const lang of LANGUAGES) {
+    await loadLocale(lang);
+    assert.notEqual(translateOr(lang, "ui.footer.website", "?"), "?", lang);
+  }
+});
+
+test("the phone header swaps the nav for the hamburger, and desktop hides the hamburger", () => {
+  assert.match(html, /id="gear"|id="settings"[\s\S]*id="menu"[^>]*aria-expanded="false"/);
+  assert.match(css, /\n\.menu-btn \{ display: none; \}/);
+  assert.match(css, /@media \(max-width: 44rem\) \{[^@]*\.nav \{ display: none; \}/);
 });

@@ -1,5 +1,7 @@
 import { FALLBACK_LANGUAGE, LANGUAGES, isReviewed, languageName, loadLocale, pickLanguage, translateOr } from "./i18n.js";
 import { createAbout } from "./about.js";
+import { enhanceDisclosures } from "./disclosure.js";
+import { createMenu } from "./menu.js";
 import { browserStorage, loadPreferences, savePreferences, setTheme } from "./preferences.js";
 import { START_VIEW, VIEWS, parseHash } from "./router.js";
 import { requestTwins } from "./selection.js";
@@ -69,7 +71,11 @@ const setLanguage = (code) => {
   renderView({ moved: false });
 };
 
+enhanceDisclosures();
+
 createAbout({ trigger: $("about"), t: (key, params) => t(key, params) });
+
+createMenu({ trigger: $("menu"), t: (key, params) => t(key, params), getView: () => currentView });
 
 createSettings({
   gear: $("settings"),

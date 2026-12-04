@@ -238,13 +238,13 @@ test("the dialog close button draws the same SVG X as the panel close", async ()
   modal.close();
 });
 
-test("the footer sets the product name in bold italic through markup, credits the author with two safe links, in every language", () => {
+test("the footer sets the product name in bold italic through markup, credits the author with three safe links, in every language", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /<em><strong data-i18n="ui\.footer\.name">The Hardness Atlas<\/strong><\/em>, <span data-i18n="ui\.footer\.about">/);
   assert.match(html, /<symbol id="i-github"/);
   assert.match(html, /<symbol id="i-linkedin"/);
   const links = [...html.matchAll(/<a [^>]*href="(https:\/\/[^"]+)"[^>]*>/g)];
-  assert.deepEqual(links.map((l) => l[1]), ["https://github.com/Guillhermm/hardness-atlas", "https://www.linkedin.com/in/guilherme-zeni/"]);
+  assert.deepEqual(links.map((l) => l[1]), ["https://github.com/Guillhermm/hardness-atlas", "https://www.linkedin.com/in/guilherme-zeni/", "https://guilherme.zenus.systems/"]);
   for (const [tag] of links) {
     assert.match(tag, /target="_blank" rel="noopener noreferrer"/);
     assert.match(tag, /aria-label="[^"]*\(opens in a new tab\)"/);
@@ -254,7 +254,7 @@ test("the footer sets the product name in bold italic through markup, credits th
   for (const lang of LANGUAGES) {
     assert.equal(`${translate(lang, "ui.footer.name")}, ${translate(lang, "ui.footer.about")}`, sentence[lang], lang);
     assert.equal(translate(lang, "ui.footer.madeBy"), made[lang], lang);
-    for (const key of ["github", "linkedin"]) assert.match(translate(lang, `ui.footer.${key}`), /\(/, `${lang} ${key}`);
+    for (const key of ["github", "linkedin", "website"]) assert.match(translate(lang, `ui.footer.${key}`), /\(/, `${lang} ${key}`);
   }
   assert.equal(translate("en", "ui.footer.github"), "Source code on GitHub (opens in a new tab)");
 });
