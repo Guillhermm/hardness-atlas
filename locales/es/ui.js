@@ -49,7 +49,6 @@ export default {
       sectionLabel: "Mapa de las clases",
       sheet: "P vs NP · problemas de decisión",
       showAll: "Mostrar todas las reducciones",
-      swipeHint: "Desliza para ver NP",
       svgLabel: "Diagrama de las clases P, NP, NP-completo y NP-difícil con problemas colocados en él",
       selected: "Seleccionado: {name}, {class}",
       inPHere: "en P en este mundo",

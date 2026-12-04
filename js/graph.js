@@ -1,6 +1,7 @@
 import problems from '../data/problems.js';
 import reductions from '../data/reductions.js';
 import twins from '../data/twins.js';
+import { LAYOUTS } from '../data/layouts.js';
 
 const index = new Map(problems.map((p) => [p.id, p]));
 
@@ -26,18 +27,20 @@ export const related = (id) => {
 export const TAIL_GAP = 25;
 export const HEAD_GAP = 27;
 
-export const edgeEnds = (fromId, toId) => {
-  const a = byId(fromId);
-  const b = byId(toId);
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
+export const edgeEnds = (fromId, toId, layout = LAYOUTS.landscape) => {
+  byId(fromId);
+  byId(toId);
+  const [ax, ay] = layout.pos[fromId];
+  const [bx, by] = layout.pos[toId];
+  const dx = bx - ax;
+  const dy = by - ay;
   const len = Math.hypot(dx, dy);
   const ux = dx / len;
   const uy = dy / len;
   return {
-    x1: a.x + ux * TAIL_GAP,
-    y1: a.y + uy * TAIL_GAP,
-    x2: b.x - ux * HEAD_GAP,
-    y2: b.y - uy * HEAD_GAP,
+    x1: ax + ux * TAIL_GAP,
+    y1: ay + uy * TAIL_GAP,
+    x2: bx - ux * HEAD_GAP,
+    y2: by - uy * HEAD_GAP,
   };
 };
