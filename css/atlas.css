@@ -49,6 +49,7 @@ p { margin: 0; }
 .lede { max-width: 42rem; color: var(--muted); font-size: 1.05rem; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: var(--bw-strong) solid var(--witness-ink); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
 .mono { font-family: var(--f-mono); }
 a { color: var(--ink); text-underline-offset: 0.2em; text-decoration-color: var(--line); }
 a:hover { text-decoration-color: var(--witness-ink); }
@@ -100,22 +101,23 @@ main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem
 /* shared controls */
 /* Equal columns, so the pressed block (::before) is one column wide and slides by one column plus a gap per step.
    js/switch.js sets data-active (0-based) and data-count; four options at most. */
-.switch { --sw-pad: 0.2rem; --sw-gap: 0.2rem; --sw-i: 0; --sw-n: 2; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: var(--bw) solid var(--line); padding: var(--sw-pad); width: fit-content; max-width: 100%; gap: var(--sw-gap); }
+.switch { --sw-pad: 0.2rem; --sw-gap: 0.2rem; --sw-i: 0; --sw-n: 2; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: auto; border: var(--bw) solid var(--line); padding: var(--sw-pad); width: fit-content; max-width: 100%; gap: var(--sw-gap); }
 .switch[data-count="3"] { --sw-n: 3; }
 .switch[data-count="4"] { --sw-n: 4; }
 .switch[data-active="1"] { --sw-i: 1; }
 .switch[data-active="2"] { --sw-i: 2; }
 .switch[data-active="3"] { --sw-i: 3; }
 .switch::before { content: ""; position: absolute; box-sizing: border-box; top: var(--sw-pad); bottom: var(--sw-pad); left: var(--sw-pad); width: calc((100% - 2 * var(--sw-pad) - (var(--sw-n) - 1) * var(--sw-gap)) / var(--sw-n)); background: var(--ink); transform: translateX(calc(var(--sw-i) * (100% + var(--sw-gap)))); }
+.switch[data-measured]::before { left: 0; width: var(--sw-w); transform: translateX(var(--sw-x)); }
 .switch button { position: relative; border: 0; background: none; padding: 0.5rem 1rem; font: 500 0.78rem var(--f-label); letter-spacing: 0.04em; min-height: 2.5rem; }
 .switch button[aria-pressed="true"] { color: var(--paper); }
 .switch small { font: 400 0.7rem var(--f-label); opacity: 0.8; margin-left: 0.3rem; }
 @media (prefers-reduced-motion: no-preference) {
-  .switch::before { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  .switch::before { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
   .switch button { transition: color 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 }
 @media (max-width: 44rem) {
-  .switch { display: grid; width: 100%; }
+  .switch { display: grid; width: 100%; grid-auto-columns: 1fr; }
   .switch button { display: grid; line-height: 1.15; min-height: 3.25rem; align-content: center; padding: 0.4rem 0.25rem; }
   .switch small { display: block; margin: 0; }
 }

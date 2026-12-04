@@ -221,7 +221,7 @@ test("the world switch carries the sliding indicator state and follows the press
 
 test("the stacked phone rule keeps the switch a full-width grid with the indicator", () => {
   const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
-  assert.match(css, /@media \(max-width: 44rem\) \{\s*\.switch \{ display: grid; width: 100%; \}/);
+  assert.match(css, /@media \(max-width: 44rem\) \{\s*\.switch \{ display: grid; width: 100%; grid-auto-columns: 1fr; \}/);
   assert.match(css, /\.toolbar \.switch \{ --sw-pad: 0\.125rem; --sw-gap: 0\.125rem; \}/);
 });
 
@@ -263,4 +263,24 @@ test("the footer mark scales to the text block beside it", () => {
   const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
   assert.match(css, /\.site-foot \.brand \{[^}]*align-self: stretch/);
   assert.match(css, /\.site-foot \.brand-mark \{[^}]*height: 100%/);
+});
+
+test("once laid out, the sliding block takes the pressed option's own offset and width", async () => {
+  const { syncSwitch } = await import("../js/switch.js");
+  const style = {}; const attrs = {};
+  const button = (pressed, left, width) => ({ offsetLeft: left, offsetWidth: width, getAttribute: () => String(pressed) });
+  const group = {
+    children: [button(false, 4, 300), button(true, 306, 180)],
+    style: { setProperty: (k, v) => { style[k] = v; } },
+    setAttribute: (k, v) => { attrs[k] = v; },
+    getAttribute: (k) => attrs[k],
+  };
+  syncSwitch(group);
+  assert.equal(attrs["data-active"], "1");
+  assert.equal(style["--sw-x"], "306px");
+  assert.equal(style["--sw-w"], "180px");
+  assert.ok("data-measured" in attrs);
+  const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
+  assert.match(css, /\.switch\[data-measured\]::before \{ left: 0; width: var\(--sw-w\); transform: translateX\(var\(--sw-x\)\); \}/);
+  assert.match(css, /\[tabindex="-1"\]:focus \{ outline: none; \}/);
 });
