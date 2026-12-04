@@ -53,12 +53,13 @@ a { color: var(--ink); text-underline-offset: 0.2em; text-decoration-color: var(
 a:hover { text-decoration-color: var(--witness-ink); }
 
 /* shell */
-.topbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 0.25rem 2rem; align-items: center; padding: 0.55rem max(1rem, env(safe-area-inset-right, 0px)) 0 max(1rem, env(safe-area-inset-left, 0px)); background: var(--paper); border-bottom: var(--bw) solid var(--line); }
-.brand { display: inline-flex; align-items: center; gap: 0.6rem; font: 700 1.3rem var(--f-display); font-stretch: 75%; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
-.brand-mark { width: 1.5rem; height: 1.5rem; flex: none; }
+.topbar { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: var(--bw) solid var(--line); }
+.topbar-in { display: flex; flex-wrap: wrap; gap: 0 2rem; align-items: center; min-height: 4rem; max-width: 80rem; margin: 0 auto; padding: 0 max(1rem, env(safe-area-inset-right, 0px)) 0 max(1rem, env(safe-area-inset-left, 0px)); }
+.brand { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; padding: 0.25rem 0; }
+.brand-mark { width: 1.75rem; height: 1.75rem; flex: none; }
 .brand-mark circle { fill: var(--ink); opacity: 0.55; }
 .brand-mark circle.w { fill: var(--witness); opacity: 1; }
-.nav { display: flex; flex-wrap: wrap; gap: 0.1rem 1.5rem; flex: 1 1 auto; margin-left: auto; }
+.nav { display: flex; flex-wrap: wrap; gap: 0.1rem 1.5rem; flex: 1 1 auto; align-self: stretch; margin-left: auto; }
 .nav a { position: relative; color: var(--muted); text-decoration: none; padding: 0.55rem 0 0.6rem; font: 500 0.78rem var(--f-label); letter-spacing: 0.04em; text-transform: uppercase; min-height: 2.5rem; display: inline-flex; align-items: center; gap: 0.5rem; }
 .nav a i { font-style: normal; color: var(--muted); opacity: 0.7; font-size: 0.7rem; }
 .nav a:hover { color: var(--ink); }
@@ -73,8 +74,7 @@ a:hover { text-decoration-color: var(--witness-ink); }
 .gear { margin-left: 0; }
 .topbar .gear { order: 2; }
 @media (max-width: 44rem) {
-  .topbar { gap: 0 1rem; }
-  .brand { font-size: 1.15rem; }
+  .topbar-in { gap: 0.5rem 1rem; padding-top: 0.75rem; }
   .gear { margin-left: auto; }
   .nav { order: 3; flex-basis: 100%; flex-wrap: nowrap; gap: 1.25rem; overflow-x: auto; scrollbar-width: none; margin-left: 0; }
   .nav::-webkit-scrollbar { display: none; }

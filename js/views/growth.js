@@ -29,7 +29,7 @@ export const chartSize = (available) => {
   return { width, height: width > 760 ? 400 : width < 480 ? 300 : 340 };
 };
 // Gap between end labels, in chart units: tighter on a narrow chart.
-export const labelGap = (width) => (width < 480 ? 14 : 16);
+export const labelGap = (width) => (width < 480 ? 18 : 21);
 
 const sized = (host) => chartSize(host.clientWidth).width;
 
@@ -62,7 +62,7 @@ export const drawClassChart = (host, ctx) => {
     const labelX = m.left + plotW + 10;
     return svg("g", { class: `cg-curve${hot ? " hot" : ""}` },
       svg("polyline", { points: points.join(" "), class: "cg-path" }),
-      svg("rect", { class: "cg-labelplate", x: labelX - 4, y: labelYs[i] - 9, width: c.label.length * (narrow ? 11 : 12) * 0.6 + 8, height: 18 }),
+      svg("rect", { class: "cg-labelplate", x: labelX - 4, y: labelYs[i] - (narrow ? 8 : 9), width: c.label.length * (narrow ? 11 : 12) * 0.6 + 8, height: narrow ? 16 : 18 }),
       svg("line", { class: "cg-leader", x1: x(CLASS_N_MAX), y1: ends[i], x2: labelX - 3, y2: labelYs[i] }),
       svg("circle", { class: "cg-dot", cx: x(CLASS_N_MAX), cy: ends[i], r: 3 }),
       svg("text", { class: "cg-label", "font-size": narrow ? 11 : 12, x: labelX, y: labelYs[i], "dominant-baseline": "central" }, c.label));

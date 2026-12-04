@@ -166,8 +166,8 @@ test('chart size: capped at 960 with height 400 above 760, 340 up to 760, 300 wh
   assert.deepEqual(chartSize(356), { width: 356, height: 300 });
   assert.deepEqual(chartSize(100), { width: 280, height: 300 });
   assert.deepEqual(chartSize(0), { width: 640, height: 340 }, 'an unmeasured host falls back to 640');
-  assert.equal(labelGap(960), 16);
-  assert.equal(labelGap(479), 14);
+  assert.equal(labelGap(960), 21);
+  assert.equal(labelGap(479), 18);
 });
 
 test('dot rows: lit dots follow the bar position, from none to all 39', async () => {
