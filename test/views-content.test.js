@@ -106,7 +106,7 @@ test("growth: the chosen tab is stored in prefs and restored on the next render"
 test("growth: the by-class panel has the caption, axis labels, a labeled chart and a one-column table at the chosen n", () => {
   const root = mount(growth, ctxFor("en", { classN: 10 }));
   const text = root.textContent;
-  assert.match(text, /These curves plot formulas that count steps\./);
+  assert.match(text, /Each curve counts the steps an algorithm takes on an input of size n\./);
   assert.match(text, /n \(input size\)/);
   assert.match(text, /steps \(log scale\)/);
   for (const label of ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)", "O(2ⁿ)", "O(n!)"]) assert.ok(root.find((el) => el.tag === "text" && el.textContent === label).length === 1, label);

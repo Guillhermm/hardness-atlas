@@ -163,6 +163,7 @@ test('the by-class text keeps the n! row and the salesman count, and has no slid
     assert.doesNotMatch(translate(code, 'ui.views.growth.cls.note'), /O\(n \+ m\)/, `${code} note drops the undefined m`);
   }
   assert.match(translate('en', 'ui.views.growth.cls.caption'), /each gridline is a thousand times the one below it/);
+  for (const code of LANGUAGES) assert.doesNotMatch(translate(code, 'ui.views.growth.cls.note'), /classes|classes de complexidade|clases de complejidad/, `${code} note does not contradict the tab`);
 });
 
 test('chart size: capped at 960 with height 460 above 760, 400 up to 760, 360 when narrow, and floored at 280', async () => {
