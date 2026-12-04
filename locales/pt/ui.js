@@ -51,7 +51,8 @@ export default {
       inPHere: "em P neste mundo",
       panelLabel: "Detalhes do problema",
       closePanel: "Fechar detalhes",
-      info: { button: "Detalhes do problema", none: "Selecione um problema para ver os detalhes" },
+      info: { button: "Detalhes do problema", emptyTitle: "Escolha um problema no mapa", emptyText: "Clique ou toque em qualquer ícone do mapa para ver o que ele pergunta e quanto custa." },
+      fullscreen: { button: "Tela cheia", enter: "Entrar em tela cheia", exit: "Sair da tela cheia" },
       twins: {
         button: "Pares gêmeos",
         title: "Gêmeos separados na fronteira",

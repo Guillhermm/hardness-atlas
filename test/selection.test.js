@@ -26,7 +26,8 @@ test("the info toggle hides the panel and keeps the selection; null clears both"
   setSelected(null);
   assert.equal(getSelected(), null);
   setPanelOpen(true);
-  assert.equal(isPanelOpen(), false);
+  assert.equal(isPanelOpen(), true, "with nothing selected the panel opens to its empty state");
+  setPanelOpen(false);
 });
 
 test("choosing a twin pair twice clears it; unknown pairs throw", () => {
@@ -47,10 +48,11 @@ test("the #twins request is read once", () => {
   assert.equal(takeTwinsRequest(), false);
 });
 
-test("info button: disabled with no selection, pressed only while the panel is open", () => {
-  assert.deepEqual(infoState({ selected: null, panelOpen: true }), { disabled: true, pressed: false, dot: false });
-  assert.deepEqual(infoState({ selected: "sat", panelOpen: true }), { disabled: false, pressed: true, dot: true });
-  assert.deepEqual(infoState({ selected: "sat", panelOpen: false }), { disabled: false, pressed: false, dot: true });
+test("info button: never disabled, pressed while the panel is open, dot only with a selection", () => {
+  assert.deepEqual(infoState({ selected: null, panelOpen: true }), { pressed: true, dot: false });
+  assert.deepEqual(infoState({ selected: null, panelOpen: false }), { pressed: false, dot: false });
+  assert.deepEqual(infoState({ selected: "sat", panelOpen: true }), { pressed: true, dot: true });
+  assert.deepEqual(infoState({ selected: "sat", panelOpen: false }), { pressed: false, dot: true });
 });
 
 test("the side slot holds one content: twins and info replace each other, null clears only the selection", () => {
@@ -74,6 +76,6 @@ test("the side slot holds one content: twins and info replace each other, null c
   assert.equal(getSlot(), null);
   openTwins();
   setPanelOpen(true);
-  assert.equal(getSlot(), "twins", "info cannot open without a selection");
-  closeTwins();
+  assert.equal(getSlot(), "info", "info opens without a selection too, replacing the twins");
+  setPanelOpen(false);
 });

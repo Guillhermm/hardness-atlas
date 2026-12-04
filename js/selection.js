@@ -19,11 +19,12 @@ export const setSelected = (id) => {
   if (id !== null) twinsOpen = false;
 };
 
-export const isPanelOpen = () => selected !== null && panelOpen;
+export const isPanelOpen = () => panelOpen;
 
-// The info button hides the info and brings it back without losing the selection; showing it replaces the twin pairs.
+// The info button hides the info and brings it back without losing the selection; showing it replaces the twin
+// pairs. With nothing selected it opens the empty state, which a later selection fills in place.
 export const setPanelOpen = (open) => {
-  panelOpen = selected !== null && Boolean(open);
+  panelOpen = Boolean(open);
   if (panelOpen) twinsOpen = false;
 };
 

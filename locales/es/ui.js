@@ -51,7 +51,8 @@ export default {
       inPHere: "en P en este mundo",
       panelLabel: "Detalles del problema",
       closePanel: "Cerrar detalles",
-      info: { button: "Detalles del problema", none: "Elige un problema para ver sus detalles" },
+      info: { button: "Detalles del problema", emptyTitle: "Elige un problema en el mapa", emptyText: "Haz clic o toca en cualquer icono del mapa para ver qué pregunta y cuánto cuesta." },
+      fullscreen: { button: "Pantalla completa", enter: "Entrar en pantalla completa", exit: "Salir de pantalla completa" },
       twins: {
         button: "Pares gemelos",
         title: "Gemelos a ambos lados de la frontera",

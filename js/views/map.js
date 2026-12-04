@@ -23,6 +23,7 @@ let swiped = false;
 let frame = 0;
 let observer = null;
 let onKey = null;
+let onFullscreen = null;
 
 const CONTENT = { w: 1000, h: 640 };
 // Below STACK_REM the panel docks under the map (the map would drop under 36rem beside a 23rem panel);
@@ -30,7 +31,6 @@ const CONTENT = { w: 1000, h: 640 };
 const STACK_REM = 59;
 const SCROLL_REM = 44;
 const SHORT_EDGE = 100;
-const SETTLE_MS = 520;
 
 const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -55,6 +55,15 @@ export const scrollCue = ({ scrollLeft, clientWidth, scrollWidth }) => ({
   scrolled: scrollLeft > 1,
 });
 
+const expandIcon = () => icon(svg("path", { d: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" }));
+const collapseIcon = () => icon(svg("path", { d: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" }));
+
+// The empty state's lesson: a cursor glides onto a problem icon and taps it, a ring pulses, and it repeats.
+const pickDemo = (problem) => h("div", { class: "pick-demo", "aria-hidden": "true" },
+  miniIcon(problem),
+  h("span", { class: "pick-ring" }),
+  svg("svg", { viewBox: "0 0 24 24", class: "pick-cursor" }, svg("path", { d: "M5 3l13 7.5-5.6 1.6L9.8 18z" })));
+
 const icon = (...children) => svg("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, ...children);
 
 export const render = (root, ctx) => {
@@ -62,6 +71,7 @@ export const render = (root, ctx) => {
   cancelAnimationFrame(frame);
   observer?.disconnect();
   if (onKey) document.removeEventListener("keydown", onKey);
+  if (onFullscreen) document.removeEventListener("fullscreenchange", onFullscreen);
 
   const nodes = {};
   const map = svg("svg", {
@@ -181,10 +191,14 @@ export const render = (root, ctx) => {
   const status = h("p", { class: "visually-hidden", role: "status", "aria-live": "polite", "aria-atomic": "true" });
   const panelBody = h("div", { class: "panel-body", "data-pane": "info" });
   const twinBody = h("div", { class: "panel-body", "data-pane": "twins", hidden: true });
+  const emptyBody = h("div", { class: "panel-body", "data-pane": "empty", hidden: true },
+    h("h3", { tabindex: -1 }, t("ui.map.info.emptyTitle")),
+    h("p", { class: "q" }, t("ui.map.info.emptyText")),
+    pickDemo(byId("sat")));
   const panelIn = h("div", { class: "panel-in" },
     h("button", { type: "button", class: "icon-btn panel-close", "aria-label": t("ui.map.closePanel"), onclick: () => closeSlot() },
       icon(svg("path", { d: "M6 6l12 12M18 6L6 18" }))),
-    panelBody, twinBody);
+    panelBody, twinBody, emptyBody);
   const panel = h("aside", { class: "panel", id: "panel", "aria-label": t("ui.map.panelLabel") }, panelIn);
 
   const linkButton = (id) => h("button", { type: "button", class: "link", onclick: () => select(id, "panel") }, t(`problems.${id}.name`));
@@ -228,7 +242,9 @@ export const render = (root, ctx) => {
   const hostWidth = () => host.clientWidth;
   const remPx = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
-  // The map scales with its box by itself while the panel slides; the viewBox is re-fitted once the slide ends.
+  // Fitted on every size change of the map box, including each frame of the panel slide: the drawing scale is
+  // min(width / 1000, height / 640) at every step, so it holds while there is room and only then shrinks, never
+  // dipping below its final size and jumping back.
   const fit = () => {
     const stacked = hostWidth() < STACK_REM * remPx();
     map.setAttribute("viewBox", stacked ? fitViewBox(0, 0) : fitViewBox(mapArea.clientWidth, mapArea.clientHeight));
@@ -243,22 +259,14 @@ export const render = (root, ctx) => {
     swipeHint.hidden = swiped;
   };
 
-  let moving = false;
-  let settleTimer = 0;
-  const settle = () => {
-    clearTimeout(settleTimer);
-    moving = false;
-    fit();
-  };
-
   const infoButton = h("button", {
     type: "button",
     class: "icon-btn tool",
     "aria-controls": "panel",
     "aria-pressed": "false",
     "aria-label": t("ui.map.info.button"),
+    title: t("ui.map.info.button"),
     onclick: () => {
-      if (!getSelected()) return;
       const closing = getSlot() === "info";
       const inPanel = panel.contains(document.activeElement);
       setPanelOpen(!closing);
@@ -273,30 +281,21 @@ export const render = (root, ctx) => {
   const syncDock = () => {
     const slot = getSlot();
     const info = infoState({ selected: getSelected(), panelOpen: slot === "info" });
-    const was = dock.hasAttribute("data-open");
-    if (slot && slot !== shown) {
-      shown = slot;
+    const content = slot === "info" && !getSelected() ? "empty" : slot;
+    if (content && content !== shown) {
+      shown = content;
       panelIn.scrollTop = 0;
     }
     dock.toggleAttribute("data-open", slot !== null);
     dock.setAttribute("data-content", shown);
     panelBody.hidden = shown !== "info";
     twinBody.hidden = shown !== "twins";
+    emptyBody.hidden = shown !== "empty";
     panel.setAttribute("aria-label", shown === "twins" ? t("ui.map.twins.title") : t("ui.map.panelLabel"));
     panel.toggleAttribute("inert", slot === null);
     infoButton.setAttribute("aria-pressed", String(info.pressed));
     infoButton.toggleAttribute("data-dot", info.dot);
-    if (info.disabled) infoButton.setAttribute("aria-disabled", "true");
-    else infoButton.removeAttribute("aria-disabled");
-    infoButton.setAttribute("title", info.disabled ? t("ui.map.info.none") : t("ui.map.info.button"));
     twinsButton.setAttribute("aria-expanded", String(slot === "twins"));
-    if (was === (slot !== null) || !dock.isConnected) return;
-    if (prefersReducedMotion()) settle();
-    else {
-      moving = true;
-      clearTimeout(settleTimer);
-      settleTimer = setTimeout(settle, SETTLE_MS);
-    }
   };
 
   // `how` is absent for the initial render and re-renders, which announce nothing and move no focus.
@@ -429,11 +428,19 @@ export const render = (root, ctx) => {
       closeTwins();
       syncDock();
       twinsButton.focus();
-    } else deselect();
+    } else if (getSelected()) deselect();
+    else {
+      const inPanel = panel.contains(document.activeElement);
+      setPanelOpen(false);
+      syncDock();
+      if (inPanel) infoButton.focus();
+    }
   };
 
+  // In full screen Escape belongs to the browser, which leaves full screen by itself; if the key still reaches the
+  // page it is ignored here, so one press never both exits full screen and closes the panel.
   onKey = (event) => {
-    if (event.key !== "Escape" || event.defaultPrevented || !root.isConnected || root.hidden || !getSlot()) return;
+    if (event.key !== "Escape" || event.defaultPrevented || document.fullscreenElement || !root.isConnected || root.hidden || !getSlot()) return;
     closeSlot();
     event.preventDefault();
   };
@@ -445,21 +452,41 @@ export const render = (root, ctx) => {
   // The question itself lives in the About dialog; the map's heading is for screen readers and focus.
   const heading = h("h2", { class: "visually-hidden", tabindex: -1 }, t("ui.views.map.title"));
 
+  // The container that holds the whole frame goes full screen, not the frame itself: the layout switches below are
+  // container queries on it, so inside full screen they follow the screen and not the page it came from.
+  const fullscreenButton = h("button", {
+    type: "button",
+    class: "icon-btn tool",
+    "aria-pressed": "false",
+    "aria-label": t("ui.map.fullscreen.button"),
+    title: t("ui.map.fullscreen.enter"),
+    onclick: () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else host.requestFullscreen?.()?.catch?.(() => {});
+    },
+  });
+  const syncFullscreen = () => {
+    const on = document.fullscreenElement === host;
+    fullscreenButton.setAttribute("aria-pressed", String(on));
+    fullscreenButton.setAttribute("title", t(on ? "ui.map.fullscreen.exit" : "ui.map.fullscreen.enter"));
+    fullscreenButton.replaceChildren(on ? collapseIcon() : expandIcon());
+  };
+  onFullscreen = syncFullscreen;
+  document.addEventListener("fullscreenchange", onFullscreen);
+
   const toolbar = h("div", { class: "toolbar" },
     h("span", { class: "eyebrow sheet-title" }, t("ui.map.sheet")),
     h("div", { class: "switch", role: "group", "aria-label": t("ui.map.world.label") },
       worldButton("neq", () => setWorld(false)),
       worldButton("eq", () => setWorld(true))),
-    h("div", { class: "tools" }, allEdges, twinsButton, infoButton));
+    h("div", { class: "tools" }, allEdges, twinsButton, infoButton, document.fullscreenEnabled ? fullscreenButton : null));
 
   const mapArea = h("div", { class: "map-area" }, map);
   const swipeHint = h("p", { class: "swipe-hint", hidden: swiped }, t("ui.map.swipeHint"));
   mapArea.addEventListener("scroll", syncCue, { passive: true });
   const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, swipeHint, mapArea), panel);
   const host = h("div", { class: "dock-host" }, h("div", { class: "frame" }, toolbar, dock));
-  dock.addEventListener("transitionend", (event) => {
-    if (event.target === dock && /^grid-template/.test(event.propertyName)) settle();
-  });
+  syncFullscreen();
 
   const parts = [heading];
   if (introVisible(ctx.prefs, intro)) {
@@ -489,8 +516,9 @@ export const render = (root, ctx) => {
   syncTwins();
   root.append(...parts);
 
-  observer = new ResizeObserver(() => { if (!moving) fit(); });
+  observer = new ResizeObserver(fit);
   observer.observe(host);
+  observer.observe(mapArea);
   fit();
 
   if (takeTwinsRequest()) showTwins();

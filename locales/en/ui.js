@@ -51,7 +51,8 @@ export default {
       inPHere: "in P in this world",
       panelLabel: "Problem details",
       closePanel: "Close details",
-      info: { button: "Problem details", none: "Select a problem to see its details" },
+      info: { button: "Problem details", emptyTitle: "Pick a problem on the map", emptyText: "Click or tap any icon on the map to see what it asks and what it costs." },
+      fullscreen: { button: "Full screen", enter: "Enter full screen", exit: "Exit full screen" },
       twins: {
         button: "Twin pairs",
         title: "Twins across the border",

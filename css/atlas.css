@@ -216,6 +216,33 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 @media (prefers-reduced-motion: reduce) { .panel-body { animation: none; } }
 .panel-close { position: absolute; top: 0.6rem; right: 0.6rem; width: 2rem; height: 2rem; }
 .panel-body > h3 { padding-right: 2rem; font-size: 2.2rem; font-weight: 700; }
+.dock-host:fullscreen { background: var(--paper); }
+.dock-host:fullscreen .frame { height: 100%; border: 0; }
+
+/* empty state of the info panel: a cursor glides onto an icon, taps it, a ring pulses, on a loop */
+.pick-demo { position: relative; height: 9rem; border: var(--bw) solid var(--line); background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 1.5rem 1.5rem; display: grid; place-items: center; overflow: hidden; }
+.pick-demo .mini { width: 3.4rem; height: 3.4rem; position: relative; }
+.pick-ring { position: absolute; left: 50%; top: 50%; width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; border: 2px solid var(--witness); border-radius: 50%; opacity: 0; }
+.pick-cursor { position: absolute; left: 50%; top: 50%; width: 1.6rem; height: 1.6rem; fill: var(--ink); stroke: var(--paper); stroke-width: 1.4; stroke-linejoin: round; transform: translate(0.3rem, 0.4rem); }
+@media (prefers-reduced-motion: no-preference) {
+  .pick-cursor { animation: pick-move 3.6s ease-in-out infinite; }
+  .pick-ring { animation: pick-ring 3.6s ease-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .pick-ring { opacity: 0.6; transform: scale(1.35); } }
+@keyframes pick-move {
+  0% { transform: translate(4.5rem, 3rem); opacity: 0; }
+  12% { opacity: 1; }
+  45% { transform: translate(0.3rem, 0.4rem) scale(1); }
+  52% { transform: translate(0.3rem, 0.4rem) scale(0.82); }
+  60% { transform: translate(0.3rem, 0.4rem) scale(1); }
+  88% { transform: translate(0.3rem, 0.4rem); opacity: 1; }
+  100% { transform: translate(0.3rem, 0.4rem); opacity: 0; }
+}
+@keyframes pick-ring {
+  0%, 50% { transform: scale(0.9); opacity: 0; }
+  53% { opacity: 0.9; }
+  85%, 100% { transform: scale(2.1); opacity: 0; }
+}
 @container (max-width: 59rem) {
   .frame { height: auto; }
   .dock { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 0; flex: none; transition-property: grid-template-rows; }

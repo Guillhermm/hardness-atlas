@@ -55,9 +55,8 @@ export const panelModel = (id, { collapsed = false } = {}) => {
   };
 };
 
-// The info button: disabled until something is selected, then it toggles the docked panel.
+// The info button always works: it toggles the docked panel, which shows the empty state until something is selected.
 export const infoState = ({ selected, panelOpen }) => ({
-  disabled: !selected,
-  pressed: Boolean(selected) && Boolean(panelOpen),
+  pressed: Boolean(panelOpen),
   dot: Boolean(selected),
 });

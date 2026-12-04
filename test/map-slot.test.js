@@ -42,6 +42,9 @@ const reset = () => {
   selection.closeTwins();
   selection.clearTwin();
   document.listeners.keydown = [];
+  document.listeners.fullscreenchange = [];
+  delete document.fullscreenEnabled;
+  delete document.fullscreenElement;
 };
 
 test("the toolbar sits above the dock inside the frame, so no side content can reach it", () => {
@@ -91,12 +94,9 @@ test("selecting a problem while twins are open swaps to its info", () => {
   assert.equal(m.twinsButton.attrs["aria-expanded"], "false");
 });
 
-test("pressing the active button closes the panel, and the info button does nothing without a selection", () => {
+test("pressing the active button closes the panel", () => {
   reset();
   const m = mount();
-  m.infoButton.click();
-  assert.equal(m.dock.hasAttribute("data-open"), false);
-  assert.equal(m.infoButton.attrs["aria-disabled"], "true");
   m.twinsButton.click();
   assert.equal(m.dock.hasAttribute("data-open"), true);
   m.twinsButton.click();
@@ -171,4 +171,132 @@ test("both buttons control the one panel, and the stylesheet gives it one transi
   assert.match(css, /\.panel-body\[hidden\] \{ display: none; \}/);
   assert.match(css, /\.tool\[aria-expanded="true"\]/);
   assert.match(css, /@container \(max-width: 59rem\) \{\s*\.frame \{ height: auto; \}/);
+});
+
+test("the info button is never disabled and opens an empty state with nothing selected", () => {
+  reset();
+  const m = mount();
+  assert.equal("aria-disabled" in m.infoButton.attrs, false);
+  assert.equal(m.infoButton.attrs.title, label("ui.map.info.button"));
+  const empty = m.root.find((el) => el.attrs["data-pane"] === "empty")[0];
+  m.infoButton.click();
+  assert.equal(m.dock.hasAttribute("data-open"), true);
+  assert.equal(m.dock.attrs["data-content"], "empty");
+  assert.equal(empty.hidden, false);
+  assert.equal(m.info.hidden, true);
+  assert.equal(m.infoButton.attrs["aria-pressed"], "true");
+  assert.equal(m.infoButton.hasAttribute("data-dot"), false);
+  const text = byClass(empty, "q")[0].textContent;
+  assert.equal(text, label("ui.map.info.emptyText"));
+  assert.equal(byClass(empty, "pick-demo").length, 1);
+  assert.equal(byClass(empty, "pick-demo")[0].attrs["aria-hidden"], "true");
+});
+
+test("selecting a problem while the empty state is open swaps to its info in place", () => {
+  reset();
+  const m = mount();
+  m.infoButton.click();
+  m.icon("sat").click();
+  assert.equal(m.dock.hasAttribute("data-open"), true);
+  assert.equal(m.dock.attrs["data-content"], "info");
+  assert.equal(m.info.hidden, false);
+  assert.ok(byClass(m.info, "badge").length > 0);
+  assert.equal(m.root.find((el) => el.attrs["data-pane"] === "empty")[0].hidden, true);
+});
+
+test("the empty state closes with the button, Escape and the close button, and focus returns to the button", () => {
+  reset();
+  const m = mount();
+  m.infoButton.click();
+  m.infoButton.click();
+  assert.equal(m.dock.hasAttribute("data-open"), false);
+  m.infoButton.click();
+  press("Escape");
+  assert.equal(m.dock.hasAttribute("data-open"), false);
+  m.infoButton.click();
+  m.close.focus();
+  m.close.click();
+  assert.equal(m.dock.hasAttribute("data-open"), false);
+  assert.equal(document.activeElement, m.infoButton);
+  assert.equal(selection.getSlot(), null);
+});
+
+test("the info and twins buttons replace each other while empty", () => {
+  reset();
+  const m = mount();
+  m.infoButton.click();
+  m.twinsButton.click();
+  assert.equal(m.dock.attrs["data-content"], "twins");
+  m.infoButton.click();
+  assert.equal(m.dock.attrs["data-content"], "empty");
+});
+
+const fsButton = (m) => m.root.find((el) => el.attrs["aria-label"] === label("ui.map.fullscreen.button"))[0];
+
+test("the full screen button is absent where the API is unsupported", () => {
+  reset();
+  document.fullscreenEnabled = false;
+  assert.equal(fsButton(mount()), undefined);
+  delete document.fullscreenEnabled;
+  assert.equal(fsButton(mount()), undefined);
+});
+
+test("the full screen button follows the API: it asks the frame container, and fullscreenchange syncs state and icon", () => {
+  reset();
+  document.fullscreenEnabled = true;
+  document.fullscreenElement = null;
+  const m = mount();
+  const host = m.root.find((el) => el.attrs.class === "dock-host")[0];
+  const calls = [];
+  host.requestFullscreen = () => { calls.push("enter"); return Promise.resolve(); };
+  document.exitFullscreen = () => { calls.push("exit"); return Promise.resolve(); };
+  const button = fsButton(m);
+  assert.ok(m.toolbar.contains(button));
+  const tools = byClass(m.toolbar, "tools")[0].children;
+  assert.equal(tools.indexOf(button), tools.indexOf(m.infoButton) + 1, "after the info button");
+  assert.equal(button.attrs["aria-pressed"], "false");
+  assert.equal(button.attrs.title, label("ui.map.fullscreen.enter"));
+  const expand = JSON.stringify(button.children[0].find((el) => el.tag === "path").map((el) => el.attrs.d));
+  button.click();
+  assert.deepEqual(calls, ["enter"]);
+  document.fullscreenElement = host;
+  for (const fn of document.listeners.fullscreenchange) fn();
+  assert.equal(button.attrs["aria-pressed"], "true");
+  assert.equal(button.attrs.title, label("ui.map.fullscreen.exit"));
+  assert.notEqual(JSON.stringify(button.children[0].find((el) => el.tag === "path").map((el) => el.attrs.d)), expand, "the icon swaps");
+  button.click();
+  assert.deepEqual(calls, ["enter", "exit"]);
+  document.fullscreenElement = null;
+  for (const fn of document.listeners.fullscreenchange) fn();
+  assert.equal(button.attrs["aria-pressed"], "false");
+});
+
+test("a re-render drops the old fullscreenchange listener", () => {
+  reset();
+  document.fullscreenEnabled = true;
+  mount();
+  mount();
+  assert.equal(document.listeners.fullscreenchange.length, 1);
+});
+
+test("in full screen the browser owns Escape: the panel handler ignores it and the panel stays open", () => {
+  reset();
+  document.fullscreenEnabled = true;
+  const m = mount();
+  m.icon("sat").click();
+  document.fullscreenElement = byClass(m.root, "dock-host")[0] ?? {};
+  press("Escape");
+  assert.equal(m.dock.hasAttribute("data-open"), true);
+  document.fullscreenElement = null;
+  press("Escape");
+  assert.equal(m.dock.hasAttribute("data-open"), false);
+});
+
+test("css: the panel slide never freezes the viewBox, and full screen fills the viewport", () => {
+  const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../js/views/map.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /let moving|settle\(/, "the drawing is re-fitted on every frame of the slide");
+  assert.match(src, /observer\.observe\(mapArea\)/, "the map box itself is observed, not only the host");
+  assert.match(css, /\.dock-host:fullscreen \.frame \{[^}]*height: 100%/);
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.pick-cursor \{ animation[^}]*\}\s*\.pick-ring \{ animation/, "the loop only runs when motion is allowed");
 });
