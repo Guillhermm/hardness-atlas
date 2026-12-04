@@ -455,8 +455,8 @@ const classPanel = (ctx) => {
     h("div", { class: "clock-ctl cls-ctl" },
       h("label", { for: "cls-n-slider" }, t("ui.views.growth.n")), out, slider,
       live),
-    h("div", { class: "cg-tools" }, scaleSwitch, zoomGroup),
-    host,
+    // The scale switch and zoom sit inside the chart frame, above the drawing.
+    h("div", { class: "cg-frame" }, h("div", { class: "cg-tools" }, scaleSwitch, zoomGroup), host),
     caption,
     table,
     h("p", { class: "scale-note" }, t("ui.views.growth.cls.note")));

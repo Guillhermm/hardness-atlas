@@ -371,7 +371,8 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .tick { position: absolute; top: 0; font: 400 0.65rem/1.2 var(--f-mono); color: var(--muted); white-space: nowrap; border-left: var(--bw) solid var(--line); padding-left: 0.25rem; height: 100%; }
 @media (max-width: 44rem) { .tick:last-child { white-space: normal; max-width: 5rem; } }
 .cls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-.cg-host { min-width: 0; border: var(--bw) solid var(--line); padding: 0.5rem; }
+.cg-frame { min-width: 0; border: var(--bw) solid var(--line); }
+.cg-host { min-width: 0; padding: 0.5rem; }
 .cg { display: block; max-width: 100%; height: auto; font-family: var(--f-mono); }
 .cg-line { stroke: var(--hair); stroke-width: 1px; }
 .cg-tick { fill: var(--muted); }
@@ -395,18 +396,20 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .cls-table td.steps { white-space: nowrap; }
 .cls-table td.infeasible { color: var(--danger); font-weight: 600; }
 .cls-cap { font-size: 0.875rem; color: var(--muted); }
-.cg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.cg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 0.75rem 0; }
 .cg-zoom { display: flex; gap: 0.35rem; }
+/* Phones stretch every switch to the row; this one shares its row with the zoom buttons, so it keeps its own width. */
+.cg-tools .switch { display: inline-grid; width: fit-content; grid-auto-columns: auto; }
+.cg-tools .switch button { min-height: 2.5rem; padding: 0.5rem 1rem; }
 .cg-zoom[hidden] { display: none; }
 .icon-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 .icon-btn[aria-disabled="true"]:hover { border-color: var(--line); }
 @media (min-width: 70rem) {
   .cls { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 1rem 2rem; align-items: start; }
   .cls-ctl { grid-column: 1; grid-row: 1; }
-  .cg-tools { grid-column: 1; grid-row: 2; }
-  .cg-host { grid-column: 1; grid-row: 3; }
-  .cls-cap { grid-column: 1; grid-row: 4; }
-  .cls-table { grid-column: 2; grid-row: 1 / span 4; max-width: 26rem; }
+  .cg-frame { grid-column: 1; grid-row: 2; }
+  .cls-cap { grid-column: 1; grid-row: 3; }
+  .cls-table { grid-column: 2; grid-row: 1 / span 3; max-width: 26rem; }
   .cls > .scale-note { grid-column: 1 / -1; }
 }
 .cls-table { border-collapse: collapse; font-size: 0.9rem; width: 100%; max-width: 36rem; }

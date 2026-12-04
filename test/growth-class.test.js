@@ -80,10 +80,10 @@ test("moving the slider moves the marker and the live column, with no second rea
   assert.equal(live[0].textContent, "n = 12");
   assert.equal(live[live.length - 1].textContent, "479,001,600");
   assert.equal(byClass(root, "cls-readout").length, 0);
-  const [first, second, third] = byClass(root, "cls")[0].childNodes;
+  const [first, second] = byClass(root, "cls")[0].childNodes;
   assert.match(first.attrs.class, /cls-ctl/, "the slider sits above the chart");
-  assert.equal(second.attrs.class, "cg-tools", "the scale and zoom controls sit between the slider and the chart");
-  assert.equal(third.attrs.class, "cg-host");
+  assert.equal(second.attrs.class, "cg-frame", "one frame holds the controls and the chart");
+  assert.deepEqual(second.childNodes.map((el) => el.attrs.class), ["cg-tools", "cg-host"], "the scale and zoom controls sit inside the frame, above the drawing");
   assert.equal(root.find((el) => el.tag === "output" && el.attrs.for === "cls-n-slider")[0].textContent, "12");
   assert.equal(ctx.prefs.classN, 12);
   assert.equal(ctx.saved, true);
