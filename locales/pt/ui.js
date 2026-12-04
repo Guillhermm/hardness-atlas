@@ -51,7 +51,6 @@ export default {
       sectionLabel: "Mapa das classes",
       sheet: "P vs NP · problemas de decisão",
       showAll: "Mostrar todas as reduções",
-      swipeHint: "Deslize para ver NP",
       svgLabel: "Diagrama das classes P, NP, NP-completo e NP-difícil com problemas posicionados",
       selected: "Selecionado: {name}, {class}",
       inPHere: "em P neste mundo",
@@ -76,6 +75,7 @@ export default {
         },
       },
       fullscreen: { button: "Tela cheia", enter: "Entrar em tela cheia", exit: "Sair da tela cheia" },
+      zoom: { label: "Zoom do mapa", in: "Aproximar", out: "Afastar", reset: "Ajustar o mapa inteiro" },
       twins: {
         button: "Pares gêmeos",
         title: "Gêmeos separados na fronteira",

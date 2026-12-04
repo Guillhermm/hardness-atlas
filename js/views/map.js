@@ -5,6 +5,8 @@ import { h, svg } from "../dom.js";
 import { byId, edgeEnds, related } from "../graph.js";
 import { ICONS, closeIcon, drawIcon } from "../icons.js";
 import { miniIcon } from "../mini-icon.js";
+import { CONTENT, FIT, ZOOM_MS, ZOOM_STEP, canZoomIn, canZoomOut, clampView, easeOut, isDoubleTap, isDrag, isFit, layoutMode, lerpView, panBy, revealPoints, viewBoxOf, viewSize, zoomTo } from "../map-view.js";
+import { lockPageScroll, trapTab } from "../modal.js";
 import { infoState, panelModel } from "../panel.js";
 import { clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, openReductions, openTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin } from "../selection.js";
 import { introVisible } from "../shell.js";
@@ -23,18 +25,15 @@ const GEO = {
 const state = { collapsed: false };
 const REDUCTION_SOURCES = ["cook1971", "karp1972"];
 const intro = { shown: false, dismissed: false };
-let swiped = false;
 let frame = 0;
 let observer = null;
 let onKey = null;
 let onFullscreen = null;
+let onHash = null;
 
-const CONTENT = { w: 1000, h: 640 };
-// Below STACK_REM the panel docks under the map (the map would drop under 36rem beside a 23rem panel);
-// below SCROLL_REM the drawing is wider than the box and scrolls sideways.
-const STACK_REM = 59;
-const SCROLL_REM = 44;
 const SHORT_EDGE = 100;
+// Room around a point the camera keeps clear when it pans to it: the icon, its label below and a little air.
+const REVEAL_PAD = 56;
 
 const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -73,12 +72,6 @@ const oneLineWidth = (bar) => {
 // A "via ..." label needs room: on a short edge it lands on the nodes, and with every edge drawn the labels pile up.
 export const showEdgeLabel = ({ x1, y1, x2, y2 }, showAll) => !showAll && Math.hypot(x2 - x1, y2 - y1) >= SHORT_EDGE;
 
-// What the sideways scroll cue needs: is there more to the right, and has the user moved the map at all.
-export const scrollCue = ({ scrollLeft, clientWidth, scrollWidth }) => ({
-  more: scrollWidth - clientWidth - scrollLeft > 1,
-  scrolled: scrollLeft > 1,
-});
-
 const expandIcon = () => icon(svg("path", { d: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" }));
 const collapseIcon = () => icon(svg("path", { d: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" }));
 
@@ -96,6 +89,7 @@ export const render = (root, ctx) => {
   observer?.disconnect();
   if (onKey) document.removeEventListener("keydown", onKey);
   if (onFullscreen) document.removeEventListener("fullscreenchange", onFullscreen);
+  if (onHash) globalThis.removeEventListener("hashchange", onHash);
 
   const nodes = {};
   const map = svg("svg", {
@@ -103,7 +97,6 @@ export const render = (root, ctx) => {
     viewBox: fitViewBox(0, 0),
     role: "group",
     "aria-label": t("ui.map.svgLabel"),
-    onclick: (event) => { if (!event.target.closest(".ic")) deselect(); },
   });
 
   const clip = svg("clipPath", { id: "clip-np" }, svg("ellipse", GEO.np));
@@ -235,9 +228,10 @@ export const render = (root, ctx) => {
     h("h3", { tabindex: -1 }, t("ui.map.info.emptyTitle")),
     h("p", { class: "q" }, t("ui.map.info.emptyText")),
     pickDemo(byId("sat")));
+  const panelClose = h("button", { type: "button", class: "icon-btn panel-close", "aria-label": t("ui.map.closePanel"), onclick: () => closeSlot() },
+    closeIcon());
   const panelIn = h("div", { class: "panel-in" },
-    h("button", { type: "button", class: "icon-btn panel-close", "aria-label": t("ui.map.closePanel"), onclick: () => closeSlot() },
-      closeIcon()),
+    panelClose,
     panelBody, twinBody, reductionsBody, emptyBody);
   const panel = h("aside", { class: "panel", id: "panel", "aria-label": t("ui.map.panelLabel") }, panelIn);
 
@@ -282,21 +276,72 @@ export const render = (root, ctx) => {
   const hostWidth = () => host.clientWidth;
   const remPx = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
-  // Fitted on every size change of the map box, including each frame of the panel slide: the drawing scale is
-  // min(width / 1000, height / 640) at every step, so it holds while there is room and only then shrinks, never
-  // dipping below its final size and jumping back.
-  const fit = () => {
-    const stacked = hostWidth() < STACK_REM * remPx();
-    map.setAttribute("viewBox", stacked ? fitViewBox(0, 0) : fitViewBox(mapArea.clientWidth, mapArea.clientHeight));
-    syncCue();
+  // The camera. Above the zoom breakpoint the viewBox follows the map box (see fitViewBox); below it the whole drawing is
+  // fitted to the box width and `view` takes over: zoom 1 is that fit, and a zoomed view never changes the box's height.
+  let view = FIT;
+  let zoomMode = false;
+  let sheetMode = false;
+  let zoomFrame = 0;
+
+  const syncZoomControls = () => {
+    zoomControls.hidden = !zoomMode;
+    zoomIn.setAttribute("aria-disabled", String(!canZoomIn(view)));
+    zoomOut.setAttribute("aria-disabled", String(!canZoomOut(view)));
+    zoomReset.setAttribute("aria-disabled", String(isFit(view)));
+    mapArea.toggleAttribute("data-zoomed", zoomMode && !isFit(view));
   };
 
-  // The fade and the hint are CSS-driven from these two attributes; the hint stays gone once the user has scrolled.
-  const syncCue = () => {
-    const cue = scrollCue(mapArea);
-    mapArea.toggleAttribute("data-more", cue.more);
-    if (cue.scrolled) swiped = true;
-    swipeHint.hidden = swiped;
+  const applyView = () => {
+    map.setAttribute("viewBox", viewBoxOf(view));
+    syncZoomControls();
+  };
+
+  // Buttons, double tap and the pan to a selection animate with the site easing; a drag or a pinch follows the finger.
+  const setView = (next, animate = false) => {
+    cancelAnimationFrame(zoomFrame);
+    const target = clampView(next);
+    if (!animate || prefersReducedMotion()) {
+      view = target;
+      applyView();
+      return;
+    }
+    const from = view;
+    const start = performance.now();
+    const step = (now = performance.now()) => {
+      const p = Math.min(1, (now - start) / ZOOM_MS);
+      view = p < 1 ? lerpView(from, target, easeOut(p)) : target;
+      applyView();
+      if (p < 1) zoomFrame = requestAnimationFrame(step);
+    };
+    zoomFrame = requestAnimationFrame(step);
+  };
+
+  // Pans (and zooms out if it must) so the problems stay in view; only while zoomed, since the fit shows them all.
+  const reveal = (ids) => {
+    if (!zoomMode || isFit(view)) return;
+    const next = revealPoints(view, ids.map((id) => byId(id)), REVEAL_PAD);
+    if (next !== view) setView(next, true);
+  };
+
+  // Fitted on every size change of the map box, including each frame of the panel slide: the drawing scale is
+  // min(width / 1000, height / 640) at every step, so it holds while there is room and only then shrinks, never
+  // dipping below its final size and jumping back. Crossing the zoom breakpoint starts from the fit again.
+  const fit = () => {
+    const mode = layoutMode(hostWidth(), remPx());
+    if (mode.zoom !== zoomMode) {
+      zoomMode = mode.zoom;
+      cancelAnimationFrame(zoomFrame);
+      view = FIT;
+      pointers.clear();
+      gesture = null;
+    }
+    sheetMode = mode.stacked;
+    if (zoomMode) applyView();
+    else {
+      map.setAttribute("viewBox", mode.stacked ? fitViewBox(0, 0) : fitViewBox(mapArea.clientWidth, mapArea.clientHeight));
+      syncZoomControls();
+    }
+    syncSheet();
   };
 
   const infoButton = h("button", {
@@ -312,6 +357,55 @@ export const render = (root, ctx) => {
   // The slot, both buttons and the two panes all follow from selection.js; this is the one place that reflects it.
   // The last content stays in the panel while it slides shut, so a close never shows an empty box.
   let shown = "info";
+
+  // Below the stack breakpoint the panel is not docked: it moves into a full-screen sheet that slides up over the page,
+  // with the focus trap and the scroll lock of the phone menu (js/modal.js). The slot rules stay as they are; this only
+  // decides where the one panel lives and whether that place is showing. The sheet sits in the view (in the full-screen
+  // host while the map is full screen, which is all the browser shows then), outside the dock's layout containment.
+  const sheet = h("div", { class: "panel-sheet" });
+  sheet.addEventListener("keydown", (event) => trapTab(sheet, event));
+  let sheetOpen = false;
+  let sheetParent = null;
+  let panelInSheet = false;
+  const bodies = () => ({ info: panelBody, twins: twinBody, reductions: reductionsBody, empty: emptyBody });
+  const syncSheet = () => {
+    if (!sheetMode) {
+      if (sheetParent) {
+        sheet.remove();
+        sheetParent = null;
+      }
+      if (panelInSheet) {
+        dock.append(panel);
+        panelInSheet = false;
+      }
+      if (sheetOpen) {
+        sheetOpen = false;
+        sheet.classList.remove("open");
+        lockPageScroll(false);
+      }
+      panel.removeAttribute("role");
+      panel.removeAttribute("aria-modal");
+      return;
+    }
+    const parent = document.fullscreenElement === host ? host : root;
+    if (sheetParent !== parent) {
+      parent.append(sheet);
+      sheetParent = parent;
+    }
+    if (!panelInSheet) {
+      sheet.append(panel);
+      panelInSheet = true;
+    }
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    const open = getSlot() !== null;
+    if (open === sheetOpen) return;
+    sheetOpen = open;
+    sheet.classList.toggle("open", open);
+    lockPageScroll(open);
+    if (open) (bodies()[shown].querySelector("h3") ?? panelClose).focus({ preventScroll: true });
+  };
+
   const syncDock = () => {
     const slot = getSlot();
     const info = infoState({ selected: getSelected(), panelOpen: slot === "info" });
@@ -332,6 +426,7 @@ export const render = (root, ctx) => {
     infoButton.toggleAttribute("data-dot", info.dot);
     twinsButton.setAttribute("aria-expanded", String(slot === "twins"));
     allEdges.setAttribute("aria-pressed", String(slot === "reductions"));
+    syncSheet();
   };
 
   // `how` is absent for the initial render and re-renders, which announce nothing and move no focus.
@@ -345,16 +440,23 @@ export const render = (root, ctx) => {
     syncDock();
     syncTwins();
     if (!how) return;
+    reveal([id]);
     status.textContent = t("ui.map.selected", { name: t(`problems.${id}.name`), class: t(`classes.${panelModel(id).classKey}`) });
-    if (how === "panel") {
-      nodes[id].scrollIntoView?.({ block: "nearest", inline: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-      nodes[id].focus({ preventScroll: true });
-    } else if (how === "keyboard") panel.querySelector("h3")?.focus();
+    if (how === "panel") nodes[id].focus({ preventScroll: true });
+    else if (how === "keyboard") panel.querySelector("h3")?.focus();
   };
 
+  // A tap on bare paper clears the selection; with the panel shut it also clears a ringed twin pair left on the map.
   const deselect = () => {
     const previous = getSelected();
-    if (!previous) return;
+    if (!previous) {
+      if (getTwin() && !getSlot()) {
+        clearTwin();
+        renderEdges();
+        syncTwins();
+      }
+      return;
+    }
     const inPanel = panel.contains(document.activeElement);
     setSelected(null);
     renderEdges();
@@ -430,6 +532,8 @@ export const render = (root, ctx) => {
     twinsButton.toggleAttribute("data-dot", Boolean(current));
   };
 
+  // In the full-screen sheet the map is out of sight, so a picked pair closes the sheet and stays ringed on the map
+  // (panned into view if the map is zoomed); the twins button carries a dot until the ring is cleared.
   const pickTwin = (id) => {
     const now = toggleTwin(id);
     renderEdges();
@@ -438,6 +542,9 @@ export const render = (root, ctx) => {
     status.textContent = now
       ? t("ui.map.twins.shown", { a: t(`problems.${pair.a}.name`), b: t(`problems.${pair.b}.name`) })
       : t("ui.map.twins.cleared");
+    if (!now || !sheetMode) return;
+    reveal([pair.a, pair.b]);
+    closeSlot({ keepTwin: true });
   };
 
   twinBody.append(
@@ -453,17 +560,17 @@ export const render = (root, ctx) => {
     })));
 
   // Whatever the content in the slot put on the map goes with it: the selection, the ringed pair, the all-reductions edges.
-  const clearContent = () => {
-    const slot = getSlot();
-    if (slot === "info") setSelected(null);
-    else if (slot === "twins") clearTwin();
+  // keepTwin: the pair stays ringed after the sheet that picked it closes.
+  const clearContent = ({ keepTwin = false } = {}) => {
+    if (getSlot() === "info") setSelected(null);
+    if (!keepTwin) clearTwin();
     setPanelOpen(false);
     closeTwins();
     closeReductions();
   };
 
   const showTwins = () => {
-    clearContent();
+    clearContent({ keepTwin: true });
     openTwins();
     renderEdges();
     syncTwins();
@@ -490,12 +597,19 @@ export const render = (root, ctx) => {
 
   // The close button, Escape and the active toolbar button all land here. Every content returns focus to the button that
   // opened it; info opened from an icon returns to that icon.
-  const closeSlot = () => {
+  const closeSlot = ({ keepTwin = false } = {}) => {
     const slot = getSlot();
-    if (!slot) return;
+    if (!slot) {
+      if (getTwin()) {
+        clearTwin();
+        renderEdges();
+        syncTwins();
+      }
+      return;
+    }
     const inPanel = panel.contains(document.activeElement);
     const previous = getSelected();
-    clearContent();
+    clearContent({ keepTwin });
     renderEdges();
     syncTwins();
     syncDock();
@@ -507,7 +621,7 @@ export const render = (root, ctx) => {
   // In full screen Escape belongs to the browser, which leaves full screen by itself; if the key still reaches the
   // page it is ignored here, so one press never both exits full screen and closes the panel.
   onKey = (event) => {
-    if (event.key !== "Escape" || event.defaultPrevented || document.fullscreenElement || !root.isConnected || root.hidden || !getSlot()) return;
+    if (event.key !== "Escape" || event.defaultPrevented || document.fullscreenElement || !root.isConnected || root.hidden || (!getSlot() && !getTwin())) return;
     closeSlot();
     event.preventDefault();
   };
@@ -544,6 +658,7 @@ export const render = (root, ctx) => {
     fullscreenButton.setAttribute("aria-pressed", String(on));
     fullscreenButton.setAttribute("title", t(on ? "ui.map.fullscreen.exit" : "ui.map.fullscreen.enter"));
     fullscreenButton.replaceChildren(on ? collapseIcon() : expandIcon());
+    syncSheet();
   };
   onFullscreen = syncFullscreen;
   document.addEventListener("fullscreenchange", onFullscreen);
@@ -557,10 +672,127 @@ export const render = (root, ctx) => {
     worldSwitch,
     h("div", { class: "tools" }, allEdges, twinsButton, infoButton, document.fullscreenEnabled ? fullscreenButton : null));
 
-  const mapArea = h("div", { class: "map-area" }, map);
-  const swipeHint = h("p", { class: "swipe-hint", hidden: swiped }, t("ui.map.swipeHint"));
-  mapArea.addEventListener("scroll", syncCue, { passive: true });
-  const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, swipeHint, mapArea), panel);
+  // Zoom controls, shown only below the zoom breakpoint, over a corner of the map. aria-disabled (not disabled) at the
+  // limits, so a button that has just reached its limit keeps the focus.
+  const zoomButton = (key, shape, act) => {
+    const label = t(`ui.map.zoom.${key}`);
+    const button = h("button", {
+      type: "button",
+      class: "icon-btn tool zoom-btn",
+      "aria-label": label,
+      title: label,
+      "aria-disabled": "false",
+      onclick: () => { if (button.getAttribute("aria-disabled") !== "true") act(); },
+    }, icon(shape));
+    return button;
+  };
+  const zoomIn = zoomButton("in", svg("path", { d: "M12 5v14M5 12h14" }), () => setView(zoomTo(view, view.z * ZOOM_STEP), true));
+  const zoomOut = zoomButton("out", svg("path", { d: "M5 12h14" }), () => setView(zoomTo(view, view.z / ZOOM_STEP), true));
+  const zoomReset = zoomButton("reset", svg("path", { d: "M4 12a8 8 0 1 0 2.5-5.8M4 4.5v4h4" }), () => setView(FIT, true));
+  const zoomControls = h("div", { class: "zoom-controls", role: "group", "aria-label": t("ui.map.zoom.label"), hidden: true }, zoomIn, zoomOut, zoomReset);
+
+  // Gestures, only below the zoom breakpoint. One finger (or the mouse) drags a zoomed map, two fingers pinch, a double tap
+  // zooms in. The page keeps its vertical scroll while the map is at the fit (touch-action in the stylesheet). A pointer
+  // is captured only once it has moved past the drag threshold, so a plain tap still reaches the icon under it; a gesture
+  // that did move swallows the click that follows.
+  const pointers = new Map();
+  let gesture = null;
+  let swallowClick = false;
+  let lastTap = null;
+
+  const fractionOf = (rect, x, y) => ({ x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height });
+  const startDrag = (pointer, moved) => { gesture = { kind: "drag", x0: pointer.x, y0: pointer.y, view, moved }; };
+
+  const startPinch = () => {
+    const [a, b] = [...pointers.values()];
+    const rect = map.getBoundingClientRect();
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (!(rect.width > 0) || !(dist > 0)) { gesture = null; return; }
+    gesture = { kind: "pinch", dist, view, anchor: fractionOf(rect, (a.x + b.x) / 2, (a.y + b.y) / 2) };
+    swallowClick = true;
+  };
+
+  map.addEventListener("pointerdown", (event) => {
+    if (!zoomMode || (event.pointerType === "mouse" && event.button !== 0)) return;
+    cancelAnimationFrame(zoomFrame);
+    if (!pointers.size) swallowClick = false;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 1) startDrag(pointers.get(event.pointerId), false);
+    else if (pointers.size === 2) startPinch();
+  });
+
+  map.addEventListener("pointermove", (event) => {
+    const pointer = pointers.get(event.pointerId);
+    if (!pointer || !gesture) return;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    const rect = map.getBoundingClientRect();
+    if (!(rect.width > 0)) return;
+    if (gesture.kind === "pinch") {
+      const [a, b] = [...pointers.values()];
+      const mid = fractionOf(rect, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      view = zoomTo(gesture.view, gesture.view.z * Math.hypot(a.x - b.x, a.y - b.y) / gesture.dist, gesture.anchor, mid);
+      applyView();
+      return;
+    }
+    const dx = pointer.x - gesture.x0;
+    const dy = pointer.y - gesture.y0;
+    if (!gesture.moved) {
+      if (isFit(view) || !isDrag(dx, dy)) return;
+      gesture.moved = true;
+      swallowClick = true;
+      map.setPointerCapture?.(event.pointerId);
+    }
+    const { w, h: vh } = viewSize(gesture.view.z);
+    view = panBy(gesture.view, -dx * w / rect.width, -dy * vh / rect.height);
+    applyView();
+  });
+
+  const endPointer = (event) => {
+    const pointer = pointers.get(event.pointerId);
+    if (!pointer) return;
+    const wasTap = gesture?.kind === "drag" && !gesture.moved && event.type === "pointerup" && event.pointerType !== "mouse";
+    pointers.delete(event.pointerId);
+    if (pointers.size === 1) startDrag([...pointers.values()][0], true);
+    if (pointers.size > 0) return;
+    gesture = null;
+    setTimeout(() => { swallowClick = false; }, 0);
+    if (!wasTap) { lastTap = null; return; }
+    const tap = { t: event.timeStamp ?? performance.now(), x: pointer.x, y: pointer.y };
+    if (!isDoubleTap(lastTap, tap)) { lastTap = tap; return; }
+    lastTap = null;
+    const rect = map.getBoundingClientRect();
+    if (!(rect.width > 0)) return;
+    const at = fractionOf(rect, tap.x, tap.y);
+    setView(canZoomIn(view) ? zoomTo(view, view.z * 2, at) : FIT, true);
+  };
+  map.addEventListener("pointerup", endPointer);
+  map.addEventListener("pointercancel", endPointer);
+
+  map.addEventListener("click", (event) => {
+    if (!swallowClick) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  }, true);
+  map.addEventListener("click", (event) => { if (!event.target.closest(".ic")) deselect(); });
+
+  const mapArea = h("div", { class: "map-area" }, map, zoomControls);
+  const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, mapArea), panel);
+
+  // Keyboard users reach the zoom through the buttons; + - 0 on the focused map are a shortcut. Tabbing to an icon that is
+  // out of view pans it in.
+  const KEY_ZOOM = { "+": zoomIn, "=": zoomIn, "-": zoomOut, 0: zoomReset };
+  mapArea.addEventListener("keydown", (event) => {
+    const button = KEY_ZOOM[event.key];
+    if (!zoomMode || !button || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    button.click();
+  });
+  map.addEventListener("focusin", (event) => {
+    const id = Object.keys(nodes).find((key) => nodes[key] === event.target.closest?.(".ic"));
+    if (id && event.target.matches?.(":focus-visible")) reveal([id]);
+  });
+
   const host = h("div", { class: "dock-host" }, h("div", { class: "frame" }, toolbar, dock));
   syncFullscreen();
 
@@ -596,14 +828,13 @@ export const render = (root, ctx) => {
   observer.observe(host);
   observer.observe(mapArea);
   fit();
+  onHash = () => {
+    if (!root.hidden || !sheetOpen) return;
+    sheetOpen = false;
+    sheet.classList.remove("open");
+    lockPageScroll(false);
+  };
+  globalThis.addEventListener("hashchange", onHash);
 
   if (takeTwinsRequest()) showTwins();
-
-  // On a phone the drawing is wider than the screen: bring the selection into view without moving the window.
-  const selected = getSelected();
-  if (selected) {
-    const nodeBox = nodes[selected].getBoundingClientRect();
-    const areaBox = mapArea.getBoundingClientRect();
-    mapArea.scrollLeft += nodeBox.left + nodeBox.width / 2 - (areaBox.left + areaBox.width / 2);
-  }
 };

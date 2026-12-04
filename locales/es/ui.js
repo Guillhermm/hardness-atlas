@@ -51,7 +51,6 @@ export default {
       sectionLabel: "Mapa de las clases",
       sheet: "P vs NP · problemas de decisión",
       showAll: "Mostrar todas las reducciones",
-      swipeHint: "Desliza para ver NP",
       svgLabel: "Diagrama de las clases P, NP, NP-completo y NP-difícil con problemas colocados en él",
       selected: "Seleccionado: {name}, {class}",
       inPHere: "en P en este mundo",
@@ -76,6 +75,7 @@ export default {
         },
       },
       fullscreen: { button: "Pantalla completa", enter: "Entrar en pantalla completa", exit: "Salir de pantalla completa" },
+      zoom: { label: "Zoom del mapa", in: "Acercar", out: "Alejar", reset: "Ajustar el mapa completo" },
       twins: {
         button: "Pares gemelos",
         title: "Gemelos a ambos lados de la frontera",

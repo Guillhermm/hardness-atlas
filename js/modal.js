@@ -18,6 +18,19 @@ export const trapTarget = (count, index, shift) => {
 
 const FOCUSABLE = "button:not([tabindex='-1']), a[href]";
 
+// Keeps Tab inside `container`: call it from the container's keydown handler.
+export const trapTab = (container, event) => {
+  if (event.key !== "Tab") return;
+  const focusable = [...container.querySelectorAll(FOCUSABLE)];
+  const target = trapTarget(focusable.length, focusable.indexOf(document.activeElement), event.shiftKey);
+  if (target === null) return;
+  event.preventDefault();
+  focusable[target].focus();
+};
+
+// The page behind a full-screen layer must not scroll.
+export const lockPageScroll = (locked) => document.body.classList.toggle(SCROLL_LOCK, locked);
+
 // options: trigger (the button that opens it), id (prefix for the title id), className, title(), closeLabel(),
 // doneLabel(), body(), focus (selector of what gets focus on open; the close button when absent), footer (false drops the
 // Done row), scrimClass, fadeMs (how long the closing transition runs before the layer is removed), lockScroll.
@@ -33,14 +46,7 @@ export const createModal = (options) => {
       h("div", { class: "modal-head" }, h("h2", { id: titleId }, options.title()), closeButton),
       h("div", { class: "modal-body" }, options.body()),
       options.footer === false ? null : h("div", { class: "modal-foot" }, h("button", { type: "button", class: "primary", onclick: () => close() }, options.doneLabel())));
-    dialog.addEventListener("keydown", (event) => {
-      if (event.key !== "Tab") return;
-      const focusable = [...dialog.querySelectorAll(FOCUSABLE)];
-      const target = trapTarget(focusable.length, focusable.indexOf(document.activeElement), event.shiftKey);
-      if (target === null) return;
-      event.preventDefault();
-      focusable[target].focus();
-    });
+    dialog.addEventListener("keydown", (event) => trapTab(dialog, event));
     return dialog;
   };
 
@@ -63,7 +69,7 @@ export const createModal = (options) => {
     scrim = h("div", { class: `scrim ${options.scrimClass ?? ""}`.trim(), onclick: (event) => { if (event.target === scrim) close(); } });
     scrim.append(build());
     document.body.append(scrim);
-    if (options.lockScroll) document.body.classList.add(SCROLL_LOCK);
+    if (options.lockScroll) lockPageScroll(true);
     trigger.setAttribute("aria-expanded", "true");
     document.addEventListener("keydown", onKeydown, true);
     // Two frames: the first paints the hidden state so the fade and the rise have something to start from.
@@ -77,7 +83,7 @@ export const createModal = (options) => {
     scrim = null;
     document.removeEventListener("keydown", onKeydown, true);
     trigger.setAttribute("aria-expanded", "false");
-    if (options.lockScroll) document.body.classList.remove(SCROLL_LOCK);
+    if (options.lockScroll) lockPageScroll(false);
     trigger.focus();
     leaving.classList.remove("open");
     if (prefersReducedMotion()) leaving.remove();
