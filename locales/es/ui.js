@@ -36,7 +36,7 @@ export default {
       atlas: { title: "Cómo leer este atlas", text: "El mapa sitúa problemas reales en estas clases y muestra cómo unos se reducen a otros. Crecimiento muestra por qué el trabajo polinomial y el exponencial terminan tan lejos. Comprobar vs encontrar te deja hacer ambos a mano. Historia sigue la pregunta desde su primera formulación hasta hoy." },
     },
     footer: {
-      about: "Un atlas ilustrado de P vs NP. Cada clasificación, cota y fecha que aparece cita su fuente.",
+      about: "Un atlas ilustrado de P vs NP.",
       fonts: "Tipografía: Instrument Sans y JetBrains Mono, bajo la SIL Open Font License.",
     },
     map: {

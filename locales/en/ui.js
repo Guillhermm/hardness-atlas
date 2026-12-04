@@ -36,7 +36,7 @@ export default {
       atlas: { title: "Reading this atlas", text: "The map places real problems in these classes and shows how they reduce to one another. Growth shows why polynomial and exponential work end up so far apart. Check vs find lets you do both by hand. History follows the question from its first statement to today." },
     },
     footer: {
-      about: "An illustrated atlas of P vs NP. Every classification, bound and date in it cites its source.",
+      about: "An illustrated atlas of P vs NP.",
       fonts: "Type: Instrument Sans and JetBrains Mono, under the SIL Open Font License.",
     },
     map: {
