@@ -2,9 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { LAYOUTS } from "../data/layouts.js";
-
-import { fitViewBox, showEdgeLabel } from "../js/views/map.js";
+import { fitViewBox, scrollCue, showEdgeLabel } from "../js/views/map.js";
 
 const parse = (box) => box.split(" ").map(Number);
 
@@ -39,29 +37,18 @@ test("an edge label is kept for a long edge of the selection and skipped on a sh
   assert.equal(showEdgeLabel(edge(400), true), false);
 });
 
-test("the dock stacks below 59rem (a 23rem panel would leave the map under 36rem) and nothing scrolls sideways", () => {
+test("the scroll cue shows while there is more to the right and the hint retires on the first scroll", () => {
+  assert.deepEqual(scrollCue({ scrollLeft: 0, clientWidth: 356, scrollWidth: 736 }), { more: true, scrolled: false });
+  assert.deepEqual(scrollCue({ scrollLeft: 120, clientWidth: 356, scrollWidth: 736 }), { more: true, scrolled: true });
+  assert.deepEqual(scrollCue({ scrollLeft: 380, clientWidth: 356, scrollWidth: 736 }), { more: false, scrolled: true });
+  assert.deepEqual(scrollCue({ scrollLeft: 0, clientWidth: 736, scrollWidth: 736 }), { more: false, scrolled: false });
+});
+
+test("the dock stacks below 59rem (a 23rem panel would leave the map under 36rem) and the map scrolls below 44rem", () => {
   const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
   assert.match(css, /@container \(max-width: 59rem\) \{\s*\.frame \{ height: auto; \}\s*\.dock \{[^}]*grid-template-rows: auto 0/);
-  assert.doesNotMatch(css, /\.map-area \{[^}]*overflow-x/);
-  assert.doesNotMatch(css, /\.map-area svg \{[^}]*min-width/);
-  assert.doesNotMatch(css, /swipe-hint|data-more/);
-});
-
-test("the swipe hint and its scroll cue are gone from the view and the locales", () => {
-  const view = readFileSync(new URL("../js/views/map.js", import.meta.url), "utf8");
-  assert.doesNotMatch(view, /swipe|scrollCue|scrollLeft/i);
-  for (const lang of ["en", "pt", "es"]) {
-    assert.doesNotMatch(readFileSync(new URL(`../locales/${lang}/ui.js`, import.meta.url), "utf8"), /swipeHint/);
-  }
-});
-
-test("a portrait edge label needs an edge that runs across rows, a landscape one only length", () => {
-  const portrait = LAYOUTS.portrait.edgeLabel;
-  assert.equal(showEdgeLabel({ x1: 0, y1: 0, x2: 150, y2: 0 }, false, portrait), false, "sideways edges land on the discs");
-  assert.equal(showEdgeLabel({ x1: 0, y1: 0, x2: 0, y2: 44 }, false, portrait), true);
-  assert.equal(showEdgeLabel({ x1: 0, y1: 0, x2: 80, y2: 70 }, false, portrait), true);
-  assert.equal(showEdgeLabel({ x1: 0, y1: 0, x2: 80, y2: 70 }, true, portrait), false);
-  assert.equal(showEdgeLabel({ x1: 0, y1: 0, x2: 150, y2: 0 }, false), true, "landscape default");
+  assert.match(css, /@container \(max-width: 44rem\) \{\s*\.map-area \{ overflow-x: auto/);
+  assert.match(css, /\.map-area\[data-more\] \{[^}]*mask-image/);
 });
 
 test("full screen grows the toolbar by the map's own growth, within 1x to 1.15x", async () => {

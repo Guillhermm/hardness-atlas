@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import problems from '../data/problems.js';
-import { LAYOUTS } from '../data/layouts.js';
 import reductions from '../data/reductions.js';
 import twins from '../data/twins.js';
 import timeline from '../data/timeline.js';
@@ -69,18 +68,12 @@ test('no reduction points into an easier class', () => {
   for (const r of reductions) assert.ok(rank[cls(r.to)] >= rank[cls(r.from)], `${r.from} -> ${r.to}`);
 });
 
-test('every layout places every problem once, inside its drawing, with no overlapping icons', () => {
-  for (const [name, layout] of Object.entries(LAYOUTS)) {
-    assert.deepEqual(Object.keys(layout.pos).sort(), problems.map((p) => p.id).sort(), name);
-    for (const [id, [x, y]] of Object.entries(layout.pos)) {
-      assert.ok(x >= 0 && x <= layout.width && y >= 0 && y <= layout.height, `${name} ${id}`);
-    }
-    for (let i = 0; i < problems.length; i++) {
-      for (let j = i + 1; j < problems.length; j++) {
-        const [ax, ay] = layout.pos[problems[i].id];
-        const [bx, by] = layout.pos[problems[j].id];
-        assert.ok(Math.hypot(ax - bx, ay - by) >= 54, `${name}: ${problems[i].id} / ${problems[j].id}`);
-      }
+test('positions fit the 1000 x 640 map and icons do not overlap', () => {
+  for (const p of problems) assert.ok(p.x >= 0 && p.x <= 1000 && p.y >= 0 && p.y <= 640, p.id);
+  for (let i = 0; i < problems.length; i++) {
+    for (let j = i + 1; j < problems.length; j++) {
+      const d = Math.hypot(problems[i].x - problems[j].x, problems[i].y - problems[j].y);
+      assert.ok(d >= 54, `${problems[i].id} / ${problems[j].id}`);
     }
   }
 });
