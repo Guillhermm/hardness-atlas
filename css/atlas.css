@@ -357,7 +357,10 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 @media (max-width: 44rem) { .crow { grid-template-columns: 5rem minmax(0, 1fr); } .crow .cval { grid-column: 2; } }
 .cfn { font: 600 1rem var(--f-mono); }
 .cfn small { display: block; font: 400 0.72rem var(--f-body); color: var(--muted); }
-.track { display: block; min-width: 0; }
+.track { display: block; min-width: 0; position: relative; }
+.tick-line { position: absolute; top: calc(-0.5rem - var(--bw)); bottom: -0.5rem; border-left: var(--bw) solid var(--hair); pointer-events: none; }
+.crow:first-child .tick-line { top: calc(-1.75rem - var(--bw)); }
+.dotbar { position: relative; }
 .dotbar { display: block; width: 100%; height: auto; }
 .dotbar circle { fill: var(--ink); opacity: 0.14; }
 .dotbar circle.on { opacity: 1; }
@@ -375,22 +378,24 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .cg-axis { font-family: var(--f-label); font-weight: 500; fill: var(--muted); }
 .cg-path { fill: none; stroke: var(--ink); stroke-opacity: 0.45; stroke-width: 1.5; stroke-linejoin: round; }
 .cg-curve.poly .cg-path { stroke: var(--p); stroke-opacity: 0.85; }
-.cg-curve.poly .cg-dot, .cg-marker-dot.poly { fill: var(--p); }
-.cg-group rect { fill: none; stroke: var(--p); stroke-width: 1px; }
-.cg-group.hot rect { stroke: var(--witness); }
-.cg-group text { fill: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.cg-curve.poly .cg-dot, .cg-marker-dot.poly, .cg-marker-arrow.poly { fill: var(--p); }
+.cg-word { letter-spacing: 0.06em; text-transform: uppercase; fill: var(--p); }
+.cg-word.hot { fill: var(--witness-ink); }
 .cg-curve.poly .cg-leader { stroke: var(--p); stroke-opacity: 0.5; }
 .cg-curve.hot .cg-leader { stroke: var(--witness); stroke-opacity: 0.5; }
+.cg-arrow, .cg-marker-arrow.hot { fill: var(--witness); }
+.cg-marker-arrow { display: none; stroke: var(--paper); stroke-width: 1px; }
+.cg-marker-arrow.on { display: inline; }
 .cg-curve.hot .cg-path { stroke: var(--witness); stroke-opacity: 1; stroke-width: 2.5; }
 .cg-leader { stroke: var(--line); stroke-width: 1px; }
 .cg-dot { fill: var(--ink); }
 .cg-curve.hot .cg-dot { fill: var(--witness); }
-.cg-label { font-weight: 600; fill: var(--ink); }
+.cg-label { font-weight: 600; fill: var(--p); }
+.cg-curve.hot .cg-label { fill: var(--witness-ink); }
 .cg-marker-line { stroke: var(--ink); stroke-width: 1px; stroke-dasharray: 3 3; }
 .cg-marker-dot { fill: var(--ink); stroke: var(--paper); stroke-width: 1.5; }
 .cg-marker-dot.hot { fill: var(--witness); }
 .cls-table td.steps { white-space: nowrap; }
-.cls-table .live { background: color-mix(in srgb, var(--witness) 10%, var(--paper)); }
 .cls-cap { font-size: 0.875rem; color: var(--muted); }
 @media (min-width: 70rem) {
   .cls { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 1rem 2rem; align-items: start; }
@@ -398,7 +403,6 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
   .cg-host { grid-column: 1; grid-row: 2; }
   .cls-cap { grid-column: 1; grid-row: 3; }
   .cls-table { grid-column: 2; grid-row: 1 / span 3; max-width: 26rem; }
-  .cls > .scale-note { grid-column: 1 / -1; }
 }
 .cls-table { border-collapse: collapse; font-size: 0.9rem; width: 100%; max-width: 36rem; }
 .cls-table caption { text-align: left; font: 500 0.7rem/1.4 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-bottom: 0.4rem; }

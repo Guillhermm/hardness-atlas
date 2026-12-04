@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { humanize, log10Fact, GROWTH, logSeconds, pos, YEAR, UNIVERSE_YEARS, outOfScale, CLASS_CURVES, CLASS_N_MAX, CLASS_TABLE_N, classAxisMax, classGridExponents, classSteps, dodge, gridLabel, stepsText } from '../js/growth-math.js';
+import { humanize, log10Fact, GROWTH, logSeconds, pos, YEAR, UNIVERSE_YEARS, outOfScale, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, classAxisMax, classExit, classGridExponents, classSteps, dodge, gridLabel, stepsText } from '../js/growth-math.js';
 import problems from '../data/problems.js';
 import { LANGUAGES, loadLocale, translate } from '../js/i18n.js';
 
@@ -91,7 +91,6 @@ test('by-class curves match the textbook values at n = 10 and n = 20', () => {
   assert.equal(twenty['o-n-squared'], 400);
   assert.equal(twenty['o-two-to-n'], 1048576);
   close(twenty['o-n-factorial'], 2432902008176640000, 1e-12);
-  assert.deepEqual(CLASS_TABLE_N, [10, 20]);
   assert.equal(CLASS_N_MAX, 20);
 });
 
@@ -112,11 +111,26 @@ test('by-class labels are the seven growth rates and never carry a complexity cl
   for (const c of CLASS_CURVES) assert.doesNotMatch(c.label, /NP|P\b/);
 });
 
-test('log axis runs from 1 to the decade above 20!, with a gridline every three decades', () => {
-  assert.equal(classAxisMax(), 19);
-  assert.deepEqual(classGridExponents(), [0, 3, 6, 9, 12, 15, 18]);
+test('log axis is capped at 10⁶ with a gridline every three decades', () => {
+  assert.equal(classAxisMax(), 6);
+  assert.deepEqual(classGridExponents(), [0, 3, 6]);
   assert.equal(gridLabel(0), '1');
-  assert.equal(gridLabel(12), '10¹²');
+  assert.equal(gridLabel(6), '10⁶');
+  const inside = CLASS_CURVES.filter((c) => classExit(c) === null).map((c) => c.id);
+  assert.deepEqual(inside, ['o1', 'o-log-n', 'o-n', 'o-n-log-n', 'o-n-squared'], 'the five polynomial curves stay in the plot');
+  assert.ok(CLASS_CURVES[4].log10(CLASS_N_MAX) / classAxisMax() > 0.4, 'n² reaches over 40% of the height, so the polynomial band has room');
+});
+
+test('classExit finds where 2ⁿ and n! cross the cap, on the same straight segments the polyline draws', () => {
+  const two = classExit(CLASS_CURVES[5]);
+  assert.ok(two > 19 && two < CLASS_N_MAX, `2ⁿ leaves between n = 19 and 20, got ${two}`);
+  assert.ok(Math.abs(two - 6 / Math.log10(2)) < 0.05, 'close to the exact crossing of 2ⁿ = 10⁶');
+  const fact = classExit(CLASS_CURVES[6]);
+  assert.ok(fact > 9 && fact < 10, `n! leaves between n = 9 and 10, got ${fact}`);
+  const lo = CLASS_CURVES[6].log10(9);
+  const hi = CLASS_CURVES[6].log10(10);
+  assert.ok(Math.abs(lo + (fact - 9) * (hi - lo) - 6) < 1e-9);
+  assert.ok(CLASS_N_MIN < fact);
 });
 
 test('step counts print whole numbers in full and huge ones in powers of ten', () => {
@@ -139,24 +153,21 @@ test('dodge keeps order, enforces the gap and stays inside the bounds', () => {
   assert.deepEqual(dodge([5, 100], 14, 0, 300), [5, 100]);
 });
 
-test('the by-class note gives only examples the problem data backs, and no NP label on any curve', async () => {
+test('the by-class text keeps the n! row and the salesman count, and has lost the note and the slider hint', async () => {
   for (const code of LANGUAGES) await loadLocale(code);
-  const bound = (id) => problems.find((p) => p.id === id).bound;
-  assert.equal(bound('sorting'), 'O(n log n)');
-  assert.equal(bound('2-coloring'), 'O(n + m)');
-  assert.match(bound('sat'), /^O\(2ⁿ/);
-  const note = translate('en', 'ui.views.growth.cls.note');
-  assert.ok(note.includes('n log n') && note.includes(bound('2-coloring')) && note.includes('2ⁿ') && note.includes('(n − 1)!/2'));
-  assert.match(note, /growth rates of running times, not complexity classes/);
-  assert.match(note, /no known polynomial-time algorithm, but nobody has proved that none can exist/);
-  assert.doesNotMatch(note, /exponential/i);
   assert.equal(translate('en', 'growth.n-factorial'), 'every ordering of n cities');
-  assert.ok(translate('en', 'ui.views.growth.rawNote').includes('(n − 1)!/2'), 'the raw tab names the same salesman count as the by-class note');
+  assert.ok(translate('en', 'ui.views.growth.rawNote').includes('(n − 1)!/2'));
   for (const code of LANGUAGES) {
+    for (const key of ['note', 'sliderHint']) {
+      const full = `ui.views.growth.cls.${key}`;
+      assert.throws(() => translate(code, full), /Missing translation key/, `${code} ${key} is gone`);
+    }
     const caption = translate(code, 'ui.views.growth.cls.caption');
     assert.doesNotMatch(caption, /NP/);
+    assert.ok(caption.length < 100, `${code} caption stays short`);
+    assert.match(caption, /1[.,]000/, `${code} caption names the factor of a gridline`);
   }
-  assert.match(translate('en', 'ui.views.growth.cls.caption'), /not measured running times/);
+  assert.equal(translate('en', 'ui.views.growth.cls.caption'), 'Step counts, not clock time. Each gridline is 1,000 times the one below.');
 });
 
 test('chart size: capped at 960 with height 460 above 760, 400 up to 760, 360 when narrow, and floored at 280', async () => {

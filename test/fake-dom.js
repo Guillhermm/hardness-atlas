@@ -16,7 +16,7 @@ export class El {
     this.listeners = {};
     this.hidden = false;
     this.isConnected = true;
-    this.style = { setProperty() {}, removeProperty() {} };
+    this.style = { setProperty(name, value) { this[name] = value; }, removeProperty() {} };
   }
 
   get childNodes() {

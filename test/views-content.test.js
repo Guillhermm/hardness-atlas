@@ -103,10 +103,10 @@ test("growth: the chosen tab is stored in prefs and restored on the next render"
   assert.equal(again.find((el) => el.attrs.role === "tab")[0].attrs["aria-selected"], "true", "an invalid stored value falls back to the module state");
 });
 
-test("growth: the by-class panel has the caption, axis labels, a labeled chart and the table at n = 10 and 20", () => {
-  const root = mount(growth, ctxFor());
+test("growth: the by-class panel has the caption, axis labels, a labeled chart and a one-column table at the chosen n", () => {
+  const root = mount(growth, ctxFor("en", { classN: 10 }));
   const text = root.textContent;
-  assert.match(text, /plot formulas that count steps\. They are not measured running times/);
+  assert.match(text, /Step counts, not clock time\. Each gridline is 1,000 times the one below\./);
   assert.match(text, /n \(input size\)/);
   assert.match(text, /steps \(log scale\)/);
   for (const label of ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)", "O(2ⁿ)", "O(n!)"]) assert.ok(root.find((el) => el.tag === "text" && el.textContent === label).length === 1, label);
@@ -116,9 +116,9 @@ test("growth: the by-class panel has the caption, axis labels, a labeled chart a
   const table = root.find((el) => el.tag === "table")[0];
   const rows = table.find((el) => el.tag === "tr");
   assert.equal(rows.length, 8);
-  assert.deepEqual(rows[0].find((el) => el.tag === "th").map((el) => el.textContent), ["Formula", "n = 10", "n = 20", "n = 10"]);
-  assert.deepEqual(rows[7].children.map((c) => c.textContent), ["O(n!)", "3,628,800", "2.43 × 10¹⁸", "3,628,800"]);
-  assert.equal(table.find((el) => el.tag === "caption").length, 1);
+  assert.deepEqual(rows[0].find((el) => el.tag === "th").map((el) => el.textContent), ["Formula", "n = 10"]);
+  assert.deepEqual(rows[7].children.map((c) => c.textContent), ["O(n!)", "3,628,800"]);
+  assert.equal(table.find((el) => el.tag === "caption")[0].textContent, "Step counts at the n you chose");
 });
 
 test("check: the chip row lists every case and picking one swaps the card", () => {
@@ -191,15 +191,6 @@ test("check: the two-coloring case solves in the computed number of steps", () =
   byText(root, "Solve with the efficient method").click();
   assert.match(root.textContent, /colored the graph in 28 steps: 8 corners and 10 roads/);
   byClass(root, "case-chip")[0].click();
-});
-
-test("growth: the by-class note counts brute-force routes as the tsp-decision fact does, and claims no n! bound", () => {
-  for (const lang of LANGUAGES) {
-    const note = translate(lang, "ui.views.growth.cls.note");
-    assert.ok(translate(lang, "problems.tsp-decision.fact").includes("(n − 1)!/2"), lang);
-    assert.ok(note.includes("(n − 1)!/2"), lang);
-    assert.doesNotMatch(note, /\bn!/, lang);
-  }
 });
 
 test("growth: the n! row says what it counts and a line under the chart gives the salesman count, in every language", () => {
