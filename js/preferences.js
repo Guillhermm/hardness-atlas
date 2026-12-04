@@ -1,3 +1,4 @@
+import { CLASS_N_MAX, CLASS_N_MIN } from "./growth-math.js";
 import { LANGUAGES } from "./i18n.js";
 
 // Every app on this github.io origin shares localStorage: this app owns exactly one key, and never calls clear().
@@ -25,6 +26,13 @@ export const setGrowthTab = (prefs, tab) => {
   prefs.growthTab = tab;
 };
 
+const validClassN = (n) => Number.isInteger(n) && n >= CLASS_N_MIN && n <= CLASS_N_MAX;
+
+export const setClassN = (prefs, n) => {
+  if (!validClassN(n)) throw new Error(`class chart n out of range: ${n}`);
+  prefs.classN = n;
+};
+
 // Anything stored is untrusted: unknown fields and values are dropped rather than applied.
 export const loadPreferences = (storage, languages = LANGUAGES) => {
   let raw = {};
@@ -39,6 +47,7 @@ export const loadPreferences = (storage, languages = LANGUAGES) => {
     if (raw.introSeen === true) prefs.introSeen = true;
     if (raw.theme === "light" || raw.theme === "dark") prefs.theme = raw.theme;
     if (GROWTH_TABS.includes(raw.growthTab)) prefs.growthTab = raw.growthTab;
+    if (validClassN(raw.classN)) prefs.classN = raw.classN;
   }
   return prefs;
 };

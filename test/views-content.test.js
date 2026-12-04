@@ -77,6 +77,18 @@ test("growth: tablist with roving tabindex, arrows wrap, Home and End jump, pane
   assert.equal(panelCls.hidden, false);
 });
 
+test("growth: the tablist is the shared switch, not a second component", () => {
+  const root = mount(growth, ctxFor("en", { growthTab: "raw" }));
+  const [list] = root.find((el) => el.attrs.role === "tablist");
+  assert.equal(list.attrs.class, "switch");
+  assert.equal(list.attrs["data-count"], "2");
+  assert.equal(list.attrs["data-active"], "0");
+  const [, cls] = root.find((el) => el.attrs.role === "tab");
+  cls.click();
+  assert.equal(list.attrs["data-active"], "1");
+  assert.equal(root.find((el) => (el.attrs.class ?? "").includes("growth-tabs")).length, 0);
+});
+
 test("growth: the chosen tab is stored in prefs and restored on the next render", () => {
   const ctx = ctxFor("en", { growthTab: "cls" });
   const root = mount(growth, ctx);
@@ -104,8 +116,8 @@ test("growth: the by-class panel has the caption, axis labels, a labeled chart a
   const table = root.find((el) => el.tag === "table")[0];
   const rows = table.find((el) => el.tag === "tr");
   assert.equal(rows.length, 8);
-  assert.deepEqual(rows[0].find((el) => el.tag === "th").map((el) => el.textContent), ["Formula", "n = 10", "n = 20"]);
-  assert.deepEqual(rows[7].children.map((c) => c.textContent), ["O(n!)", "3,628,800", "2.43 × 10¹⁸"]);
+  assert.deepEqual(rows[0].find((el) => el.tag === "th").map((el) => el.textContent), ["Formula", "n = 10", "n = 20", "n = 10"]);
+  assert.deepEqual(rows[7].children.map((c) => c.textContent), ["O(n!)", "3,628,800", "2.43 × 10¹⁸", "3,628,800"]);
   assert.equal(table.find((el) => el.tag === "caption").length, 1);
 });
 

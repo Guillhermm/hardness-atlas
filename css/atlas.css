@@ -101,7 +101,8 @@ main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem
 
 /* shared controls */
 /* Equal columns, so the pressed block (::before) is one column wide and slides by one column plus a gap per step.
-   js/switch.js sets data-active (0-based) and data-count; four options at most. */
+   js/switch.js sets data-active (0-based) and data-count; four options at most. The pressed option is whichever of
+   aria-pressed, aria-selected (tablist) or aria-checked (radiogroup) is "true". */
 .switch { --sw-pad: 0.2rem; --sw-gap: 0.2rem; --sw-i: 0; --sw-n: 2; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: auto; border: var(--bw) solid var(--line); padding: var(--sw-pad); width: fit-content; max-width: 100%; gap: var(--sw-gap); }
 .switch[data-count="3"] { --sw-n: 3; }
 .switch[data-count="4"] { --sw-n: 4; }
@@ -111,7 +112,7 @@ main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem
 .switch::before { content: ""; position: absolute; box-sizing: border-box; top: var(--sw-pad); bottom: var(--sw-pad); left: var(--sw-pad); width: calc((100% - 2 * var(--sw-pad) - (var(--sw-n) - 1) * var(--sw-gap)) / var(--sw-n)); background: var(--ink); transform: translateX(calc(var(--sw-i) * (100% + var(--sw-gap)))); }
 .switch[data-measured]::before { left: 0; width: var(--sw-w); transform: translateX(var(--sw-x)); }
 .switch button { position: relative; border: 0; background: none; padding: 0.5rem 1rem; font: 500 0.78rem var(--f-label); letter-spacing: 0.04em; min-height: 2.5rem; }
-.switch button[aria-pressed="true"] { color: var(--paper); }
+.switch button[aria-pressed="true"], .switch button[aria-selected="true"], .switch button[aria-checked="true"] { color: var(--paper); }
 .switch small { font: 400 0.7rem var(--f-label); opacity: 0.8; margin-left: 0.3rem; }
 @media (prefers-reduced-motion: no-preference) {
   .switch::before { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -345,9 +346,6 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 }
 
 /* growth */
-.growth-tabs { display: inline-flex; flex-wrap: wrap; gap: 0.2rem; border: var(--bw) solid var(--line); padding: 0.2rem; width: fit-content; max-width: 100%; }
-.growth-tabs [role="tab"] { border: 0; background: none; padding: 0.45rem 1rem; font: 500 0.78rem var(--f-label); letter-spacing: 0.03em; min-height: 2.5rem; }
-.growth-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--paper); }
 .clock { display: grid; gap: 1.25rem; }
 .clock-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; border: var(--bw) solid var(--line); padding: 0.8rem 1rem; }
 .clock-ctl label { font: 500 0.78rem var(--f-mono); }
@@ -369,7 +367,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 @media (max-width: 44rem) { .axis { margin-left: 5.75rem; margin-right: 0; } }
 .tick { position: absolute; top: 0; font: 400 0.65rem/1.2 var(--f-mono); color: var(--muted); white-space: nowrap; border-left: var(--bw) solid var(--line); padding-left: 0.25rem; height: 100%; }
 @media (max-width: 44rem) { .tick:last-child { white-space: normal; max-width: 5rem; } }
-.cls { display: grid; gap: 1.25rem; }
+.cls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .cg-host { min-width: 0; border: var(--bw) solid var(--line); padding: 0.5rem; }
 .cg { display: block; max-width: 100%; height: auto; font-family: var(--f-mono); }
 .cg-line { stroke: var(--hair); stroke-width: 1px; }
@@ -382,6 +380,12 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .cg-curve.hot .cg-dot { fill: var(--witness); }
 .cg-labelplate { fill: var(--paper); stroke: var(--ink); stroke-opacity: 0.5; stroke-width: 0.7; }
 .cg-label { font-weight: 600; fill: var(--ink); }
+.cg-marker-line { stroke: var(--ink); stroke-width: 1px; stroke-dasharray: 3 3; }
+.cg-marker-dot { fill: var(--ink); stroke: var(--paper); stroke-width: 1.5; }
+.cg-marker-dot.hot { fill: var(--witness); }
+.cls-ctl .cls-readout { flex: 1 1 100%; margin: 0; font: 500 0.78rem var(--f-mono); color: var(--ink); display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.cls-ctl .cls-readout span { overflow-wrap: anywhere; }
+.cls-table .live { background: color-mix(in srgb, var(--witness) 10%, var(--paper)); }
 .cls-cap { font-size: 0.875rem; color: var(--muted); }
 @media (min-width: 70rem) {
   .cls { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 1rem 2rem; align-items: start; }
@@ -396,6 +400,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .cls-table thead th { font-weight: 600; }
 .cls-table tbody th { font: 600 0.9rem var(--f-mono); }
 .cls-table .steps { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 44rem) { .cls-table { font-size: 0.78rem; } .cls-table th, .cls-table td { padding-inline: 0.3rem; } .cls-table tbody th { font-size: 0.78rem; } }
 
 /* check: chips and the working card */
 .case-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -500,6 +505,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .modal-body { display: grid; gap: 1.1rem; }
 .modal-foot { display: flex; justify-content: flex-end; }
 .set-group { display: grid; gap: 0.5rem; }
+.set-group .switch { display: grid; width: 100%; grid-auto-columns: 1fr; }
 .opts { display: grid; gap: 0.35rem; }
 .opt { display: flex; align-items: center; gap: 0.7rem; text-align: left; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: var(--bw) solid var(--line); background: var(--paper); }
 .opt::before { content: ""; width: 0.65rem; height: 0.65rem; border-radius: var(--r-round); border: var(--bw) solid var(--ink); flex: none; }

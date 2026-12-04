@@ -2,6 +2,7 @@ import { h } from "./dom.js";
 import { THEMES } from "./preferences.js";
 import { createModal } from "./modal.js";
 import { languageButtons } from "./shell.js";
+import { syncSwitch } from "./switch.js";
 
 // Same values as --paper in css/atlas.css and the two theme-color metas in index.html; a test keeps them equal.
 export const THEME_COLORS = Object.freeze({ light: "#FAFAF7", dark: "#050505" });
@@ -52,18 +53,30 @@ export const radioTarget = (key, index, count) => {
 export const createSettings = (options) => {
   const { gear } = options;
 
-  const radio = (value, checked, content, onPick) => h("button", {
+  const radio = (value, checked, content, onPick, cls = "opt") => h("button", {
     type: "button",
     role: "radio",
-    class: "opt",
+    class: cls,
     "aria-checked": String(checked),
     tabindex: checked ? "0" : "-1",
     "data-value": value,
     onclick: () => onPick(value),
   }, content);
 
-  const group = (labelId, label, name, items) => {
-    const box = h("div", { class: "opts", role: "radiogroup", "aria-labelledby": labelId, "data-group": name }, items);
+  // segmented: a few short options as the shared `.switch`. Picking one moves the choice in place, so the block glides
+  // instead of the dialog redrawing.
+  const group = (labelId, label, name, items, segmented = false) => {
+    const box = h("div", { class: segmented ? "switch" : "opts", role: "radiogroup", "aria-labelledby": labelId, "data-group": name }, items);
+    if (segmented) {
+      items.forEach((item) => item.addEventListener("click", () => {
+        items.forEach((other) => {
+          other.setAttribute("aria-checked", String(other === item));
+          other.tabIndex = other === item ? 0 : -1;
+        });
+        syncSwitch(box);
+      }));
+      syncSwitch(box);
+    }
     box.addEventListener("keydown", (event) => {
       const radios = [...box.querySelectorAll('[role="radio"]')];
       const next = radioTarget(event.key, radios.indexOf(document.activeElement), radios.length);
@@ -95,10 +108,7 @@ export const createSettings = (options) => {
         options.setLanguage(code);
         redraw(`[data-group="language"] [aria-checked="true"]`);
       }))),
-      group("set-theme", t("ui.settings.theme"), "theme", THEMES.map((value) => radio(value, value === theme, t(`ui.settings.themes.${value}`), (picked) => {
-        options.setTheme(picked);
-        redraw(`[data-group="theme"] [aria-checked="true"]`);
-      }))),
+      group("set-theme", t("ui.settings.theme"), "theme", THEMES.map((value) => radio(value, value === theme, t(`ui.settings.themes.${value}`), (picked) => options.setTheme(picked), null)), true),
     ];
   };
 

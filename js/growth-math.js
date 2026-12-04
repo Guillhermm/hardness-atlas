@@ -73,6 +73,7 @@ export const outOfScale = (lg) => lg > LMAX;
 // so a curve that is 0 at n = 1 (log n, n log n) can sit on a logarithmic axis.
 export const CLASS_N_MIN = 1;
 export const CLASS_N_MAX = 20;
+export const CLASS_N_DEFAULT = 10;
 export const CLASS_TABLE_N = [10, 20];
 
 export const CLASS_CURVES = [
