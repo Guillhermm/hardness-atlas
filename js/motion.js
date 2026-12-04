@@ -4,8 +4,8 @@ export const MOTION_MS = 450;
 
 const prefersReduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? true;
 
-// Moves a value from where it is now to a target over `duration`, with the site easing, calling paint(value) on every
-// frame. A new target mid-flight starts from the value on screen, so dragging never snaps. With reduced motion, or
+// Moves a value from where it is now to a target over `duration`, with the site easing, calling paint(value, e) on every
+// frame, with e the eased progress from 0 to 1. A new target mid-flight starts from the value on screen, so dragging never snaps. With reduced motion, or
 // when told to, it jumps straight to the target. `lerp(a, b, e)` blends two values.
 export const createMotion = (initial, paint, lerp, env = {}) => {
   const raf = env.raf ?? ((fn) => requestAnimationFrame(fn));
@@ -23,13 +23,14 @@ export const createMotion = (initial, paint, lerp, env = {}) => {
     frame = 0;
     const progress = Math.min(1, (now() - start) / duration);
     value = progress >= 1 ? target : lerp(from, target, easeOut(progress));
-    paint(value);
+    paint(value, progress >= 1 ? 1 : easeOut(progress));
     if (progress < 1) frame = raf(step);
   };
 
   return {
     value: () => value,
     busy: () => frame !== 0,
+    reduced: () => reduced(),
     stop() {
       if (frame) cancel(frame);
       frame = 0;
@@ -40,7 +41,7 @@ export const createMotion = (initial, paint, lerp, env = {}) => {
       target = next;
       if (instant || reduced()) {
         value = next;
-        paint(value);
+        paint(value, 1);
         return;
       }
       from = value;

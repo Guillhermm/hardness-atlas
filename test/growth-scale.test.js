@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   CLASS_AXIS_MAX, CLASS_CURVES, LINEAR_FLOOR, classFrac, classPeak, classSteps, classView, clampZoom, clipRising, lerpClassView, linearFit,
-  linearTickText, linearTicks, linearTopExp, maxZoom,
+  linearTickText, linearTopExp, maxZoom, nTicks, niceStep, niceTicks,
 } from "../js/growth-math.js";
 import { createMotion } from "../js/motion.js";
 
@@ -15,11 +15,11 @@ test("scale mapping: the log view is lg over the axis top, the linear view is st
   near(classFrac(log, 1), 0);
   near(classFrac(log, 1e6), 6 / CLASS_AXIS_MAX);
   near(classFrac(log, 10 ** 19), 1);
-  const lin = { mix: 1, lt: 3 };
+  const lin = { mix: 1, lt: 3, nx: 20 };
   near(classFrac(lin, 0), 0);
   near(classFrac(lin, 500), 0.5);
   near(classFrac(lin, 1000), 1);
-  near(classFrac({ mix: 0.5, lt: 3 }, 1000), 0.5 * (3 / CLASS_AXIS_MAX) + 0.5);
+  near(classFrac({ mix: 0.5, lt: 3, nx: 20 }, 1000), 0.5 * (3 / CLASS_AXIS_MAX) + 0.5);
 });
 
 test("a view blend hits both ends exactly and moves monotonically between them", () => {
@@ -53,28 +53,45 @@ test("honest flatness: at n = 20 on the real scale every curve but n! sits under
   assert.ok(classFrac(view, classSteps(CLASS_CURVES[6], 20)) > 0.9);
 });
 
-test("zoom divides the height by 100 a level, stops above the floor, and clamps when n shrinks", () => {
-  assert.equal(maxZoom(20), 8);
-  near(linearTopExp(20, 1), linearTopExp(20, 0) - 2);
+test("zoom divides the height by 10 a level, stops above the floor, and clamps when n shrinks", () => {
+  assert.equal(maxZoom(20), 17);
+  near(linearTopExp(20, 1), linearTopExp(20, 0) - 1);
   assert.ok(10 ** linearTopExp(20, maxZoom(20)) > LINEAR_FLOOR);
-  assert.equal(clampZoom(20, 99), 8);
+  assert.equal(clampZoom(20, 99), 17);
   assert.equal(clampZoom(20, -3), 0);
-  assert.equal(maxZoom(1), 0);
-  assert.equal(clampZoom(3, 8), maxZoom(3), "a deep zoom is pulled back at a small n");
-  const deep = classView("linear", 20, 8);
+  assert.equal(maxZoom(1), maxZoom(5), "below n = 5 the height is the one of n = 5");
+  assert.equal(clampZoom(7, 17), maxZoom(7), "a deep zoom is pulled back at a small n");
+  const deep = classView("linear", 20, maxZoom(20));
   assert.ok(classFrac(deep, classSteps(CLASS_CURVES[2], 20)) > 0.01, "at the deepest zoom O(n) is no longer flat");
 });
 
-test("linear gridlines: zero is always there, a few draw at some weight, and a line never jumps in weight", () => {
-  for (let lt = 0.3; lt <= 18.5; lt += 0.05) {
-    const ticks = linearTicks(lt);
-    assert.deepEqual(ticks.find((t) => t.value === 0), { value: 0, weight: 1 });
-    assert.ok(ticks.length >= 2 && ticks.length <= 14, `lt ${lt.toFixed(2)}: ${ticks.length} lines`);
-    assert.ok(ticks.every((t) => t.weight > 0 && t.weight <= 1 && t.value <= 10 ** lt * 1.0001));
-    assert.ok(ticks.filter((t) => t.weight > 0.5).length >= 2, `lt ${lt.toFixed(2)}: a readable axis`);
-    const next = new Map(linearTicks(lt + 0.01).map((t) => [t.value, t.weight]));
-    for (const t of ticks) if (next.has(t.value)) assert.ok(Math.abs(next.get(t.value) - t.weight) < 0.15, `lt ${lt.toFixed(2)} value ${t.value}`);
+test("the real view's right edge is n, never below 5, and the height fits the tallest curve at that edge", () => {
+  assert.equal(classView("linear", 12, 0).nx, 12);
+  assert.equal(classView("linear", 2, 0).nx, 5);
+  assert.equal(classView("log", 12, 0).nx, 20);
+  for (let n = 1; n <= 20; n++) {
+    const view = classView("linear", n, 0);
+    for (const c of CLASS_CURVES) assert.ok(classFrac(view, classSteps(c, view.nx)) <= 1 / 1.1 + 1e-9, `${c.label} at n = ${n} ends inside the plot`);
   }
+  const mid = lerpClassView(classView("log", 5, 0), classView("linear", 5, 0), 0.5);
+  assert.equal(mid.nx, 12.5);
+});
+
+test("one nice step per axis: the step nearest four lines, and ticks that all fit under the top", () => {
+  assert.equal(niceStep(20), 5);
+  assert.equal(niceStep(1.1), 1);
+  assert.equal(niceStep(3.6e6 * 1.1), 1e6);
+  assert.deepEqual(niceTicks(20), [0, 5, 10, 15, 20]);
+  for (let lt = 0; lt <= 19; lt += 0.07) {
+    const top = 10 ** lt;
+    const ticks = niceTicks(top);
+    assert.equal(ticks[0], 0);
+    assert.ok(ticks.length >= 2 && ticks.length <= 7, `lt ${lt.toFixed(2)}: ${ticks.length}`);
+    assert.ok(ticks.every((v) => v <= top * 1.0001));
+  }
+  assert.deepEqual(nTicks(20), [1, 5, 10, 15, 20]);
+  assert.deepEqual(nTicks(5), [1, 2, 3, 4, 5]);
+  assert.equal(nTicks(13)[0], 1);
 });
 
 test("gridline labels: plain up to a million, then powers of ten", () => {
@@ -110,13 +127,16 @@ const fakeEnv = (reduced = false) => {
 test("motion: eases from the value on screen to the target, ends exactly on it and stops asking for frames", () => {
   const { env, advance, pending } = fakeEnv();
   const seen = [];
-  const motion = createMotion({ mix: 0, lt: 3 }, (v) => seen.push(v), lerpClassView, env);
-  motion.goTo({ mix: 1, lt: 9 });
+  const progress = [];
+  const motion = createMotion({ mix: 0, lt: 3, nx: 20 }, (v, e) => { seen.push(v); progress.push(e); }, lerpClassView, env);
+  motion.goTo({ mix: 1, lt: 9, nx: 8 });
   assert.equal(pending(), 1);
   for (const ms of [0, 100, 100, 100, 100]) advance(ms);
   const mixes = seen.map((v) => v.mix);
   assert.equal(mixes[0], 0);
-  assert.deepEqual(seen.at(-1), { mix: 1, lt: 9 });
+  assert.deepEqual(seen.at(-1), { mix: 1, lt: 9, nx: 8 });
+  assert.equal(progress.at(-1), 1);
+  assert.deepEqual(progress, [...progress].sort((a, b) => a - b), "progress only grows");
   assert.deepEqual(mixes, [...mixes].sort((a, b) => a - b), "never backs up");
   assert.ok(mixes[1] > 0.25, "the site easing starts fast");
   assert.equal(pending(), 0);
@@ -125,27 +145,27 @@ test("motion: eases from the value on screen to the target, ends exactly on it a
 
 test("motion: a new target mid-flight starts from where the value is, not from the old start", () => {
   const { env, advance } = fakeEnv();
-  const motion = createMotion({ mix: 0, lt: 0 }, () => {}, lerpClassView, env);
-  motion.goTo({ mix: 1, lt: 0 });
+  const motion = createMotion({ mix: 0, lt: 0, nx: 20 }, () => {}, lerpClassView, env);
+  motion.goTo({ mix: 1, lt: 0, nx: 20 });
   advance(100);
   const mid = motion.value().mix;
   assert.ok(mid > 0 && mid < 1);
-  motion.goTo({ mix: 0, lt: 0 });
+  motion.goTo({ mix: 0, lt: 0, nx: 20 });
   advance(0);
   near(motion.value().mix, mid);
 });
 
 test("motion: instant targets and reduced motion jump straight there with no frame queued", () => {
   const first = fakeEnv();
-  const a = createMotion({ mix: 0, lt: 0 }, () => {}, lerpClassView, first.env);
-  a.goTo({ mix: 1, lt: 2 }, true);
-  assert.deepEqual(a.value(), { mix: 1, lt: 2 });
+  const a = createMotion({ mix: 0, lt: 0, nx: 20 }, () => {}, lerpClassView, first.env);
+  a.goTo({ mix: 1, lt: 2, nx: 20 }, true);
+  assert.deepEqual(a.value(), { mix: 1, lt: 2, nx: 20 });
   assert.equal(first.pending(), 0);
   const second = fakeEnv(true);
   const painted = [];
-  const b = createMotion({ mix: 0, lt: 0 }, (v) => painted.push(v), lerpClassView, second.env);
-  b.goTo({ mix: 1, lt: 5 });
-  assert.deepEqual(painted, [{ mix: 1, lt: 5 }]);
+  const b = createMotion({ mix: 0, lt: 0, nx: 20 }, (v) => painted.push(v), lerpClassView, second.env);
+  b.goTo({ mix: 1, lt: 5, nx: 20 });
+  assert.deepEqual(painted, [{ mix: 1, lt: 5, nx: 20 }]);
   assert.equal(second.pending(), 0);
 });
 

@@ -2,7 +2,7 @@ import { h, svg } from "../dom.js";
 import {
   AXIS_TICKS, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, CLASS_SCALES, GROWTH, classAxisMax, classFrac, classGridExponents, classSteps, classView,
   DAY_OF_STEPS, DOT_COUNT, CLASS_N_DEFAULT, clampZoom, clipRising, dodge, gridLabel, humanize, infeasible, isHot, lerpClassView, linearTickText,
-  linearTicks, litDots, logSeconds, maxZoom, outOfScale, pos, stepsText,
+  litDots, logSeconds, maxZoom, nTicks, niceTicks, outOfScale, pos, stepsText,
 } from "../growth-math.js";
 import { createMotion } from "../motion.js";
 import { durationText, formatNumber } from "../format.js";
@@ -82,6 +82,7 @@ export const classLayout = (width, height) => {
   return {
     narrow, m, plotW, plotH, top, width, height,
     x: (n) => m.left + ((n - CLASS_N_MIN) / (CLASS_N_MAX - CLASS_N_MIN)) * plotW,
+    xAt: (n, nx) => m.left + ((n - CLASS_N_MIN) / (nx - CLASS_N_MIN)) * plotW,
     y: (lg) => m.top + plotH - (lg / top) * plotH,
     yf: (frac) => m.top + plotH - frac * plotH,
   };
@@ -126,20 +127,22 @@ export const placeLabels = (layout, labelWords, ends = null) => {
 
 // Where the marker for input size n goes: one x for the vertical line and a y per curve for its dot.
 export const classMarker = (layout, n, view = classView("log", n, 0)) => ({
-  x: layout.x(n),
+  x: layout.xAt(n, view.nx),
   dots: CLASS_CURVES.map((c) => ({ id: c.id, y: layout.yf(classFrac(view, classSteps(c, n))) })),
 });
 
 // The "By complexity" chart: step counts for n = 1..20, each curve labeled at its own end. The log scale is a fixed frame
-// up to 10¹⁹ and the n slider moves a marker across it. The linear scale is the real one: its height fits the tallest
-// curve at the marker, so dragging n makes the exponentials take over. Switching scale, moving n on the linear scale and
-// zooming all go through one eased tween of the view {mix, lt}, and every frame redraws the paths, gridlines, labels and
-// marker from it. Returns move(n), setScale(scale), setZoom(level), state() and stop().
+// up to 10¹⁹ and the n slider moves a marker across it. The linear scale is the real one, and both its axes follow the
+// slider: x runs 1..n and y fits the tallest curve at n, so every curve ends at the right edge and dragging n makes the
+// exponentials take off. Switching scale, moving n on the linear scale and zooming all go through one eased tween of the
+// view {mix, lt, nx}, and every frame redraws the paths, gridlines, labels and marker from it. Gridlines are one set at
+// rest (the nice step for the target view); a change fades the old set out and the new one in with the progress of the tween.
+// Returns move(n), setScale(scale), setZoom(level), state() and stop().
 export const drawClassChart = (host, ctx, n = classN, opts = {}) => {
   const { t, lang } = ctx;
   const { width, height } = chartSize(host.clientWidth);
   const layout = classLayout(width, height);
-  const { m, plotW, plotH, x } = layout;
+  const { m, plotW, plotH } = layout;
   const bottom = m.top + plotH;
   const st = { n, scale: opts.scale ?? "log", zoom: 0 };
   st.zoom = clampZoom(st.n, opts.zoom ?? 0);
@@ -152,28 +155,56 @@ export const drawClassChart = (host, ctx, n = classN, opts = {}) => {
   const clipped = { "clip-path": `url(#${clipId})` };
 
   const gridlines = svg("g", { "aria-hidden": "true" });
-  const tickNode = (text) => {
+  const ticks = new Map();
+  let progress = 1;
+  const tickDefs = (view) => [
+    ...(view.mix < 0.5
+      ? classGridExponents().map((e) => ({ key: `L${e}`, kind: "log", value: 10 ** e, text: gridLabel(e) }))
+      : niceTicks(10 ** view.lt).map((v) => ({ key: `N${v}`, kind: "lin", value: v, text: linearTickText(lang, v) }))),
+    ...nTicks(view.nx).map((v) => ({ key: `X${v}`, kind: "x", value: v, text: String(v) })),
+  ];
+  const tickNode = (def) => {
+    if (def.kind === "x") {
+      const label = svg("text", { class: "cg-tick", "font-size": TICK_FONT, y: bottom + 16, "text-anchor": "middle" }, def.text);
+      return { ...def, node: svg("g", {}, label), label };
+    }
     const line = svg("line", { class: "cg-line", x1: m.left, x2: m.left + plotW });
-    const label = svg("text", { class: "cg-tick", "font-size": TICK_FONT, x: m.left - 6, "text-anchor": "end", "dominant-baseline": "central" }, text);
-    return { node: svg("g", {}, line, label), line, label };
+    const label = svg("text", { class: "cg-tick", "font-size": TICK_FONT, x: m.left - 6, "text-anchor": "end", "dominant-baseline": "central" }, def.text);
+    return { ...def, node: svg("g", {}, line, label), line, label };
   };
-  const placeTick = (tick, frac, alpha) => {
-    const at = layout.yf(frac).toFixed(1);
-    tick.line.setAttribute("y1", at);
-    tick.line.setAttribute("y2", at);
-    tick.label.setAttribute("y", at);
-    tick.node.setAttribute("opacity", alpha.toFixed(3));
+  const alphaOf = (tick) => tick.a0 + (tick.aT - tick.a0) * progress;
+  // Aims the gridlines at the set the target view wants: entries it keeps or adds head for 1, the rest for 0.
+  const retick = (view, instant) => {
+    const wanted = new Map(tickDefs(view).map((d) => [d.key, d]));
+    for (const [key, tick] of ticks) {
+      const aim = wanted.has(key) ? 1 : 0;
+      tick.a0 = instant ? aim : alphaOf(tick);
+      tick.aT = aim;
+    }
+    for (const [key, def] of wanted) {
+      if (ticks.has(key)) continue;
+      const tick = { ...tickNode(def), a0: instant ? 1 : 0, aT: 1 };
+      ticks.set(key, tick);
+      gridlines.append(tick.node);
+    }
+    progress = instant ? 1 : 0;
+    if (instant) prune();
   };
-  const logTicks = classGridExponents().map((e) => ({ e, ...tickNode(gridLabel(e)) }));
-  gridlines.append(...logTicks.map((tick) => tick.node));
-  const linTicks = new Map();
-
-  const xTicks = [1, 5, 10, 15, 20].map((tick) => svg("text", { class: "cg-tick", "font-size": TICK_FONT, x: x(tick), y: bottom + 16, "text-anchor": "middle" }, String(tick)));
+  const prune = () => {
+    for (const [key, tick] of ticks) {
+      if (tick.aT !== 0) {
+        tick.a0 = 1;
+        continue;
+      }
+      tick.node.remove();
+      ticks.delete(key);
+    }
+  };
 
   const parts = CLASS_CURVES.map((c) => ({
     kind: curveKind(c),
     path: svg("polyline", { class: "cg-path", ...clipped }),
-    dot: svg("circle", { class: "cg-dot", r: 3, cx: x(CLASS_N_MAX), ...clipped }),
+    dot: svg("circle", { class: "cg-dot", r: 3, cx: m.left + plotW, ...clipped }),
     leader: svg("line", { class: "cg-leader" }),
     text: svg("text", { class: "cg-label", "font-size": spec.font, "dominant-baseline": "central" }, c.label),
   }));
@@ -184,48 +215,60 @@ export const drawClassChart = (host, ctx, n = classN, opts = {}) => {
   const dots = CLASS_CURVES.map((c) => svg("circle", { class: `cg-marker-dot ${curveKind(c)}`, r: 4.5 }));
   const markerNode = svg("g", { class: "cg-marker", "aria-hidden": "true", ...clipped }, line, ...dots);
   const svgNode = svg("svg", { class: "cg", viewBox: `0 0 ${width} ${height}`, width, height, role: "img" },
-    clip, gridlines, ...xTicks, ...curveNodes, ...wordNodes, markerNode,
+    clip, gridlines, ...curveNodes, ...wordNodes, markerNode,
     svg("text", { class: "cg-axis", "font-size": 12, x: 4, y: 12 }, t("ui.views.growth.cls.axisY")),
     svg("text", { class: "cg-axis", "font-size": 12, x: m.left + plotW / 2, y: height - 6, "text-anchor": "middle" }, t("ui.views.growth.cls.axisX")));
 
   const label = () => svgNode.setAttribute("aria-label", t(st.scale === "linear" ? "ui.views.growth.cls.chartLabelLinear" : "ui.views.growth.cls.chartLabel"));
 
-  const paint = (view) => {
-    logTicks.forEach((tick) => placeTick(tick, classFrac(view, 10 ** tick.e), 1 - view.mix));
-    const wanted = view.mix > 0.005 ? linearTicks(view.lt) : [];
-    const seen = new Set();
-    for (const { value, weight } of wanted) {
-      const key = String(value);
-      seen.add(key);
-      let tick = linTicks.get(key);
-      if (!tick) {
-        tick = tickNode(linearTickText(lang, value));
-        linTicks.set(key, tick);
-        gridlines.append(tick.node);
+  // The curve up to the right edge nx, ending exactly on it (between two sampled sizes the curve is straight).
+  const upTo = (list, nx) => {
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].n <= nx) {
+        out.push(list[i]);
+        continue;
       }
-      placeTick(tick, classFrac(view, value), view.mix * weight);
+      if (out.length && out[out.length - 1].n < nx) {
+        const q = list[i - 1];
+        out.push({ n: nx, f: q.f + ((list[i].f - q.f) * (nx - q.n)) / (list[i].n - q.n) });
+      }
+      break;
     }
-    for (const [key, tick] of linTicks) {
-      if (seen.has(key)) continue;
-      tick.node.remove();
-      linTicks.delete(key);
-    }
+    return out;
+  };
 
-    const fracs = steps.map((list) => list.map((s, k) => ({ n: CLASS_N_MIN + k, f: classFrac(view, s) })));
-    const ends = fracs.map((list, i) => layout.yf(Math.max(0, Math.min(1, list[list.length - 1].f))) - i * 1e-3);
+  const paint = (view, e = progress) => {
+    progress = e;
+    const xOf = (at) => layout.xAt(at, view.nx);
+    for (const tick of ticks.values()) {
+      if (tick.kind === "x") tick.label.setAttribute("x", xOf(tick.value).toFixed(1));
+      else {
+        const at = layout.yf(classFrac(view, tick.value)).toFixed(1);
+        tick.line.setAttribute("y1", at);
+        tick.line.setAttribute("y2", at);
+        tick.label.setAttribute("y", at);
+      }
+      tick.node.setAttribute("opacity", alphaOf(tick).toFixed(3));
+    }
+    if (e >= 1) prune();
+
+    const shown = steps.map((list) => upTo(list.map((s, k) => ({ n: CLASS_N_MIN + k, f: classFrac(view, s) })), view.nx));
+    const ends = shown.map((list, i) => layout.yf(Math.max(0, Math.min(1, list[list.length - 1].f))) - i * 1e-3);
     const placed = placeLabels(layout, words, ends);
-    fracs.forEach((list, i) => {
+    shown.forEach((list, i) => {
       const it = placed.items[i];
       const part = parts[i];
-      part.path.setAttribute("points", clipRising(list, CAP).map((p) => `${x(p.n).toFixed(1)},${layout.yf(p.f).toFixed(1)}`).join(" "));
-      part.dot.setAttribute("cy", layout.yf(Math.min(list[list.length - 1].f, CAP)).toFixed(1));
+      const endF = list[list.length - 1].f;
+      part.path.setAttribute("points", clipRising(list, CAP).map((p) => `${xOf(p.n).toFixed(1)},${layout.yf(p.f).toFixed(1)}`).join(" "));
+      part.dot.setAttribute("cy", layout.yf(Math.min(endF, CAP)).toFixed(1));
       part.text.setAttribute("x", it.x);
       part.text.setAttribute("y", it.y.toFixed(1));
       part.leader.setAttribute("x1", it.end.x);
       part.leader.setAttribute("y1", it.end.y.toFixed(1));
       part.leader.setAttribute("x2", it.x - 3);
       part.leader.setAttribute("y2", it.y.toFixed(1));
-      part.leader.setAttribute("opacity", it.leader && list[list.length - 1].f <= 1 ? 1 : 0);
+      part.leader.setAttribute("opacity", it.leader && endF <= 1 ? 1 : 0);
     });
     placed.words.forEach((w, i) => {
       wordNodes[i].setAttribute("x", w.x);
@@ -240,18 +283,23 @@ export const drawClassChart = (host, ctx, n = classN, opts = {}) => {
     });
   };
 
-  const motion = createMotion(classView(st.scale, st.n, st.zoom), paint, lerpClassView, opts.motion);
-  paint(motion.value());
+  const first = classView(st.scale, st.n, st.zoom);
+  const motion = createMotion(first, paint, lerpClassView, opts.motion);
+  retick(first, true);
+  paint(first, 1);
   label();
   host.replaceChildren(svgNode);
 
-  const retarget = (instant) => motion.goTo(classView(st.scale, st.n, st.zoom), instant);
+  const retarget = (instant) => {
+    const target = classView(st.scale, st.n, st.zoom);
+    retick(target, instant || motion.reduced());
+    motion.goTo(target, instant);
+  };
   const state = () => ({ n: st.n, scale: st.scale, zoom: st.zoom, canZoomIn: st.zoom < maxZoom(st.n), canZoomOut: st.zoom > 0 });
   return {
     move(at) {
       st.n = at;
       st.zoom = clampZoom(at, st.zoom);
-      paint(motion.value());
       retarget(st.scale === "log");
     },
     setScale(scale) {

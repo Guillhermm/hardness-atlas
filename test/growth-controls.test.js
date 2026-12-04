@@ -61,21 +61,62 @@ test("the caption and the chart name follow the scale", () => {
   assert.equal(chartNode(root).attrs["aria-label"], translate("en", "ui.views.growth.cls.chartLabelLinear"));
 });
 
-test("on the real scale the height follows the slider: n! leaves the top at n = 10, 2ⁿ lies flat at n = 20", () => {
+test("on the real scale both axes follow the slider: every curve ends at the right edge, inside the plot", () => {
   const root = mount("en", { classN: 10 });
   scaleSwitch(root).children[1].click();
   const layout = growth.classLayout(640, 400);
-  const paths = byClass(root, "cg-path");
+  const right = layout.m.left + layout.plotW;
   const bottom = layout.m.top + layout.plotH;
-  assert.ok(lastY(paths[6]) < layout.m.top, "n! is cut at the top");
-  assert.ok(paths[6].attrs.points.split(" ").length < 20, "and does not run on past it");
-  assert.equal(paths[0].attrs.points.split(" ").length, 20);
+  const paths = byClass(root, "cg-path");
+  const last = (path) => path.attrs.points.split(" ").at(-1).split(",").map(Number);
+  paths.forEach((path, i) => {
+    assert.equal(path.attrs.points.split(" ").length, 10, `curve ${i} runs to n = 10 and no further`);
+    const [x, y] = last(path);
+    assert.equal(x, right);
+    assert.ok(y >= layout.m.top && y <= bottom + 0.1, `curve ${i} ends inside the plot`);
+  });
   const dots = byClass(root, "cg-marker-dot");
-  assert.ok(Number(dots[6].attrs.cy) >= layout.m.top - 0.01, "the marker dot of the tallest curve is inside the chart");
+  assert.ok(Math.abs(last(paths[6])[1] - Number(dots[6].attrs.cy)) < 0.1, "the marker sits on the end of n!");
   slider(root).value = "20";
   slider(root).dispatch("input");
-  assert.ok(bottom - lastY(paths[5]) < 1, "2ⁿ at n = 20 is flat against the bottom");
-  assert.ok(Number(dots[6].attrs.cy) >= layout.m.top - 0.01);
+  assert.equal(paths[5].attrs.points.split(" ").length, 20);
+  assert.ok(bottom - last(paths[5])[1] < 1, "2ⁿ at n = 20 is flat against the bottom");
+  assert.ok(last(paths[6])[1] - layout.m.top < 0.15 * layout.plotH, "n! reaches the top");
+});
+
+test("at rest exactly one set of gridlines is drawn, all at full opacity, after any move, scale switch or zoom", () => {
+  const root = mount("en", { classN: 10 });
+  const ticksOf = () => root.find((el) => el.tag === "g" && el.isConnected && el.children.some((c) => (c.attrs.class ?? "") === "cg-tick"));
+  const check = (what) => {
+    const groups = ticksOf();
+    assert.ok(groups.length > 0, what);
+    for (const g of groups) assert.equal(g.attrs.opacity, "1.000", `${what}: ${g.textContent}`);
+    const y = groups.filter((g) => g.children.length === 2).map((g) => g.textContent);
+    assert.equal(new Set(y).size, y.length, `${what}: no label twice`);
+  };
+  check("log");
+  scaleSwitch(root).children[1].click();
+  check("real n = 10");
+  for (const n of [3, 7, 13, 18, 20]) {
+    slider(root).value = String(n);
+    slider(root).dispatch("input");
+    check(`real n = ${n}`);
+  }
+  zoomGroup(root).children[0].click();
+  check("zoomed");
+  scaleSwitch(root).children[0].click();
+  check("back to log");
+  assert.deepEqual(ticksOf().filter((g) => g.children.length === 2).map((g) => g.textContent), ["1", "10⁶", "10¹²", "10¹⁸"]);
+});
+
+test("the x axis labels follow the right edge on the real scale", () => {
+  const root = mount("en", { classN: 20 });
+  const xs = () => root.find((el) => el.tag === "g" && el.isConnected && el.children.length === 1 && (el.children[0].attrs.class ?? "") === "cg-tick").map((g) => g.textContent).sort((a, b) => a - b);
+  assert.deepEqual(xs(), ["1", "5", "10", "15", "20"]);
+  scaleSwitch(root).children[1].click();
+  slider(root).value = "5";
+  slider(root).dispatch("input");
+  assert.deepEqual(xs(), ["1", "2", "3", "4", "5"]);
 });
 
 test("zoom steps in and out, aria-disabled marks the limits, and a deep zoom is pulled back when n shrinks", () => {
@@ -88,15 +129,15 @@ test("zoom steps in and out, aria-disabled marks the limits, and a deep zoom is 
   const flat = paths[2].attrs.points;
   zoomIn.click();
   assert.deepEqual([zoomIn, zoomOut, zoomReset].map((b) => b.attrs["aria-disabled"]), ["false", "false", "false"]);
-  for (let i = 0; i < 12; i++) zoomIn.click();
+  for (let i = 0; i < 20; i++) zoomIn.click();
   assert.notEqual(paths[2].attrs.points, flat, "at the deepest zoom O(n) has left the floor");
   assert.equal(zoomIn.attrs["aria-disabled"], "true", "stops before the floor");
   slider(root).value = "5";
   slider(root).dispatch("input");
-  assert.deepEqual([zoomIn, zoomOut, zoomReset].map((b) => b.attrs["aria-disabled"]), ["true", "true", "true"], "at n = 5 the height is already at its floor, so the deep zoom is pulled back to none");
+  assert.deepEqual([zoomIn, zoomOut, zoomReset].map((b) => b.attrs["aria-disabled"]), ["true", "false", "false"], "at n = 5 only one zoom level fits above the floor, so the deep zoom is pulled back to it");
   slider(root).value = "20";
   slider(root).dispatch("input");
-  assert.deepEqual([zoomIn, zoomOut, zoomReset].map((b) => b.attrs["aria-disabled"]), ["false", "true", "true"]);
+  assert.deepEqual([zoomIn, zoomOut, zoomReset].map((b) => b.attrs["aria-disabled"]), ["false", "false", "false"]);
 });
 
 test("back on the log scale the chart is the fixed frame again, whatever n and zoom were", () => {
@@ -132,4 +173,26 @@ test("labels keep clear of each other on the real scale at every n, narrow and w
       boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b), `${width} n ${n}`)));
     }
   }
+});
+
+test("a scale change fades the old gridlines out and the new ones in with the tween, and leaves one set", () => {
+  let clock = 0;
+  const queue = [];
+  const host = h("div");
+  const motion = { reduced: () => false, now: () => clock, raf: (fn) => queue.push(fn), cancel: () => {}, duration: 400 };
+  const chart = growth.drawClassChart(host, ctxFor("en"), 10, { motion });
+  const yGroups = () => host.find((el) => el.tag === "g" && el.isConnected && el.children.length === 2 && (el.children[1].attrs.class ?? "") === "cg-tick");
+  const opacityOf = (text) => Number(yGroups().find((g) => g.textContent === text).attrs.opacity);
+  assert.ok(yGroups().every((g) => g.attrs.opacity === "1.000"));
+  chart.setScale("linear");
+  clock = 100;
+  queue.shift()();
+  const old = opacityOf("10¹⁸");
+  const fresh = opacityOf("0");
+  assert.ok(old > 0.05 && old < 0.95, "the old set is mid-fade");
+  assert.ok(Math.abs(old + fresh - 1) < 1e-6, "out and in move together, on the same progress");
+  clock = 1000;
+  queue.shift()();
+  assert.ok(yGroups().every((g) => g.attrs.opacity === "1.000"));
+  assert.equal(yGroups().some((g) => g.textContent === "10¹⁸"), false, "the log gridlines are gone");
 });

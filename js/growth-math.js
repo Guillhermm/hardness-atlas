@@ -134,16 +134,20 @@ export const stepsText = (lang, value, sciFrom = 1e15) => {
 
 export const gridLabel = (exponent) => (exponent === 0 ? '1' : `10${superscript(exponent)}`);
 
-// Scale of the by-complexity chart. "log" is the fixed 1 to 10¹⁹ axis. "linear" is the real one: its height follows the
-// slider, fitting the tallest curve at n (with headroom), so the exponentials visibly take over as n grows. Each zoom
-// step shows a hundredth of that height, which is the only way to see the small curves next to n!.
+// Scale of the by-complexity chart. "log" is the fixed frame: n = 1 to 20, 1 step to 10¹⁹. "linear" is the real scale, and
+// both of its axes follow the slider: x runs from 1 to n and y from 0 to the tallest curve at n (with headroom), so every
+// curve ends inside the plot and dragging n makes the exponentials take off. Each zoom step shows a tenth of that height,
+// down to a floor, which is the only way to see the small curves next to n!.
 export const CLASS_SCALES = Object.freeze(['log', 'linear']);
 export const LINEAR_HEADROOM = 1.1;
 export const LINEAR_FLOOR = 10;
-export const ZOOM_FACTOR = 100;
+export const ZOOM_FACTOR = 10;
+// Below n = 5 the real x axis stays at 1 to 5: 2ⁿ and n! are not yet above n², and the labels at the right edge rely on
+// the exponential curves ending above the polynomial ones.
+export const LINEAR_N_MIN = 5;
 
 export const classPeak = (n) => Math.max(...CLASS_CURVES.map((c) => classSteps(c, n)));
-export const linearFit = (n) => classPeak(n) * LINEAR_HEADROOM;
+export const linearFit = (n) => classPeak(Math.max(n, LINEAR_N_MIN)) * LINEAR_HEADROOM;
 
 // Deepest zoom level at which the height is still above the floor.
 export const maxZoom = (n) => {
@@ -156,35 +160,43 @@ export const clampZoom = (n, k) => Math.max(0, Math.min(k, maxZoom(n)));
 // log10 of the linear axis height at input size n and zoom level k.
 export const linearTopExp = (n, k) => Math.log10(Math.max(linearFit(n) / ZOOM_FACTOR ** clampZoom(n, k), k > 0 ? LINEAR_FLOOR : 0));
 
-// A chart view is {mix, lt}: mix runs from 0 (log) to 1 (linear), lt is log10 of the linear height. Position of a step
-// count along the axis, 0 at the bottom and 1 at the top, blends the two scales so a curve can morph between them.
-export const classView = (scale, n, k) => ({ mix: scale === 'linear' ? 1 : 0, lt: linearTopExp(n, k) });
+// A chart view is {mix, lt, nx}: mix runs from 0 (log) to 1 (linear), lt is log10 of the linear height and nx is the n at
+// the right edge. Position of a step count along the axis, 0 at the bottom and 1 at the top, blends the two scales so a
+// curve can morph between them.
+export const classView = (scale, n, k) => (scale === 'linear'
+  ? { mix: 1, lt: linearTopExp(n, k), nx: Math.max(n, LINEAR_N_MIN) }
+  : { mix: 0, lt: linearTopExp(n, k), nx: CLASS_N_MAX });
 export const classFrac = (view, steps) => {
   const logPos = steps > 1 ? Math.log10(steps) / CLASS_AXIS_MAX : 0;
   return (1 - view.mix) * logPos + view.mix * (steps / 10 ** view.lt);
 };
-export const lerpClassView = (a, b, e) => ({ mix: a.mix + (b.mix - a.mix) * e, lt: a.lt + (b.lt - a.lt) * e });
+export const lerpClassView = (a, b, e) => ({ mix: a.mix + (b.mix - a.mix) * e, lt: a.lt + (b.lt - a.lt) * e, nx: a.nx + (b.nx - a.nx) * e });
 
-// Gridlines of the linear axis at 1, 2 and 5 times a power of ten. A step is fully drawn while it gives 3 to 7 lines and
-// fades out toward 2 and 10, so ticks come and go gradually as the height changes. Weight is 0 to 1; 0 is always there.
-const LINEAR_STEPS = [1, 2, 5];
-const stepWeight = (count, step) => Math.min(step > 1 ? Math.max(0, count - 2) : 1, Math.max(0, (8 - count) / 2), 1);
-export const linearTicks = (lt) => {
-  const top = 10 ** lt;
-  const found = new Map([[0, 1]]);
-  for (let e = Math.max(0, Math.floor(lt) - 2); e <= Math.floor(lt); e++) {
-    for (const m of LINEAR_STEPS) {
+// One set of gridlines for an axis running from 0 to `top`: the step (1, 2 or 5 times a power of ten, at least 1) that
+// gives the count nearest to four lines.
+export const niceStep = (top) => {
+  let best = 1;
+  let bestGap = Infinity;
+  for (let e = 0; 10 ** e <= top * 10; e++) {
+    for (const m of [1, 2, 5]) {
       const step = m * 10 ** e;
-      const weight = stepWeight(top / step, step);
-      if (weight < 0.02) continue;
-      for (let i = 1; i * step <= top * 1.0001; i++) {
-        const value = Number((i * step).toPrecision(12));
-        found.set(value, Math.max(found.get(value) ?? 0, weight));
+      const gap = Math.abs(Math.log(top / step / 4));
+      if (gap < bestGap) {
+        best = step;
+        bestGap = gap;
       }
     }
   }
-  return [...found].map(([value, weight]) => ({ value, weight }));
+  return best;
 };
+export const niceTicks = (top) => {
+  const step = niceStep(top);
+  const out = [0];
+  for (let i = 1; i * step <= top * 1.0001; i++) out.push(Number((i * step).toPrecision(12)));
+  return out;
+};
+// The n labels under the x axis: n = 1 and the multiples of a nice step up to the right edge.
+export const nTicks = (nx) => [1, ...niceTicks(nx).filter((v) => v > 1.5)];
 
 // The label of a linear gridline: whole numbers up to a million, then 5 × 10¹².
 export const linearTickText = (lang, value) => {
