@@ -43,7 +43,7 @@ export default {
       intro: "Each icon is a real problem. Click one to see what it asks and what it costs.",
       gotIt: "Got it",
       sectionLabel: "Map of the classes",
-      sheet: "Sheet 1 · Decision problems, assuming P ≠ NP",
+      sheet: "P vs NP · decision problems",
       showAll: "Show all reductions",
       swipeHint: "Swipe to see NP",
       svgLabel: "Diagram of the classes P, NP, NP-complete and NP-hard with problems placed on it",
