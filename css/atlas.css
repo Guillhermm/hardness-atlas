@@ -83,9 +83,8 @@ a:hover { text-decoration-color: var(--witness-ink); }
   .nav a { min-height: 2.75rem; white-space: nowrap; }
   .icon-btn { width: 2.75rem; height: 2.75rem; }
 }
-.unreviewed { border-left: var(--bw-strong) solid var(--witness-ink); padding-left: 0.8rem; font-size: 0.92rem; color: var(--muted); }
 .textlink { border: 0; background: none; padding: 0; text-decoration: underline; color: var(--ink); font-size: inherit; }
-.view[hidden], .unreviewed[hidden] { display: none; }
+.view[hidden] { display: none; }
 .view h1:focus, .view h2:focus { outline: none; }
 main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 /* Scrollbars: a thin ink thumb on no track, the same everywhere (page, panels, popovers, scrolling rows). */

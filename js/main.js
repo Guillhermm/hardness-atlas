@@ -26,7 +26,6 @@ const applyStatic = () => {
   document.querySelector('meta[name="description"]')?.setAttribute("content", t("ui.description"));
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n, {}, el.textContent);
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria, {}, el.getAttribute("aria-label")));
-  $("unreviewed").hidden = isReviewed(lang);
 };
 
 // `moved` is true when the view changed, so a language switch re-renders in place without jumping to the top.
@@ -96,7 +95,6 @@ const boot = async () => {
     navigatorLanguages: navigator.languages?.length ? navigator.languages : [navigator.language],
   });
   applyStatic();
-  $("to-english").addEventListener("click", () => setLanguage(FALLBACK_LANGUAGE));
   addEventListener("hashchange", () => renderView());
   renderView({ moved: false });
 };

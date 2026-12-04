@@ -12,8 +12,6 @@ export default {
       history: "History",
     },
     language: { unreviewedSuffix: "translation not reviewed" },
-    unreviewed: "This translation has not been reviewed yet. Some text may be wrong or still in English.",
-    switchToEnglish: "Read in English",
     settings: {
       open: "Settings",
       title: "Settings",

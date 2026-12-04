@@ -95,7 +95,6 @@ export const createSettings = (options) => {
         options.setLanguage(code);
         redraw(`[data-group="language"] [aria-checked="true"]`);
       }))),
-      options.isReviewed(current) ? null : h("p", { class: "unreviewed", role: "note" }, t("ui.unreviewed")),
       group("set-theme", t("ui.settings.theme"), "theme", THEMES.map((value) => radio(value, value === theme, t(`ui.settings.themes.${value}`), (picked) => {
         options.setTheme(picked);
         redraw(`[data-group="theme"] [aria-checked="true"]`);
