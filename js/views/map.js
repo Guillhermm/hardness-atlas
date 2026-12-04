@@ -46,6 +46,26 @@ export const fitViewBox = (w, hgt) => {
   return `${r((CONTENT.w - vw) / 2)} ${r((CONTENT.h - vh) / 2)} ${r(vw)} ${r(vh)}`;
 };
 
+// Drawing scale of the map in a w x h box, as fitViewBox lays it out.
+export const drawingScale = (w, hgt) => (w > 0 && hgt > 0 ? Math.min(w / CONTENT.w, hgt / CONTENT.h) : 0);
+
+// A nudge, not a match: past this the toolbar reads oversized next to the page it came from.
+export const FULLSCREEN_ZOOM_MAX = 1.15;
+
+// In full screen the map grows; the toolbar grows by the same ratio so the two keep the proportion they had on the page,
+// but never past widthRoom (screen width over the toolbar's one-line width), where it would wrap to two lines.
+export const fullscreenZoom = (pageScale, screenScale, widthRoom = Infinity) =>
+  pageScale > 0 && screenScale > 0 ? Math.max(1, Math.min(FULLSCREEN_ZOOM_MAX, widthRoom, screenScale / pageScale)) : 1;
+
+// Width the toolbar needs on one line at zoom 1: its children, the gaps between them and its side padding.
+const oneLineWidth = (bar) => {
+  const style = getComputedStyle(bar);
+  const kids = [...bar.children];
+  const gap = Number.parseFloat(style.columnGap) || 0;
+  return kids.reduce((sum, kid) => sum + kid.offsetWidth, 0) + gap * Math.max(0, kids.length - 1)
+    + (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
+};
+
 // A "via ..." label needs room: on a short edge it lands on the nodes, and with every edge drawn the labels pile up.
 export const showEdgeLabel = ({ x1, y1, x2, y2 }, showAll) => !showAll && Math.hypot(x2 - x1, y2 - y1) >= SHORT_EDGE;
 
@@ -454,6 +474,7 @@ export const render = (root, ctx) => {
 
   // The container that holds the whole frame goes full screen, not the frame itself: the layout switches below are
   // container queries on it, so inside full screen they follow the screen and not the page it came from.
+  let pageScale = 0;
   const fullscreenButton = h("button", {
     type: "button",
     class: "icon-btn tool",
@@ -461,12 +482,18 @@ export const render = (root, ctx) => {
     "aria-label": t("ui.map.fullscreen.button"),
     title: t("ui.map.fullscreen.enter"),
     onclick: () => {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else host.requestFullscreen?.()?.catch?.(() => {});
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      pageScale = drawingScale(mapArea.clientWidth, mapArea.clientHeight);
+      host.requestFullscreen?.()?.catch?.(() => {});
     },
   });
   const syncFullscreen = () => {
     const on = document.fullscreenElement === host;
+    if (on) {
+      const screen = drawingScale(globalThis.innerWidth, globalThis.innerHeight - toolbar.offsetHeight);
+      host.style.setProperty("--fs-zoom", String(fullscreenZoom(pageScale, screen, globalThis.innerWidth / oneLineWidth(toolbar))));
+    }
+    else host.style.removeProperty("--fs-zoom");
     fullscreenButton.setAttribute("aria-pressed", String(on));
     fullscreenButton.setAttribute("title", t(on ? "ui.map.fullscreen.exit" : "ui.map.fullscreen.enter"));
     fullscreenButton.replaceChildren(on ? collapseIcon() : expandIcon());

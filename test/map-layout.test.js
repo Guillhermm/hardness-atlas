@@ -50,3 +50,24 @@ test("the dock stacks below 59rem (a 23rem panel would leave the map under 36rem
   assert.match(css, /@container \(max-width: 44rem\) \{\s*\.map-area \{ overflow-x: auto/);
   assert.match(css, /\.map-area\[data-more\] \{[^}]*mask-image/);
 });
+
+test("full screen grows the toolbar by the map's own growth, within 1x to 1.15x", async () => {
+  const { drawingScale, fullscreenZoom } = await import("../js/views/map.js");
+  assert.equal(drawingScale(1000, 640), 1);
+  assert.equal(drawingScale(2000, 640), 1);
+  assert.equal(drawingScale(0, 640), 0);
+  assert.equal(fullscreenZoom(1, 1.1), 1.1);
+  assert.equal(fullscreenZoom(0.8, 1.2), 1.15);
+  assert.equal(fullscreenZoom(1, 0.9), 1);
+  assert.equal(fullscreenZoom(0.5, 2), 1.15);
+  assert.equal(fullscreenZoom(0, 2), 1);
+  assert.equal(fullscreenZoom(1, 1.6, 1.05), 1.05);
+  assert.equal(fullscreenZoom(1, 1.6, 0.9), 1);
+});
+
+test("the map toolbar's P = NP switch is as tall as the buttons beside it, and the bar keeps its padding", () => {
+  const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
+  assert.match(css, /\.toolbar \.switch button \{ min-height: calc\(2\.5rem - 0\.25rem - 2 \* var\(--bw\)\)/);
+  assert.match(css, /\.toolbar \{ padding-block: 0\.765rem; \}/);
+  assert.match(css, /\.dock-host:fullscreen \.toolbar \{ zoom: var\(--fs-zoom, 1\); \}/);
+});
