@@ -157,7 +157,7 @@ export default {
       growth: {
         title: "La velocidad del crecimiento",
         intro: "Cómo crece el trabajo con el tamaño de la entrada, en fórmulas y en tiempo de reloj.",
-        tabs: { label: "Gráfico", raw: "n² vs 2ⁿ vs n!", cls: "Por complejidad" },
+        tabs: { label: "Gráfico", raw: "Por tiempo", cls: "Por complejidad" },
         n: "n =",
         rate: "10⁹ pasos por segundo",
         rawNote: "Las rutas del agente viajero suman (n − 1)!/2, que crece como n!.",

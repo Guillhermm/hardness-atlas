@@ -56,7 +56,7 @@ test("growth: tablist with roving tabindex, arrows wrap, Home and End jump, pane
   assert.equal(root.find((el) => el.attrs.role === "tablist").length, 1);
   assert.deepEqual([raw.attrs["aria-selected"], raw.attrs.tabindex, cls.attrs["aria-selected"], cls.attrs.tabindex], ["true", "0", "false", "-1"]);
   assert.deepEqual([panelRaw.hidden, panelCls.hidden], [false, true]);
-  assert.equal(raw.textContent, "n² vs 2ⁿ vs n!");
+  assert.equal(raw.textContent, "By time");
   assert.equal(cls.textContent, "By complexity");
 
   const press = (tab, key) => {

@@ -157,7 +157,7 @@ export default {
       growth: {
         title: "How fast things grow",
         intro: "How fast the work grows with input size, as formulas and as clock time.",
-        tabs: { label: "Chart", raw: "n² vs 2ⁿ vs n!", cls: "By complexity" },
+        tabs: { label: "Chart", raw: "By time", cls: "By complexity" },
         n: "n =",
         rate: "10⁹ steps per second",
         rawNote: "Salesman routes number (n − 1)!/2, which grows like n!.",
