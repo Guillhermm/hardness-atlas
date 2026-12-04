@@ -436,10 +436,8 @@ export const render = (root, ctx) => {
   const legend = h("div", { class: "legend" }, ["p", "np", "gray", "npc", "nph"].map((c) =>
     h("div", {}, h("span", { class: `sw ${c}` }), h("span", {}, h("b", {}, t(`ui.map.legend.${c}.title`)), ": ", t(`ui.map.legend.${c}.text`)))));
 
-  const hero = h("header", { class: "hero" },
-    h("span", { class: "eyebrow" }, t("ui.map.eyebrow")),
-    h("h1", { tabindex: -1 }, t("ui.map.h1.a"), " ", h("em", {}, t("ui.map.h1.em")), " ", t("ui.map.h1.b")),
-  );
+  // The question itself lives in the About dialog; the map's heading is for screen readers and focus.
+  const heading = h("h2", { class: "visually-hidden", tabindex: -1 }, t("ui.views.map.title"));
 
   const toolbar = h("div", { class: "toolbar" },
     h("span", { class: "eyebrow sheet-title" }, t("ui.map.sheet")),
@@ -458,7 +456,7 @@ export const render = (root, ctx) => {
     if (event.target === dock && /^grid-template/.test(event.propertyName)) settle();
   });
 
-  const parts = [hero];
+  const parts = [heading];
   if (introVisible(ctx.prefs, intro)) {
     intro.shown = true;
     if (!ctx.prefs.introSeen) {
@@ -469,7 +467,7 @@ export const render = (root, ctx) => {
       h("button", { type: "button", class: "ghost got-it", onclick: (event) => {
         intro.dismissed = true;
         event.currentTarget.closest(".intro").remove();
-        hero.querySelector("h1").focus();
+        heading.focus();
       } }, t("ui.map.gotIt"))));
   }
 

@@ -1,4 +1,5 @@
 import { FALLBACK_LANGUAGE, LANGUAGES, isReviewed, languageName, loadLocale, pickLanguage, translateOr } from "./i18n.js";
+import { createAbout } from "./about.js";
 import { browserStorage, loadPreferences, savePreferences, setTheme } from "./preferences.js";
 import { START_VIEW, VIEWS, parseHash } from "./router.js";
 import { requestTwins } from "./selection.js";
@@ -67,6 +68,8 @@ const setLanguage = (code) => {
   applyStatic();
   renderView({ moved: false });
 };
+
+createAbout({ trigger: $("about"), t: (key, params) => t(key, params) });
 
 createSettings({
   gear: $("settings"),

@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { THEME_COLORS, applyTheme, radioTarget, themeColorPlan, trapTarget, watchSystemTheme } from "../js/settings.js";
+import { trapTarget } from "../js/modal.js";
+import { THEME_COLORS, applyTheme, radioTarget, themeColorPlan, watchSystemTheme } from "../js/settings.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -98,10 +99,11 @@ test("main applies the theme before anything else runs", () => {
   assert.match(statements[0], /^applyTheme\(document, prefs\.theme\)/);
 });
 
-test("the modal declares its dialog semantics and moves no focus away from the gear on close", () => {
-  const src = read("js/settings.js");
+test("settings opens through the shared modal, which owns the dialog semantics", () => {
+  assert.match(read("js/settings.js"), /createModal\(\{\s*trigger: gear/);
+  const src = read("js/modal.js");
   assert.match(src, /role: "dialog"/);
   assert.match(src, /"aria-modal": "true"/);
-  assert.match(src, /gear\.focus\(\)/);
+  assert.match(src, /trigger\.focus\(\)/);
   assert.match(src, /"Escape"/);
 });

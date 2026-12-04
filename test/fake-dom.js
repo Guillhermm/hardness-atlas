@@ -107,6 +107,21 @@ export class El {
     this.children = [new Text(value)];
   }
 
+  remove() {
+    this.isConnected = false;
+  }
+
+  // Only what the modal asks for: ".class", and every button or link for the focus trap.
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+
+  querySelectorAll(selector) {
+    if (selector.startsWith(".")) return this.find((el) => (el.attrs.class ?? "").split(" ").includes(selector.slice(1)));
+    if (selector.startsWith("button")) return this.find((el) => el.tag === "button" || (el.tag === "a" && el.attrs.href));
+    return [];
+  }
+
   find(test, out = []) {
     for (const child of this.children) {
       if (child instanceof El) {
@@ -128,6 +143,10 @@ export const installDom = () => {
     documentElement: new El("html"),
     createElement: (tag) => new El(tag),
     createElementNS: (ns, tag) => new El(tag),
+    body: new El("body"),
+    listeners: {},
+    addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
+    removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] ?? []).filter((f) => f !== fn); },
   };
   globalThis.addEventListener = () => {};
   globalThis.removeEventListener = () => {};

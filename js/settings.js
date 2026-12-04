@@ -1,5 +1,6 @@
 import { h } from "./dom.js";
 import { THEMES } from "./preferences.js";
+import { createModal } from "./modal.js";
 import { languageButtons } from "./shell.js";
 
 // Same values as --paper in css/atlas.css and the two theme-color metas in index.html; a test keeps them equal.
@@ -46,25 +47,10 @@ export const radioTarget = (key, index, count) => {
   return null;
 };
 
-// Tab inside a modal: where focus must jump to, or null when the browser can move it by itself.
-// index is the position of the focused element among the focusable ones, -1 when focus is outside.
-export const trapTarget = (count, index, shift) => {
-  if (count <= 0) return null;
-  if (index < 0) return shift ? count - 1 : 0;
-  if (!shift && index === count - 1) return 0;
-  if (shift && index === 0) return count - 1;
-  return null;
-};
-
-const FADE_MS = 200;
-
-const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-
 // options: gear (the button that opens it), t, languages, getLanguage, setLanguage, nameOf, isReviewed, getTheme, setTheme.
 // A language switch re-renders the whole page behind the dialog; the dialog redraws in place and keeps focus on the choice.
 export const createSettings = (options) => {
   const { gear } = options;
-  let scrim = null;
 
   const radio = (value, checked, content, onPick) => h("button", {
     type: "button",
@@ -117,63 +103,16 @@ export const createSettings = (options) => {
     ];
   };
 
-  const build = () => {
-    const t = options.t;
-    const closeButton = h("button", { type: "button", class: "icon-btn", "aria-label": t("ui.settings.close"), onclick: () => close() }, "×");
-    const dialog = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "set-title" },
-      h("div", { class: "modal-head" }, h("h2", { id: "set-title" }, t("ui.settings.title")), closeButton),
-      h("div", { class: "modal-body" }, body()),
-      h("div", { class: "modal-foot" }, h("button", { type: "button", class: "primary", onclick: () => close() }, t("ui.settings.done"))));
-    dialog.addEventListener("keydown", (event) => {
-      if (event.key !== "Tab") return;
-      const focusable = [...dialog.querySelectorAll("button:not([tabindex='-1'])")];
-      const target = trapTarget(focusable.length, focusable.indexOf(document.activeElement), event.shiftKey);
-      if (target === null) return;
-      event.preventDefault();
-      focusable[target].focus();
-    });
-    return dialog;
-  };
+  const modal = createModal({
+    trigger: gear,
+    id: "set",
+    title: () => options.t("ui.settings.title"),
+    closeLabel: () => options.t("ui.settings.close"),
+    doneLabel: () => options.t("ui.settings.done"),
+    body,
+    focus: '[data-group="language"] [aria-checked="true"]',
+  });
+  const redraw = (selector) => modal.redraw(selector);
 
-  // Rebuilds the dialog text and controls (language changed, or a choice moved) and puts focus back on `focusSelector`.
-  const redraw = (focusSelector) => {
-    if (!scrim) return;
-    scrim.replaceChildren(build());
-    scrim.querySelector(focusSelector)?.focus();
-  };
-
-  // Capture phase, so Escape is claimed before the map's own handler can read it as "deselect".
-  const onKeydown = (event) => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    close();
-  };
-
-  const open = () => {
-    if (scrim) return;
-    scrim = h("div", { class: "scrim", onclick: (event) => { if (event.target === scrim) close(); } });
-    scrim.append(build());
-    document.body.append(scrim);
-    gear.setAttribute("aria-expanded", "true");
-    document.addEventListener("keydown", onKeydown, true);
-    // Two frames: the first paints the hidden state so the fade and the rise have something to start from.
-    requestAnimationFrame(() => requestAnimationFrame(() => scrim?.classList.add("open")));
-    scrim.querySelector('[data-group="language"] [aria-checked="true"]')?.focus();
-  };
-
-  const close = () => {
-    if (!scrim) return;
-    const leaving = scrim;
-    scrim = null;
-    document.removeEventListener("keydown", onKeydown, true);
-    gear.setAttribute("aria-expanded", "false");
-    gear.focus();
-    leaving.classList.remove("open");
-    if (prefersReducedMotion()) leaving.remove();
-    else setTimeout(() => leaving.remove(), FADE_MS);
-  };
-
-  gear.addEventListener("click", () => (scrim ? close() : open()));
-
-  return { open, close, isOpen: () => scrim !== null };
+  return { open: modal.open, close: modal.close, isOpen: modal.isOpen };
 };
