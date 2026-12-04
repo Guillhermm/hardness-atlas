@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { infoState } from "../js/panel.js";
 import {
-  clearTwin, getSelected, getTwin, isPanelOpen, requestTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin,
+  clearTwin, closeTwins, getSelected, getSlot, getTwin, isPanelOpen, openTwins, requestTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin,
 } from "../js/selection.js";
 
 test("nothing is selected at first, ids are validated, and selecting opens the panel", () => {
@@ -51,4 +51,29 @@ test("info button: disabled with no selection, pressed only while the panel is o
   assert.deepEqual(infoState({ selected: null, panelOpen: true }), { disabled: true, pressed: false, dot: false });
   assert.deepEqual(infoState({ selected: "sat", panelOpen: true }), { disabled: false, pressed: true, dot: true });
   assert.deepEqual(infoState({ selected: "sat", panelOpen: false }), { disabled: false, pressed: false, dot: true });
+});
+
+test("the side slot holds one content: twins and info replace each other, null clears only the selection", () => {
+  setSelected(null);
+  closeTwins();
+  assert.equal(getSlot(), null);
+  setSelected("clique");
+  assert.equal(getSlot(), "info");
+  openTwins();
+  assert.equal(getSlot(), "twins");
+  assert.equal(getSelected(), "clique");
+  setPanelOpen(true);
+  assert.equal(getSlot(), "info");
+  openTwins();
+  setSelected("sat");
+  assert.equal(getSlot(), "info");
+  openTwins();
+  setSelected(null);
+  assert.equal(getSlot(), "twins");
+  closeTwins();
+  assert.equal(getSlot(), null);
+  openTwins();
+  setPanelOpen(true);
+  assert.equal(getSlot(), "twins", "info cannot open without a selection");
+  closeTwins();
 });

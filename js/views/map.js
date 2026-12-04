@@ -6,7 +6,7 @@ import { byId, edgeEnds, related } from "../graph.js";
 import { ICONS, drawIcon } from "../icons.js";
 import { miniIcon } from "../mini-icon.js";
 import { infoState, panelModel } from "../panel.js";
-import { getSelected, getTwin, isPanelOpen, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin } from "../selection.js";
+import { closeTwins, getSelected, getSlot, getTwin, openTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin } from "../selection.js";
 import { introVisible } from "../shell.js";
 import { sourceLine, sourceLink } from "./plate.js";
 
@@ -23,7 +23,6 @@ let swiped = false;
 let frame = 0;
 let observer = null;
 let onKey = null;
-let onPointer = null;
 
 const CONTENT = { w: 1000, h: 640 };
 // Below STACK_REM the panel docks under the map (the map would drop under 36rem beside a 23rem panel);
@@ -63,7 +62,6 @@ export const render = (root, ctx) => {
   cancelAnimationFrame(frame);
   observer?.disconnect();
   if (onKey) document.removeEventListener("keydown", onKey);
-  if (onPointer) document.removeEventListener("pointerdown", onPointer);
 
   const nodes = {};
   const map = svg("svg", {
@@ -181,12 +179,13 @@ export const render = (root, ctx) => {
   };
 
   const status = h("p", { class: "visually-hidden", role: "status", "aria-live": "polite", "aria-atomic": "true" });
-  const panelBody = h("div", { class: "panel-body" });
-  const panel = h("aside", { class: "panel", id: "panel", "aria-label": t("ui.map.panelLabel") },
-    h("div", { class: "panel-in" },
-      h("button", { type: "button", class: "icon-btn panel-close", "aria-label": t("ui.map.closePanel"), onclick: () => deselect() },
-        icon(svg("path", { d: "M6 6l12 12M18 6L6 18" }))),
-      panelBody));
+  const panelBody = h("div", { class: "panel-body", "data-pane": "info" });
+  const twinBody = h("div", { class: "panel-body", "data-pane": "twins", hidden: true });
+  const panelIn = h("div", { class: "panel-in" },
+    h("button", { type: "button", class: "icon-btn panel-close", "aria-label": t("ui.map.closePanel"), onclick: () => closeSlot() },
+      icon(svg("path", { d: "M6 6l12 12M18 6L6 18" }))),
+    panelBody, twinBody);
+  const panel = h("aside", { class: "panel", id: "panel", "aria-label": t("ui.map.panelLabel") }, panelIn);
 
   const linkButton = (id) => h("button", { type: "button", class: "link", onclick: () => select(id, "panel") }, t(`problems.${id}.name`));
   const linkGroup = (label, ids) => ids.length
@@ -260,7 +259,7 @@ export const render = (root, ctx) => {
     "aria-label": t("ui.map.info.button"),
     onclick: () => {
       if (!getSelected()) return;
-      const closing = isPanelOpen();
+      const closing = getSlot() === "info";
       const inPanel = panel.contains(document.activeElement);
       setPanelOpen(!closing);
       syncDock();
@@ -268,18 +267,30 @@ export const render = (root, ctx) => {
     },
   }, icon(svg("circle", { cx: 12, cy: 12, r: 9 }), svg("path", { d: "M12 11v5.5" }), svg("circle", { cx: 12, cy: 7.8, r: 0.7, class: "ico-fill" })));
 
-  // Selection, panel state and the info button all follow from selection.js; this is the one place that reflects it.
+  // The slot, both buttons and the two panes all follow from selection.js; this is the one place that reflects it.
+  // The last content stays in the panel while it slides shut, so a close never shows an empty box.
+  let shown = "info";
   const syncDock = () => {
-    const info = infoState({ selected: getSelected(), panelOpen: isPanelOpen() });
+    const slot = getSlot();
+    const info = infoState({ selected: getSelected(), panelOpen: slot === "info" });
     const was = dock.hasAttribute("data-open");
-    dock.toggleAttribute("data-open", info.pressed);
-    panel.toggleAttribute("inert", !info.pressed);
+    if (slot && slot !== shown) {
+      shown = slot;
+      panelIn.scrollTop = 0;
+    }
+    dock.toggleAttribute("data-open", slot !== null);
+    dock.setAttribute("data-content", shown);
+    panelBody.hidden = shown !== "info";
+    twinBody.hidden = shown !== "twins";
+    panel.setAttribute("aria-label", shown === "twins" ? t("ui.map.twins.title") : t("ui.map.panelLabel"));
+    panel.toggleAttribute("inert", slot === null);
     infoButton.setAttribute("aria-pressed", String(info.pressed));
     infoButton.toggleAttribute("data-dot", info.dot);
     if (info.disabled) infoButton.setAttribute("aria-disabled", "true");
     else infoButton.removeAttribute("aria-disabled");
     infoButton.setAttribute("title", info.disabled ? t("ui.map.info.none") : t("ui.map.info.button"));
-    if (was === info.pressed || !dock.isConnected) return;
+    twinsButton.setAttribute("aria-expanded", String(slot === "twins"));
+    if (was === (slot !== null) || !dock.isConnected) return;
     if (prefersReducedMotion()) settle();
     else {
       moving = true;
@@ -366,16 +377,16 @@ export const render = (root, ctx) => {
     },
   }, t("ui.map.showAll"));
 
-  // Twin pairs: a popover from the toolbar. Picking a pair rings both problems and links them; picking it again clears.
+  // Twin pairs: the second content of the side slot. Picking a pair rings both problems and links them; picking it again clears.
   const twinPicks = [];
   const twinsButton = h("button", {
     type: "button",
     class: "icon-btn tool",
     "aria-expanded": "false",
-    "aria-controls": "twin-pop",
+    "aria-controls": "panel",
     "aria-label": t("ui.map.twins.button"),
     title: t("ui.map.twins.button"),
-    onclick: () => (pop.hidden ? openPop() : closePop(true)),
+    onclick: () => (getSlot() === "twins" ? closeSlot() : showTwins()),
   }, icon(svg("circle", { cx: 7.5, cy: 12, r: 4.5 }), svg("circle", { cx: 16.5, cy: 12, r: 4.5, class: "dashed" })));
 
   const syncTwins = () => {
@@ -392,11 +403,11 @@ export const render = (root, ctx) => {
     status.textContent = now
       ? t("ui.map.twins.shown", { a: t(`problems.${pair.a}.name`), b: t(`problems.${pair.b}.name`) })
       : t("ui.map.twins.cleared");
-    closePop(true);
   };
 
-  const pop = h("div", { class: "pop", id: "twin-pop", role: "group", "aria-label": t("ui.map.twins.title"), hidden: true },
-    h("p", { class: "pop-hint" }, t("ui.map.twins.hint")),
+  twinBody.append(
+    h("h3", { tabindex: -1 }, t("ui.map.twins.title")),
+    h("p", { class: "where" }, t("ui.map.twins.hint")),
     h("ul", { class: "twin-list" }, twins.map((pair) => {
       const pick = h("button", { type: "button", class: "twin-pick", "aria-pressed": "false", "data-twin": pair.id, onclick: () => pickTwin(pair.id) },
         miniIcon(byId(pair.a)),
@@ -406,29 +417,24 @@ export const render = (root, ctx) => {
       return h("li", {}, pick, h("p", { class: "twin-diff" }, t(`twins.${pair.id}`)), sourceLine(ctx, pair.sources));
     })));
 
-  const closePop = (returnFocus) => {
-    if (pop.hidden) return;
-    pop.hidden = true;
-    twinsButton.setAttribute("aria-expanded", "false");
-    document.removeEventListener("pointerdown", onPointer);
-    if (returnFocus) twinsButton.focus();
+  const showTwins = () => {
+    openTwins();
+    syncDock();
+    (twinBody.querySelector('[aria-pressed="true"]') ?? twinBody.querySelector("button"))?.focus({ preventScroll: true });
   };
 
-  const openPop = () => {
-    pop.hidden = false;
-    twinsButton.setAttribute("aria-expanded", "true");
-    onPointer = (event) => {
-      if (!pop.contains(event.target) && !twinsButton.contains(event.target)) closePop(false);
-    };
-    document.addEventListener("pointerdown", onPointer);
-    (pop.querySelector('[aria-pressed="true"]') ?? pop.querySelector("button"))?.focus();
+  // The close button and Escape. Twins hand focus back to their button; info keeps the existing return to the icon.
+  const closeSlot = () => {
+    if (getSlot() === "twins") {
+      closeTwins();
+      syncDock();
+      twinsButton.focus();
+    } else deselect();
   };
 
   onKey = (event) => {
-    if (event.key !== "Escape" || event.defaultPrevented || !root.isConnected || root.hidden) return;
-    if (!pop.hidden) closePop(true);
-    else if (getSelected()) deselect();
-    else return;
+    if (event.key !== "Escape" || event.defaultPrevented || !root.isConnected || root.hidden || !getSlot()) return;
+    closeSlot();
     event.preventDefault();
   };
   document.addEventListener("keydown", onKey);
@@ -444,14 +450,13 @@ export const render = (root, ctx) => {
     h("div", { class: "switch", role: "group", "aria-label": t("ui.map.world.label") },
       worldButton("neq", () => setWorld(false)),
       worldButton("eq", () => setWorld(true))),
-    h("div", { class: "tools" }, allEdges, twinsButton, infoButton),
-    pop);
+    h("div", { class: "tools" }, allEdges, twinsButton, infoButton));
 
   const mapArea = h("div", { class: "map-area" }, map);
   const swipeHint = h("p", { class: "swipe-hint", hidden: swiped }, t("ui.map.swipeHint"));
   mapArea.addEventListener("scroll", syncCue, { passive: true });
-  const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, toolbar, swipeHint, mapArea), panel);
-  const host = h("div", { class: "dock-host" }, dock);
+  const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, swipeHint, mapArea), panel);
+  const host = h("div", { class: "dock-host" }, h("div", { class: "frame" }, toolbar, dock));
   dock.addEventListener("transitionend", (event) => {
     if (event.target === dock && /^grid-template/.test(event.propertyName)) settle();
   });
@@ -488,7 +493,7 @@ export const render = (root, ctx) => {
   observer.observe(host);
   fit();
 
-  if (takeTwinsRequest()) openPop();
+  if (takeTwinsRequest()) showTwins();
 
   // On a phone the drawing is wider than the screen: bring the selection into view without moving the window.
   const selected = getSelected();

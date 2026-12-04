@@ -103,7 +103,7 @@ test("source links open with noopener noreferrer", () => {
 test("the twin-pairs button is a disclosure, not a menu trigger, and every check input has a name or id", () => {
   const map = readFileSync(new URL("../js/views/map.js", import.meta.url), "utf8");
   assert.doesNotMatch(map, /aria-haspopup/);
-  assert.match(map, /"aria-controls": "twin-pop"/);
+  assert.match(map, /"aria-expanded": "false",\s*"aria-controls": "panel"/);
   const check = readFileSync(new URL("../js/views/check.js", import.meta.url), "utf8");
   for (const input of check.matchAll(/h\("input", \{([^}]*)/g)) assert.match(input[1], /\b(name|id):/);
 });

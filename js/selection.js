@@ -5,24 +5,39 @@ import { byId } from "./graph.js";
 // language switch (which re-renders the map) keeps the selection, the open panel and the ringed twin pair.
 let selected = null;
 let panelOpen = false;
+let twinsOpen = false;
 let twin = null;
 let twinsRequested = false;
 
 export const getSelected = () => selected;
 
-// Selecting a problem opens its panel; null clears both.
+// Selecting a problem opens its info and takes the side slot from the twin pairs; null clears the selection.
 export const setSelected = (id) => {
   if (id !== null) byId(id);
   selected = id;
   panelOpen = id !== null;
+  if (id !== null) twinsOpen = false;
 };
 
 export const isPanelOpen = () => selected !== null && panelOpen;
 
-// The info button hides the panel and brings it back without losing the selection.
+// The info button hides the info and brings it back without losing the selection; showing it replaces the twin pairs.
 export const setPanelOpen = (open) => {
   panelOpen = selected !== null && Boolean(open);
+  if (panelOpen) twinsOpen = false;
 };
+
+// The map has one side slot with two contents. Opening one closes the other.
+export const openTwins = () => {
+  twinsOpen = true;
+  panelOpen = false;
+};
+
+export const closeTwins = () => {
+  twinsOpen = false;
+};
+
+export const getSlot = () => (twinsOpen ? "twins" : isPanelOpen() ? "info" : null);
 
 export const getTwin = () => twin;
 

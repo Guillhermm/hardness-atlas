@@ -46,7 +46,7 @@ test("the scroll cue shows while there is more to the right and the hint retires
 
 test("the dock stacks below 59rem (a 23rem panel would leave the map under 36rem) and the map scrolls below 44rem", () => {
   const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
-  assert.match(css, /@container \(max-width: 59rem\) \{\s*\.dock \{[^}]*grid-template-rows: auto 0/);
+  assert.match(css, /@container \(max-width: 59rem\) \{\s*\.frame \{ height: auto; \}\s*\.dock \{[^}]*grid-template-rows: auto 0/);
   assert.match(css, /@container \(max-width: 44rem\) \{\s*\.map-area \{ overflow-x: auto/);
   assert.match(css, /\.map-area\[data-more\] \{[^}]*mask-image/);
 });

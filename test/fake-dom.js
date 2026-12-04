@@ -60,6 +60,25 @@ export class El {
     delete this.attrs[name];
   }
 
+  hasAttribute(name) {
+    return Object.hasOwn(this.attrs, name);
+  }
+
+  toggleAttribute(name, force) {
+    const on = force ?? !this.hasAttribute(name);
+    if (on) this.attrs[name] = "";
+    else delete this.attrs[name];
+    return on;
+  }
+
+  get dataset() {
+    return Object.fromEntries(Object.entries(this.attrs).filter(([k]) => k.startsWith("data-")).map(([k, v]) => [k.slice(5), v]));
+  }
+
+  contains(node) {
+    return node === this || this.find((el) => el === node).length > 0;
+  }
+
   set tabIndex(value) {
     this.attrs.tabindex = String(value);
   }
@@ -118,6 +137,9 @@ export class El {
 
   querySelectorAll(selector) {
     if (selector.startsWith(".")) return this.find((el) => (el.attrs.class ?? "").split(" ").includes(selector.slice(1)));
+    const attr = selector.match(/^\[([\w-]+)="([^"]*)"\]$/);
+    if (attr) return this.find((el) => el.attrs[attr[1]] === attr[2]);
+    if (selector === "h3") return this.find((el) => el.tag === "h3");
     if (selector.startsWith("button")) return this.find((el) => el.tag === "button" || (el.tag === "a" && el.attrs.href));
     return [];
   }
