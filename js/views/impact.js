@@ -1,7 +1,7 @@
 import { h } from "../dom.js";
-import { CATCH, DOMAINS, NEQ, SCENES, TODAY } from "../../data/impact.js";
+import { CATCH, DOMAINS, NEQ, SCENES, TODAY, scenePairs } from "../../data/impact.js";
 import { plateFoot, plateHead } from "./plate.js";
-import { clamp01, prose, reducedMotion, scene, sourcesFor } from "./impact-shared.js";
+import { clamp01, learnMore, prose, reducedMotion, scene, sourcesFor } from "./impact-shared.js";
 import { worldsSection } from "./impact-worlds.js";
 
 // The journey: today, one scene per domain, what the dream leaves out, then the world where P ≠ NP.
@@ -19,14 +19,17 @@ export const render = (root, ctx) => {
 
   const cardFor = (id, i) => {
     if (isDomain(id)) {
-      const { today, eq, neq } = SCENES[id];
+      const { today, eq, neq, more } = SCENES[id];
+      const para = (pair) => h("p", {}, prose(t, [pair]));
+      const group = (tag, pairs) => (pairs.length ? [h("span", { class: "imp-tag" }, tag), ...pairs.map(para)] : []);
       return h("article", { class: "imp-card", "aria-labelledby": `imp-step-${id}` },
         h("span", { class: "imp-tag" }, t("ui.impact.sceneOf", { n: i, total: DOMAINS.length })),
         h("h3", { id: `imp-step-${id}` }, stepTitle(id)),
         h("p", {}, prose(t, today)),
         h("div", { class: "imp-if eq" }, h("span", { class: "imp-tag" }, t("ui.impact.ifEq")), h("p", {}, prose(t, eq))),
         h("div", { class: "imp-if" }, h("span", { class: "imp-tag" }, t("ui.impact.ifNeq")), h("p", {}, prose(t, neq))),
-        sourcesFor(ctx, today, eq, neq));
+        learnMore(t, more.today.map(para), group(t("ui.impact.ifEq"), more.eq), group(t("ui.impact.ifNeq"), more.neq)),
+        sourcesFor(ctx, scenePairs(id)));
     }
     if (id === "today") {
       return h("article", { class: "imp-card", "aria-labelledby": "imp-step-today" },
@@ -35,11 +38,12 @@ export const render = (root, ctx) => {
         h("p", { class: "imp-hint" }, t("ui.impact.scrollHint")),
         sourcesFor(ctx, TODAY));
     }
-    const pairs = id === "catch" ? CATCH : NEQ;
+    const { main, more } = id === "catch" ? CATCH : NEQ;
     return h("article", { class: "imp-card", "aria-labelledby": `imp-step-${id}` },
       h("h3", { id: `imp-step-${id}` }, stepTitle(id)),
-      pairs.map((pair) => h("p", {}, prose(t, [pair]))),
-      sourcesFor(ctx, pairs),
+      main.map((pair) => h("p", {}, prose(t, [pair]))),
+      learnMore(t, more.map((pair) => h("p", {}, prose(t, [pair])))),
+      sourcesFor(ctx, main, more),
       id === "neq" ? h("div", { class: "imp-links imp-end" },
         h("button", { type: "button", class: "ghost", onclick: () => toWorlds() }, t("ui.impact.toWorlds")),
         h("a", { href: "#map" }, t("ui.impact.toMap"))) : null);
@@ -127,9 +131,13 @@ export const render = (root, ctx) => {
     setActive(i);
     if (!isDomain(STEPS[i]) || calm || manual !== null) return;
     const r = stepEls[i].getBoundingClientRect();
+    // An open "Learn more" can stretch the step; measure against its resting height so the scene does not unflip.
+    const rest = parseFloat(getComputedStyle(stepEls[i]).minHeight) || r.height;
     stage.classList.remove("tween");
-    apply(clamp01((y - r.top) / Math.max(1, r.height * 0.5)));
+    apply(clamp01((y - r.top) / Math.max(1, Math.min(r.height, rest) * 0.5)));
   };
+
+  for (const el of stepEls) el.querySelector(".imp-more")?.addEventListener("toggle", () => requestAnimationFrame(update));
 
   flipBtn.addEventListener("click", () => {
     const to = flip >= 0.5 ? 0 : 1;

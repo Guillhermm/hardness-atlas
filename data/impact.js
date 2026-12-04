@@ -41,46 +41,68 @@ export const CLAIMS = Object.freeze({
   "impact-num-sat": ["fortnow2009"],
 });
 
-// [slot, claim row] pairs, in reading order.
+// [slot, claim row] pairs, in reading order. A scene card shows today, eq and neq as its short main text;
+// `more` holds the qualifications, numbers and technical detail that sit inside the card's "Learn more".
 export const TODAY = Object.freeze([["introGap", "about-stakes"], ["introClay", "impact-num-clay"]]);
 
 export const SCENES = Object.freeze({
   crypto: {
-    today: [["cryptoToday", "about-stakes"], ["cryptoHttps", "impact-num-https"]],
-    eq: [["cryptoBreak", "impact-crypto-break"], ["cryptoCook", "impact-num-cook"], ["cryptoOwf", "impact-owf-dead"], ["cryptoOtp", "impact-otp"]],
+    today: [["cryptoToday", "about-stakes"]],
+    eq: [["cryptoBreak", "impact-crypto-break"]],
     neq: [["cryptoNeq", "impact-pne-crypto"]],
+    more: {
+      today: [["cryptoHttps", "impact-num-https"]],
+      eq: [["cryptoCook", "impact-num-cook"], ["cryptoOwf", "impact-owf-dead"], ["cryptoOtp", "impact-otp"]],
+      neq: [["cryptoNeqMore", "impact-pne-crypto"]],
+    },
   },
   routes: {
     today: [["routesUps", "impact-num-ups"]],
-    eq: [["routesVrp", "impact-vrp"], ["routesOpt", "impact-optimization"], ["routesProtein", "impact-protein"]],
-    neq: [["routesNeq", "impact-pne-practice"], ["routesSat", "impact-num-sat"]],
+    eq: [["routesVrp", "impact-vrp"], ["routesOpt", "impact-optimization"]],
+    neq: [["routesNeq", "impact-pne-practice"]],
+    more: {
+      today: [["routesUpsMore", "impact-num-ups"]],
+      eq: [["routesOptMore", "impact-optimization"], ["routesProtein", "impact-protein"]],
+      neq: [["routesSat", "impact-num-sat"]],
+    },
   },
   proofs: {
     today: [["proofsGodel", "impact-godel"]],
-    eq: [["proofsEq", "impact-proofs"], ["proofsBound", "impact-proofs"]],
+    eq: [["proofsEq", "impact-proofs"]],
     neq: [["proofsNeq", "impact-godel"]],
+    more: {
+      today: [["proofsGodelMore", "impact-godel"]],
+      eq: [["proofsBound", "impact-proofs"]],
+      neq: [],
+    },
   },
   learning: {
     today: [["learningPitt", "impact-learning"]],
-    eq: [["learningEq", "impact-learning"], ["learningEmpirical", "impact-learning"]],
+    eq: [["learningEq", "impact-learning"]],
     neq: [["learningNeq", "impact-pne-practice"]],
+    more: {
+      today: [["learningPittMore", "impact-learning"]],
+      eq: [["learningEmpirical", "impact-learning"]],
+      neq: [],
+    },
   },
 });
 
-export const CATCH = Object.freeze([
-  ["catchPractical", "impact-not-practical"],
-  ["catchGalactic", "impact-galactic"],
-  ["catchNonconstructive", "impact-nonconstructive"],
-  ["catchKnuth", "impact-knuth"],
-  ["catchCreativity", "impact-creativity"],
-]);
+export const CATCH = Object.freeze({
+  main: [["catchPractical", "impact-not-practical"], ["catchGalactic", "impact-galactic"]],
+  more: [["catchNonconstructive", "impact-nonconstructive"], ["catchKnuth", "impact-knuth"], ["catchCreativity", "impact-creativity"]],
+});
 
-export const NEQ = Object.freeze([
-  ["neqPractice", "impact-pne-practice"],
-  ["neqCrypto", "impact-pne-crypto"],
-  ["neqConfirms", "impact-pne-confirms"],
-  ["neqEvent", "impact-pne-event"],
-]);
+export const NEQ = Object.freeze({
+  main: [["neqPractice", "impact-pne-practice"], ["neqEvent", "impact-pne-event"]],
+  more: [["neqAaronson", "impact-pne-practice"], ["neqCrypto", "impact-pne-crypto"], ["neqConfirms", "impact-pne-confirms"], ["neqBarriers", "impact-pne-event"]],
+});
+
+// Every [slot, row] pair of one scene card, main text and detail alike (what its Sources line covers).
+export const scenePairs = (domain) => {
+  const { today, eq, neq, more } = SCENES[domain];
+  return [...today, ...eq, ...neq, ...more.today, ...more.eq, ...more.neq];
+};
 
 export const CLOSING = Object.freeze([["worldsFive", "impact-worlds-five"], ["worldsUnknown", "impact-worlds-unknown"]]);
 export const POLL_NOTE = Object.freeze([["pollCaveat", "impact-poll-caveat"]]);

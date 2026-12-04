@@ -7,7 +7,7 @@ import { parseHash } from "../js/router.js";
 import sources from "../data/sources.js";
 import {
   CATCH, CLAIMS, CLOSING, DOMAINS, MATRIX, NEQ, POLLS, POLL_NOTE, SCENES, STATES, TODAY, WORLDS,
-  sourcesOf, stateArt, worldRow,
+  scenePairs, sourcesOf, stateArt, worldRow,
 } from "../data/impact.js";
 import { resolveSources } from "../js/panel.js";
 import { El, byClass, installDom } from "./fake-dom.js";
@@ -19,8 +19,8 @@ const tr = (code) => (key, params) => translate(code, key, params);
 const en = tr("en");
 
 const allPairs = [
-  ...TODAY, ...CATCH, ...NEQ, ...CLOSING, ...POLL_NOTE,
-  ...DOMAINS.flatMap((d) => [...SCENES[d].today, ...SCENES[d].eq, ...SCENES[d].neq]),
+  ...TODAY, ...CATCH.main, ...CATCH.more, ...NEQ.main, ...NEQ.more, ...CLOSING, ...POLL_NOTE,
+  ...DOMAINS.flatMap(scenePairs),
 ];
 const slots = [...new Set(allPairs.map(([slot]) => slot))];
 
@@ -85,7 +85,7 @@ test("every slot has copy in every language, and no copy is left unused", () => 
   for (const code of LANGUAGES) {
     const t = tr(code);
     for (const slot of slots) assert.ok(t(`impact.text.${slot}`).length > 20, `${code}.${slot}`);
-    for (const world of WORLDS) for (const k of ["name", "blurb"]) assert.ok(t(`impact.worlds.${world}.${k}`), `${code}.${world}.${k}`);
+    for (const world of WORLDS) for (const k of ["name", "blurb", "more"]) assert.ok(t(`impact.worlds.${world}.${k}`), `${code}.${world}.${k}`);
     for (const d of DOMAINS) {
       assert.ok(t(`impact.domains.${d}.name`), `${code}.${d}`);
       for (const state of STATES[d]) for (const k of ["chip", "text"]) assert.ok(t(`impact.states.${d}.${state}.${k}`), `${code}.${d}.${state}.${k}`);
@@ -102,7 +102,7 @@ test("the copy never touches a do-not-claim topic, in any language", () => {
     const t = tr(code);
     const text = [
       ...slots.map((s) => t(`impact.text.${s}`)),
-      ...WORLDS.flatMap((w) => [t(`impact.worlds.${w}.blurb`)]),
+      ...WORLDS.flatMap((w) => [t(`impact.worlds.${w}.blurb`), t(`impact.worlds.${w}.more`)]),
       ...DOMAINS.flatMap((d) => STATES[d].flatMap((s) => [t(`impact.states.${d}.${s}.chip`), t(`impact.states.${d}.${s}.text`)])),
     ].join("\n");
     assert.doesNotMatch(text, FORBIDDEN_TOPICS, code);
@@ -117,9 +117,9 @@ test("the caveats the research table asks for are in the English copy", () => {
   assert.match(heuristica, /indistinguishable from Algorithmica/);
   assert.match(heuristica, /Or is it\?/);
   // The P != NP side: heuristics keep working, and no one-way functions follow.
-  assert.match(all("neqPractice", "routesNeq"), /heuristics/i);
-  assert.match(all("neqCrypto", "cryptoNeq"), /one-way functions/);
-  assert.match(all("cryptoNeq"), /does not give one-way functions or secure public-key cryptography/);
+  assert.match(all("neqPractice", "routesNeq"), /rules of thumb/i);
+  assert.match(all("neqCrypto"), /still not give one-way functions/);
+  assert.match(all("cryptoNeqMore"), /does not give one-way functions or secure public-key cryptography/);
   // Galactic: Lipton suggested, Regan named. Knuth doubts it helps, and nobody says useless.
   assert.match(t("impact.text.catchGalactic"), /Lipton suggested.*Regan named/);
   assert.match(t("impact.text.catchKnuth"), /nonconstructive/);
@@ -127,9 +127,9 @@ test("the caveats the research table asks for are in the English copy", () => {
   // Mozart is Aaronson's own quoted opinion, dated and hedged.
   assert.match(t("impact.text.catchCreativity"), /In 2006 Aaronson argued.*“Everyone who could appreciate a symphony would be Mozart.*By 2016 he hedged/);
   // UPS is what heuristics already deliver; HTTPS is Chrome page loads; the crypto break carries its practical condition.
-  assert.match(t("impact.text.routesUps"), /not what P = NP would add/);
+  assert.match(t("impact.text.routesUpsMore"), /not what P = NP would add/);
   assert.match(t("impact.text.cryptoHttps"), /Chrome page loads/);
-  assert.match(t("impact.text.cryptoBreak"), /efficient in practice/);
+  assert.match(t("impact.text.cryptoBreak"), /worked in practice/);
   // The "most theorists" claim is the polled one, never "scientists".
   assert.match(t("impact.text.introGap"), /theorists polled/);
   assert.doesNotMatch(allCopyEn(), /scientists (believe|agree|think)/i);
@@ -210,7 +210,7 @@ test("each scene's Sources line lists exactly the sources its claims rest on", a
   const root = await mount("en");
   const card = root.find((el) => el.attrs["aria-labelledby"] === "imp-step-routes")[0];
   const line = byClass(card, "sources")[0].textContent;
-  const expected = resolveSources(sourcesOf([...SCENES.routes.today, ...SCENES.routes.eq, ...SCENES.routes.neq])).map((s) => s.label);
+  const expected = resolveSources(sourcesOf(scenePairs("routes"))).map((s) => s.label);
   for (const label of expected) assert.ok(line.includes(label), label);
   assert.equal(line.split(", ").length, expected.length);
   assert.ok(!line.includes("Institute 2000") || line.includes("Clay Institute 2000"));
@@ -250,4 +250,45 @@ test("the world selector is a tablist: arrows move and select, Home and End jump
   assert.deepEqual(tiles.map((t) => t.attrs["data-state"]), ["broken", "hard", "hard", "hard"]);
   const claimIds = new Set(tiles.flatMap((t) => t.find((el) => "data-claim" in el.attrs).map((el) => el.attrs["data-claim"])));
   assert.deepEqual([...claimIds], ["impact-pessiland"]);
+});
+
+const words = (text) => text.trim().split(/\s+/).length;
+const insideDetails = (root) => root.find((el) => el.tag === "details").flatMap((d) => d.find(() => true));
+
+test("the main If P = NP and If P ≠ NP blocks stay short in English", () => {
+  const counts = DOMAINS.flatMap((d) => [SCENES[d].eq, SCENES[d].neq].map((pairs) => words(pairs.map(([slot]) => en(`impact.text.${slot}`)).join(" "))));
+  assert.equal(counts.length, 8);
+  for (const n of counts) assert.ok(n <= 40, `a main block has ${n} words`);
+  const average = counts.reduce((a, b) => a + b, 0) / counts.length;
+  assert.ok(average <= 32, `average ${average}`);
+});
+
+test("every card with qualifications has a native Learn more, and the Sources line stays outside it", async () => {
+  for (const code of LANGUAGES) {
+    const root = await mount(code);
+    const cards = root.find((el) => el.tag === "article" && (el.attrs.class ?? "") === "imp-card");
+    const withMore = cards.filter((c) => c.find((el) => el.tag === "details").length);
+    assert.equal(withMore.length, 6, code);
+    for (const card of withMore) {
+      const [details] = card.find((el) => el.tag === "details");
+      const summary = details.children.find((c) => c.tag === "summary");
+      assert.equal(summary.textContent, tr(code)("ui.impact.more"), code);
+      assert.equal(details.find((el) => (el.attrs.class ?? "") === "sources").length, 0, code);
+      assert.equal(byClass(card, "sources").length, 1, code);
+    }
+    assert.equal(root.find((el) => el.tag === "details").length, 6 + 1, code);
+  }
+});
+
+test("technical terms live only inside Learn more, in every card and in the world selector", async () => {
+  const root = await mount("en");
+  const inside = new Set(insideDetails(root));
+  const outside = root.find((el) => !inside.has(el) && el.tag !== "details" && el.children.some((c) => !(c instanceof El)))
+    .map((el) => el.children.filter((c) => !(c instanceof El)).map((c) => c.textContent).join(" ")).join("\n");
+  assert.doesNotMatch(outside, /BPP|Occam|n¹⁰⁰|polynomial-time algorithm|\bRP\b/);
+  for (const w of WORLDS) assert.doesNotMatch(en(`impact.worlds.${w}.blurb`), /BPP|Occam|samplable|n¹⁰⁰/, w);
+  assert.match(en("impact.worlds.algorithmica.more"), /BPP/);
+  assert.match(en("impact.worlds.algorithmica.more"), /Occam/);
+  assert.match(en("impact.worlds.algorithmica.blurb"), /fast method that is allowed to flip coins/);
+  assert.match(en("impact.states.learning.smallest.text"), /simplest explanation that fits the data/);
 });

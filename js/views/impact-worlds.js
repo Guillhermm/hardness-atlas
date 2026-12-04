@@ -1,6 +1,6 @@
 import { h, svg } from "../dom.js";
 import { CLOSING, DOMAINS, MATRIX, POLLS, POLL_NOTE, WORLDS, stateArt, worldRow } from "../../data/impact.js";
-import { claim, prose, scene, sourcesFor } from "./impact-shared.js";
+import { claim, learnMore, prose, scene, sourcesFor } from "./impact-shared.js";
 
 // The chosen world survives a language switch and a trip to another view.
 let selected = WORLDS[0];
@@ -65,6 +65,8 @@ export const worldsSection = (ctx) => {
   const nameEl = h("h4", { id: "imp-world-name" });
   const tagEl = h("span", { class: "imp-tag" });
   const blurbEl = h("p", {});
+  const moreEl = h("p", {});
+  const more = learnMore(t, moreEl);
   const map = miniMap(t);
   const tiles = DOMAINS.map((d) => {
     const art = h("div", { class: "imp-tile-art" }, scene(d));
@@ -76,7 +78,7 @@ export const worldsSection = (ctx) => {
 
   const panel = h("div", { class: "imp-panel", id: "imp-panel", role: "tabpanel", "aria-labelledby": "imp-tab-algorithmica" },
     h("div", { class: "imp-world-head" },
-      h("div", { class: "imp-world-text" }, tagEl, nameEl, blurbEl),
+      h("div", { class: "imp-world-text" }, tagEl, nameEl, blurbEl, more),
       map),
     h("div", { class: "imp-tiles" }, tiles.map((x) => x.el)));
 
@@ -102,6 +104,7 @@ export const worldsSection = (ctx) => {
     nameEl.textContent = t(`impact.worlds.${world}.name`);
     tagEl.textContent = t("ui.impact.worldNumber", { n: index + 1, total: WORLDS.length });
     blurbEl.replaceChildren(claim(worldRow(world), t(`impact.worlds.${world}.blurb`)));
+    moreEl.replaceChildren(claim(worldRow(world), t(`impact.worlds.${world}.more`)));
     const eq = world === "algorithmica";
     if (eq) map.setAttribute("data-eq", "");
     else map.removeAttribute("data-eq");

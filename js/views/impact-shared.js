@@ -10,6 +10,11 @@ export const claim = (row, text) => h("span", { "data-claim": row }, text);
 // The sentences of one block, as spans joined by spaces. Each slot's copy sits under impact.text.<slot>.
 export const prose = (t, pairs) => pairs.flatMap(([slot, row], i) => (i ? [" ", claim(row, t(`impact.text.${slot}`))] : [claim(row, t(`impact.text.${slot}`))]));
 
+// The card's native disclosure. The summary is a real button for the keyboard; the body holds the qualifications and technical terms.
+export const learnMore = (t, ...parts) => h("details", { class: "imp-more" },
+  h("summary", {}, t("ui.impact.more")),
+  h("div", { class: "imp-more-body" }, parts.flat(2)));
+
 // A Sources line for the claims a block rests on.
 export const sourcesFor = (ctx, ...blocks) => sourceLine(ctx, sourcesOf(blocks.flat()));
 

@@ -234,6 +234,7 @@ export default {
       pollOther: "Otra respuesta o ninguna",
       toWorlds: "¿En qué mundo vivimos?",
       toMap: "Mover el interruptor en el mapa",
+      more: "Saber más",
     },
   },
   classes: {
