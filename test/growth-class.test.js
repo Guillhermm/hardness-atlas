@@ -111,3 +111,14 @@ test("classN preference accepts whole numbers inside the slider bounds only", ()
   assert.equal(prefs.classN, 20);
   assert.throws(() => setClassN(prefs, 21), /out of range/);
 });
+
+test("polynomial curves wear the P color and exponential ones the orange, with a legend in every language", () => {
+  assert.deepEqual(CLASS_CURVES.map(growth.curveKind), ["poly", "poly", "poly", "poly", "poly", "hot", "hot"]);
+  const root = mount(ctxFor("en", { classN: CLASS_N_DEFAULT }));
+  assert.equal(root.find((el) => /cg-curve poly/.test(el.attrs.class ?? "")).length, 5);
+  assert.equal(byClass(root, "cg-legend")[0].childNodes.length, 2);
+  for (const lang of ["en", "pt", "es"]) for (const key of ["poly.name", "poly.text", "expo.name", "expo.text"]) {
+    const k = `ui.views.growth.cls.${key}`;
+    assert.notEqual(translate(lang, k), k, `${lang} ${key}`);
+  }
+});

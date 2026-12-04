@@ -178,6 +178,8 @@ export default {
           universePower: "10{value} × a idade do universo",
         },
         cls: {
+          poly: { name: "Polinomial:", text: "dobrar a entrada multiplica o trabalho por um valor fixo (4 para n², 8 para n³). P é o que se resolve nesse ritmo." },
+          expo: { name: "Exponencial:", text: "cada item a mais multiplica o trabalho: 2ⁿ dobra, n! multiplica por n." },
           chartLabel: "Sete fórmulas de contagem de passos para n de 1 a 20, em escala logarítmica. Um marcador vertical acompanha o controle de n e mostra o valor de cada fórmula nesse n. Os valores também estão na tabela abaixo.",
           caption: "Estas curvas mostram fórmulas que contam passos. Não são tempos de execução medidos. O eixo vertical é logarítmico: cada linha de grade vale mil vezes a de baixo.",
           axisX: "n (tamanho da entrada)",

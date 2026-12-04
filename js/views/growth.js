@@ -47,6 +47,11 @@ export const labelGap = (width) => (width < 480 ? 18 : 21);
 
 const sized = (host) => chartSize(host.clientWidth).width;
 
+// Polynomial curves wear the map's P color and the exponential ones the orange, so the split reads without a line:
+// on n = 1..20 no fixed line separates them (n⁵ is above 2ⁿ there), the difference is how fast each one bends.
+export const EXPONENTIAL_CURVES = ["o-two-to-n", "o-n-factorial"];
+export const curveKind = (curve) => (EXPONENTIAL_CURVES.includes(curve.id) ? "hot" : "poly");
+
 // Chart geometry in chart units: margins, plot size and the two scales (n to x, log10 steps to y).
 export const classLayout = (width, height) => {
   const narrow = width < 480;
@@ -89,9 +94,8 @@ export const drawClassChart = (host, ctx, n = classN) => {
       const at = CLASS_N_MIN + k;
       return `${x(at).toFixed(1)},${y(c.log10(at)).toFixed(1)}`;
     });
-    const hot = c.id === "o-two-to-n" || c.id === "o-n-factorial";
     const labelX = m.left + plotW + 10;
-    return svg("g", { class: `cg-curve${hot ? " hot" : ""}` },
+    return svg("g", { class: `cg-curve ${curveKind(c)}` },
       svg("polyline", { points: points.join(" "), class: "cg-path" }),
       svg("rect", { class: "cg-labelplate", x: labelX - 4, y: labelYs[i] - (narrow ? 8 : 9), width: c.label.length * (narrow ? 11 : 12) * 0.6 + 8, height: narrow ? 16 : 18 }),
       svg("line", { class: "cg-leader", x1: x(CLASS_N_MAX), y1: ends[i], x2: labelX - 3, y2: labelYs[i] }),
@@ -100,7 +104,7 @@ export const drawClassChart = (host, ctx, n = classN) => {
   });
 
   const line = svg("line", { class: "cg-marker-line", y1: m.top, y2: m.top + plotH });
-  const dots = CLASS_CURVES.map((c) => svg("circle", { class: `cg-marker-dot${c.id === "o-two-to-n" || c.id === "o-n-factorial" ? " hot" : ""}`, r: 4.5 }));
+  const dots = CLASS_CURVES.map((c) => svg("circle", { class: `cg-marker-dot ${curveKind(c)}`, r: 4.5 }));
   const move = (at) => {
     const marker = classMarker(layout, at);
     line.setAttribute("x1", marker.x.toFixed(2));
@@ -215,6 +219,9 @@ const classPanel = (ctx) => {
       h("small", {}, t("ui.views.growth.cls.sliderHint")),
       live),
     host,
+    h("ul", { class: "cg-legend" },
+      h("li", { class: "poly" }, h("b", {}, t("ui.views.growth.cls.poly.name")), " ", t("ui.views.growth.cls.poly.text")),
+      h("li", { class: "hot" }, h("b", {}, t("ui.views.growth.cls.expo.name")), " ", t("ui.views.growth.cls.expo.text"))),
     h("p", { class: "cls-cap" }, t("ui.views.growth.cls.caption")),
     table,
     h("p", { class: "scale-note" }, t("ui.views.growth.cls.note")));

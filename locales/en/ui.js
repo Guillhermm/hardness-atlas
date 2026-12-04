@@ -178,6 +178,8 @@ export default {
           universePower: "10{value} times the age of the universe",
         },
         cls: {
+          poly: { name: "Polynomial:", text: "doubling the input multiplies the work by a fixed amount (4 for n², 8 for n³). P is what can be solved at this pace." },
+          expo: { name: "Exponential:", text: "every item added multiplies the work: 2ⁿ doubles it, n! multiplies it by n." },
           chartLabel: "Seven step-count formulas for n from 1 to 20 on a logarithmic scale. A vertical marker follows the n slider and shows each formula's value at that n. The values are also in the table below.",
           caption: "These curves plot formulas that count steps. They are not measured running times. The vertical axis is logarithmic: each gridline is a thousand times the one below it.",
           axisX: "n (input size)",
