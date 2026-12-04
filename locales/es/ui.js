@@ -35,7 +35,11 @@ export default {
       atlas: { title: "Cómo leer este atlas", text: "El mapa sitúa problemas reales en estas clases y muestra cómo unos se reducen a otros. Crecimiento muestra por qué el trabajo polinomial y el exponencial terminan tan lejos. Comprobar vs encontrar te deja hacer ambos a mano. Historia sigue la pregunta desde su primera formulación hasta hoy." },
     },
     footer: {
-      about: "Un atlas ilustrado de P vs NP.",
+      name: "The Hardness Atlas",
+      about: "un atlas ilustrado de P vs NP.",
+      madeBy: "Hecho por",
+      github: "Código fuente en GitHub (se abre en una pestaña nueva)",
+      linkedin: "Perfil de LinkedIn (se abre en una pestaña nueva)",
       fonts: "Tipografía: Instrument Sans y JetBrains Mono, bajo la SIL Open Font License.",
       license: "Código bajo la licencia MIT. Textos y datos bajo CC BY 4.0.",
     },
@@ -52,6 +56,23 @@ export default {
       panelLabel: "Detalles del problema",
       closePanel: "Cerrar detalles",
       info: { button: "Detalles del problema", emptyTitle: "Elige un problema en el mapa", emptyText: "Haz clic o toca en cualquer icono del mapa para ver qué pregunta y cuánto cuesta." },
+      reductions: {
+        title: "¿Qué es una reducción?",
+        lede: "Una reducción es una traducción rápida de un problema a otro, de modo que un método rápido para el segundo también resolvería el primero.",
+        direction: "Las flechas apuntan al problema más difícil. Si A se reduce a B, resolver B rápidamente resolvería A rápidamente, así que B es al menos tan difícil como A.",
+        chain: "Las reducciones se encadenan: si A se reduce a B y B se reduce a C, entonces A se reduce a C. Cook (1971) demostró que todo problema de NP se reduce a la satisfacibilidad (SAT), y Karp (1972) encadenó reducciones desde SAT para demostrar que 21 problemas en total son NP-completos. Son los problemas más difíciles de NP: un método rápido para cualquiera de ellos daría un método rápido para todo problema de NP.",
+        legend: {
+          title: "Cómo leer las flechas",
+          arrow: "A → B: A se reduce a B. Un método rápido para B daría uno para A.",
+          via: "Una etiqueta como \"vía partición\" nombra un tercer problema por el que pasa la reducción. Las etiquetas se ocultan mientras se dibujan todas las reducciones; selecciona un problema para ver las suyas.",
+        },
+        more: {
+          poly: "La traducción misma debe ser rápida (tiempo polinómico). Si no, podría esconder el trabajo difícil y la reducción no mostraría nada.",
+          pass: "Una reducción traslada la dificultad; no la crea. El teorema de Cook aportó el primer problema difícil, SAT, y cada reducción de un problema difícil conocido a uno nuevo muestra que el nuevo también lo es.",
+          nph: "Los problemas NP-completos están en NP y son tan difíciles como cualquier problema de NP. Los NP-difíciles, en magenta en el mapa, son al menos tan difíciles pero no tienen por qué estar en NP.",
+          collapse: "Si se encontrara un método rápido para cualquier problema NP-completo, todo problema de NP tendría uno, y P sería igual a NP.",
+        },
+      },
       fullscreen: { button: "Pantalla completa", enter: "Entrar en pantalla completa", exit: "Salir de pantalla completa" },
       twins: {
         button: "Pares gemelos",

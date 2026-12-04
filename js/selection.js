@@ -6,39 +6,59 @@ import { byId } from "./graph.js";
 let selected = null;
 let panelOpen = false;
 let twinsOpen = false;
+let reductionsOpen = false;
 let twin = null;
 let twinsRequested = false;
 
 export const getSelected = () => selected;
 
-// Selecting a problem opens its info and takes the side slot from the twin pairs; null clears the selection.
+// Selecting a problem opens its info and takes the side slot from the other contents; null clears the selection.
 export const setSelected = (id) => {
   if (id !== null) byId(id);
   selected = id;
   panelOpen = id !== null;
-  if (id !== null) twinsOpen = false;
+  if (id !== null) {
+    twinsOpen = false;
+    reductionsOpen = false;
+  }
 };
 
 export const isPanelOpen = () => panelOpen;
 
 // The info button hides the info and brings it back without losing the selection; showing it replaces the twin
-// pairs. With nothing selected it opens the empty state, which a later selection fills in place.
+// pairs and the reductions. With nothing selected it opens the empty state, which a later selection fills in place.
 export const setPanelOpen = (open) => {
   panelOpen = Boolean(open);
-  if (panelOpen) twinsOpen = false;
+  if (panelOpen) {
+    twinsOpen = false;
+    reductionsOpen = false;
+  }
 };
 
-// The map has one side slot with two contents. Opening one closes the other.
+// The map has one side slot with three contents: problem info, twin pairs and the reductions explainer.
+// Opening one closes the others. What each content puts on the map (the selection, the ringed pair, the
+// all-reductions edges) is cleared by the view whenever its content leaves the slot.
 export const openTwins = () => {
   twinsOpen = true;
   panelOpen = false;
+  reductionsOpen = false;
 };
 
 export const closeTwins = () => {
   twinsOpen = false;
 };
 
-export const getSlot = () => (twinsOpen ? "twins" : isPanelOpen() ? "info" : null);
+export const openReductions = () => {
+  reductionsOpen = true;
+  panelOpen = false;
+  twinsOpen = false;
+};
+
+export const closeReductions = () => {
+  reductionsOpen = false;
+};
+
+export const getSlot = () => (twinsOpen ? "twins" : reductionsOpen ? "reductions" : isPanelOpen() ? "info" : null);
 
 export const getTwin = () => twin;
 

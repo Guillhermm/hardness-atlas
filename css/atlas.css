@@ -98,13 +98,25 @@ main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* shared controls */
-.switch { display: inline-flex; flex-wrap: wrap; border: var(--bw) solid var(--line); padding: 0.2rem; width: fit-content; max-width: 100%; gap: 0.2rem; }
-.switch button { border: 0; background: none; padding: 0.5rem 1rem; font: 500 0.78rem var(--f-label); letter-spacing: 0.04em; min-height: 2.5rem; }
-.switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+/* Equal columns, so the pressed block (::before) is one column wide and slides by one column plus a gap per step.
+   js/switch.js sets data-active (0-based) and data-count; four options at most. */
+.switch { --sw-pad: 0.2rem; --sw-gap: 0.2rem; --sw-i: 0; --sw-n: 2; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: var(--bw) solid var(--line); padding: var(--sw-pad); width: fit-content; max-width: 100%; gap: var(--sw-gap); }
+.switch[data-count="3"] { --sw-n: 3; }
+.switch[data-count="4"] { --sw-n: 4; }
+.switch[data-active="1"] { --sw-i: 1; }
+.switch[data-active="2"] { --sw-i: 2; }
+.switch[data-active="3"] { --sw-i: 3; }
+.switch::before { content: ""; position: absolute; box-sizing: border-box; top: var(--sw-pad); bottom: var(--sw-pad); left: var(--sw-pad); width: calc((100% - 2 * var(--sw-pad) - (var(--sw-n) - 1) * var(--sw-gap)) / var(--sw-n)); background: var(--ink); transform: translateX(calc(var(--sw-i) * (100% + var(--sw-gap)))); }
+.switch button { position: relative; border: 0; background: none; padding: 0.5rem 1rem; font: 500 0.78rem var(--f-label); letter-spacing: 0.04em; min-height: 2.5rem; }
+.switch button[aria-pressed="true"] { color: var(--paper); }
 .switch small { font: 400 0.7rem var(--f-label); opacity: 0.8; margin-left: 0.3rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .switch::before { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  .switch button { transition: color 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+}
 @media (max-width: 44rem) {
-  .switch { flex-wrap: nowrap; width: 100%; }
-  .switch button { flex: 1; display: grid; line-height: 1.15; min-height: 3.25rem; align-content: center; padding: 0.4rem 0.25rem; }
+  .switch { display: grid; width: 100%; }
+  .switch button { display: grid; line-height: 1.15; min-height: 3.25rem; align-content: center; padding: 0.4rem 0.25rem; }
   .switch small { display: block; margin: 0; }
 }
 .ghost { border: var(--bw) solid var(--line); background: var(--paper); border-radius: var(--r-md); padding: 0.35rem 0.75rem; font: 500 0.78rem var(--f-label); letter-spacing: 0.03em; min-height: 2.5rem; }
@@ -145,7 +157,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .toolbar .sheet-title { margin-right: auto; line-height: 1.3; }
 @media (min-width: 44.01rem) {
   .toolbar { padding-block: 0.765rem; }
-  .toolbar .switch { padding: 0.125rem; gap: 0.125rem; }
+  .toolbar .switch { --sw-pad: 0.125rem; --sw-gap: 0.125rem; }
   .toolbar .switch button { min-height: calc(2.5rem - 0.25rem - 2 * var(--bw)); padding-block: 0.25rem; }
 }
 .tools { display: flex; gap: 0.4rem; align-items: center; }
@@ -218,6 +230,11 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .panel-body[hidden] { display: none; }
 @keyframes pane-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .panel-body { animation: none; } }
+.red-legend { display: grid; gap: 0.6rem; }
+.red-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; align-items: center; }
+.red-row p { font-size: 0.88rem; color: var(--muted); }
+.red-sample { width: 100%; height: 0.75rem; }
+.red-via { font: 500 0.72rem var(--f-mono); color: var(--muted); white-space: nowrap; }
 .panel-close { position: absolute; top: 0.6rem; right: 0.6rem; width: 2rem; height: 2rem; }
 .panel-body > h3 { padding-right: 2rem; font-size: 2.2rem; font-weight: 700; }
 .dock-host:fullscreen { background: var(--paper); }
@@ -470,6 +487,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .scrim.open .modal { transform: none; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .modal-head h2 { font-size: 2rem; }
+.modal-x { flex: none; }
 .modal-body { display: grid; gap: 1.1rem; }
 .modal-foot { display: flex; justify-content: flex-end; }
 .set-group { display: grid; gap: 0.5rem; }
@@ -499,13 +517,24 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 /* site footer */
 .site-foot { width: 100%; margin-top: auto; border-top: var(--bw) solid var(--line); }
 .foot-in { max-width: 80rem; margin: 0 auto; padding: 2rem max(1rem, env(safe-area-inset-right, 0px)) max(2rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem 2rem; align-items: center; }
+.site-foot .brand { align-self: stretch; padding: 0; aspect-ratio: 1; max-height: 6rem; }
+.site-foot .brand-mark { width: auto; height: 100%; aspect-ratio: 1; }
 .foot-text { display: grid; gap: 0.3rem; }
 .foot-about { margin: 0; max-width: 34rem; color: var(--muted); font-size: 0.92rem; }
+.foot-about em { color: var(--ink); }
+.foot-side { display: grid; gap: 0.6rem; justify-items: end; }
+.foot-credit { display: flex; align-items: center; gap: 0.6rem; margin: 0; font: 0.72rem/1.5 var(--f-mono); color: var(--muted); }
+.foot-credit a { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; color: var(--muted); }
+.foot-credit a:hover { color: var(--ink); }
+.foot-credit svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
 .foot-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
 .foot-nav a { font: 500 0.75rem var(--f-label); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); text-decoration: none; min-height: 1.5rem; }
 .foot-nav a:hover { color: var(--ink); }
 .foot-fonts { margin: 0; font: 0.72rem/1.5 var(--f-mono); color: var(--muted); }
 @media (max-width: 44rem) {
-  .foot-in { grid-template-columns: minmax(0, 1fr); }
+  .foot-in { grid-template-columns: auto minmax(0, 1fr); gap: 1rem; }
+  .site-foot .brand { align-self: start; height: 4.2rem; max-height: none; }
+  .foot-side { grid-column: 1 / -1; justify-items: start; }
+  .foot-credit a { width: 2.75rem; height: 2.75rem; }
   .foot-nav a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 }

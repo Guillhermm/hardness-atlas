@@ -3,11 +3,13 @@ import reductions from "../../data/reductions.js";
 import twins from "../../data/twins.js";
 import { h, svg } from "../dom.js";
 import { byId, edgeEnds, related } from "../graph.js";
-import { ICONS, drawIcon } from "../icons.js";
+import { ICONS, closeIcon, drawIcon } from "../icons.js";
 import { miniIcon } from "../mini-icon.js";
 import { infoState, panelModel } from "../panel.js";
-import { closeTwins, getSelected, getSlot, getTwin, openTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin } from "../selection.js";
+import { clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, openReductions, openTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin } from "../selection.js";
 import { introVisible } from "../shell.js";
+import { syncSwitch } from "../switch.js";
+import { learnMore } from "./impact-shared.js";
 import { sourceLine, sourceLink } from "./plate.js";
 
 const GEO = {
@@ -15,9 +17,11 @@ const GEO = {
   pSmall: { cx: 195, cy: 330, rx: 150, ry: 225 },
 };
 
-// The selection, the open panel and the ringed twin pair live in js/selection.js; the two switches survive
-// re-renders (a language switch, a trip to another view and back).
-const state = { showAll: false, collapsed: false };
+// The selection, the open panel, the ringed twin pair and the all-reductions mode live in js/selection.js (the
+// last is simply "the reductions content is in the slot"); the world switch survives re-renders (a language
+// switch, a trip to another view and back).
+const state = { collapsed: false };
+const REDUCTION_SOURCES = ["cook1971", "karp1972"];
 const intro = { shown: false, dismissed: false };
 let swiped = false;
 let frame = 0;
@@ -165,12 +169,14 @@ export const render = (root, ctx) => {
     nodes[p.id] = g;
   }
 
+  const showAll = () => getSlot() === "reductions";
+
   const drawEdge = (from, to, kind, via) => {
     const ends = edgeEnds(from, to);
     const { x1, y1, x2, y2 } = ends;
     const line = svg("line", { x1, y1, x2, y2, class: kind ? `edge ${kind}` : "edge", "marker-end": kind === "twin" ? null : "url(#arr)" });
     edgeLayer.append(line);
-    if (via && showEdgeLabel(ends, state.showAll)) edgeLayer.append(svg("text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4, class: "elabel" }, t(`via.${via}`)));
+    if (via && showEdgeLabel(ends, showAll())) edgeLayer.append(svg("text", { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4, class: "elabel" }, t(`via.${via}`)));
   };
 
   const renderEdges = () => {
@@ -188,9 +194,9 @@ export const render = (root, ctx) => {
       nodes[pair.a].classList.add("is-twin");
       nodes[pair.b].classList.add("is-twin");
     }
-    map.classList.toggle("has-focus", (!state.showAll && Boolean(selected)) || Boolean(pair));
+    map.classList.toggle("has-focus", (!showAll() && Boolean(selected)) || Boolean(pair));
     if (selected) nodes[selected].classList.add("is-sel");
-    if (state.showAll) {
+    if (showAll()) {
       for (const r of reductions) drawEdge(r.from, r.to, "", r.via);
       return;
     }
@@ -211,14 +217,28 @@ export const render = (root, ctx) => {
   const status = h("p", { class: "visually-hidden", role: "status", "aria-live": "polite", "aria-atomic": "true" });
   const panelBody = h("div", { class: "panel-body", "data-pane": "info" });
   const twinBody = h("div", { class: "panel-body", "data-pane": "twins", hidden: true });
+  const legendRow = (sample, text) => h("div", { class: "red-row" }, sample, h("p", {}, text));
+  const reductionsBody = h("div", { class: "panel-body", "data-pane": "reductions", hidden: true },
+    h("h3", { tabindex: -1 }, t("ui.map.reductions.title")),
+    h("p", { class: "q" }, t("ui.map.reductions.lede")),
+    h("p", { class: "where" }, t("ui.map.reductions.direction")),
+    h("p", { class: "where" }, t("ui.map.reductions.chain")),
+    h("div", { class: "red-legend" },
+      h("span", { class: "eyebrow" }, t("ui.map.reductions.legend.title")),
+      legendRow(svg("svg", { viewBox: "0 0 40 12", class: "red-sample", "aria-hidden": "true" },
+        svg("line", { x1: 2, y1: 6, x2: 31, y2: 6, class: "edge" }), svg("path", { d: "M30 2L38 6L30 10z", class: "arrowhead" })), t("ui.map.reductions.legend.arrow")),
+      legendRow(h("span", { class: "red-via", "aria-hidden": "true" }, t("via.partition")), t("ui.map.reductions.legend.via")),
+      h("p", { class: "where" }, t("ui.map.notes.arrows"))),
+    learnMore(t, ["poly", "pass", "nph", "collapse"].map((key) => h("p", {}, t(`ui.map.reductions.more.${key}`)))),
+    sourceLine(ctx, REDUCTION_SOURCES));
   const emptyBody = h("div", { class: "panel-body", "data-pane": "empty", hidden: true },
     h("h3", { tabindex: -1 }, t("ui.map.info.emptyTitle")),
     h("p", { class: "q" }, t("ui.map.info.emptyText")),
     pickDemo(byId("sat")));
   const panelIn = h("div", { class: "panel-in" },
     h("button", { type: "button", class: "icon-btn panel-close", "aria-label": t("ui.map.closePanel"), onclick: () => closeSlot() },
-      icon(svg("path", { d: "M6 6l12 12M18 6L6 18" }))),
-    panelBody, twinBody, emptyBody);
+      closeIcon()),
+    panelBody, twinBody, reductionsBody, emptyBody);
   const panel = h("aside", { class: "panel", id: "panel", "aria-label": t("ui.map.panelLabel") }, panelIn);
 
   const linkButton = (id) => h("button", { type: "button", class: "link", onclick: () => select(id, "panel") }, t(`problems.${id}.name`));
@@ -286,13 +306,7 @@ export const render = (root, ctx) => {
     "aria-pressed": "false",
     "aria-label": t("ui.map.info.button"),
     title: t("ui.map.info.button"),
-    onclick: () => {
-      const closing = getSlot() === "info";
-      const inPanel = panel.contains(document.activeElement);
-      setPanelOpen(!closing);
-      syncDock();
-      if (closing && inPanel) infoButton.focus();
-    },
+    onclick: () => (getSlot() === "info" ? closeSlot() : showInfo()),
   }, icon(svg("circle", { cx: 12, cy: 12, r: 9 }), svg("path", { d: "M12 11v5.5" }), svg("circle", { cx: 12, cy: 7.8, r: 0.7, class: "ico-fill" })));
 
   // The slot, both buttons and the two panes all follow from selection.js; this is the one place that reflects it.
@@ -310,22 +324,26 @@ export const render = (root, ctx) => {
     dock.setAttribute("data-content", shown);
     panelBody.hidden = shown !== "info";
     twinBody.hidden = shown !== "twins";
+    reductionsBody.hidden = shown !== "reductions";
     emptyBody.hidden = shown !== "empty";
-    panel.setAttribute("aria-label", shown === "twins" ? t("ui.map.twins.title") : t("ui.map.panelLabel"));
+    panel.setAttribute("aria-label", shown === "twins" ? t("ui.map.twins.title") : shown === "reductions" ? t("ui.map.reductions.title") : t("ui.map.panelLabel"));
     panel.toggleAttribute("inert", slot === null);
     infoButton.setAttribute("aria-pressed", String(info.pressed));
     infoButton.toggleAttribute("data-dot", info.dot);
     twinsButton.setAttribute("aria-expanded", String(slot === "twins"));
+    allEdges.setAttribute("aria-pressed", String(slot === "reductions"));
   };
 
   // `how` is absent for the initial render and re-renders, which announce nothing and move no focus.
   // A panel link replaces the clicked button, so focus follows the selection onto the map; a keyboard
   // activation on an icon moves focus to the panel heading, a mouse click leaves it where it is.
   const select = (id, how) => {
+    if (getSlot() !== "info") clearContent();
     setSelected(id);
     renderEdges();
     renderPanel();
     syncDock();
+    syncTwins();
     if (!how) return;
     status.textContent = t("ui.map.selected", { name: t(`problems.${id}.name`), class: t(`classes.${panelModel(id).classKey}`) });
     if (how === "panel") {
@@ -370,6 +388,7 @@ export const render = (root, ctx) => {
     map.classList.toggle("collapsed", collapsed);
     worldButtons.eq.setAttribute("aria-pressed", String(collapsed));
     worldButtons.neq.setAttribute("aria-pressed", String(!collapsed));
+    syncSwitch(worldSwitch);
     if (animate) animateP(collapsed ? GEO.np : GEO.pSmall);
     pLabel.setAttribute("opacity", collapsed ? 0 : 1);
     npLabel.textContent = collapsed ? "P = NP" : "NP";
@@ -388,12 +407,9 @@ export const render = (root, ctx) => {
   const allEdges = h("button", {
     type: "button",
     class: "ghost",
-    "aria-pressed": String(state.showAll),
-    onclick: (event) => {
-      state.showAll = !state.showAll;
-      event.currentTarget.setAttribute("aria-pressed", String(state.showAll));
-      renderEdges();
-    },
+    "aria-pressed": "false",
+    "aria-controls": "panel",
+    onclick: () => (getSlot() === "reductions" ? closeSlot() : showReductions()),
   }, t("ui.map.showAll"));
 
   // Twin pairs: the second content of the side slot. Picking a pair rings both problems and links them; picking it again clears.
@@ -436,25 +452,56 @@ export const render = (root, ctx) => {
       return h("li", {}, pick, h("p", { class: "twin-diff" }, t(`twins.${pair.id}`)), sourceLine(ctx, pair.sources));
     })));
 
+  // Whatever the content in the slot put on the map goes with it: the selection, the ringed pair, the all-reductions edges.
+  const clearContent = () => {
+    const slot = getSlot();
+    if (slot === "info") setSelected(null);
+    else if (slot === "twins") clearTwin();
+    setPanelOpen(false);
+    closeTwins();
+    closeReductions();
+  };
+
   const showTwins = () => {
+    clearContent();
     openTwins();
+    renderEdges();
+    syncTwins();
     syncDock();
     (twinBody.querySelector('[aria-pressed="true"]') ?? twinBody.querySelector("button"))?.focus({ preventScroll: true });
   };
 
-  // The close button and Escape. Twins hand focus back to their button; info keeps the existing return to the icon.
+  const showReductions = () => {
+    clearContent();
+    openReductions();
+    renderEdges();
+    syncTwins();
+    syncDock();
+    reductionsBody.querySelector("h3")?.focus({ preventScroll: true });
+  };
+
+  const showInfo = () => {
+    clearContent();
+    setPanelOpen(true);
+    renderEdges();
+    syncTwins();
+    syncDock();
+  };
+
+  // The close button, Escape and the active toolbar button all land here. Every content returns focus to the button that
+  // opened it; info opened from an icon returns to that icon.
   const closeSlot = () => {
-    if (getSlot() === "twins") {
-      closeTwins();
-      syncDock();
-      twinsButton.focus();
-    } else if (getSelected()) deselect();
-    else {
-      const inPanel = panel.contains(document.activeElement);
-      setPanelOpen(false);
-      syncDock();
-      if (inPanel) infoButton.focus();
-    }
+    const slot = getSlot();
+    if (!slot) return;
+    const inPanel = panel.contains(document.activeElement);
+    const previous = getSelected();
+    clearContent();
+    renderEdges();
+    syncTwins();
+    syncDock();
+    if (slot === "twins") twinsButton.focus();
+    else if (slot === "reductions") allEdges.focus();
+    else if (inPanel) (previous ? nodes[previous] : infoButton).focus({ preventScroll: true });
   };
 
   // In full screen Escape belongs to the browser, which leaves full screen by itself; if the key still reaches the
@@ -501,11 +548,13 @@ export const render = (root, ctx) => {
   onFullscreen = syncFullscreen;
   document.addEventListener("fullscreenchange", onFullscreen);
 
+  const worldSwitch = h("div", { class: "switch", role: "group", "aria-label": t("ui.map.world.label") },
+    worldButton("neq", () => setWorld(false)),
+    worldButton("eq", () => setWorld(true)));
+
   const toolbar = h("div", { class: "toolbar" },
     h("span", { class: "eyebrow sheet-title" }, t("ui.map.sheet")),
-    h("div", { class: "switch", role: "group", "aria-label": t("ui.map.world.label") },
-      worldButton("neq", () => setWorld(false)),
-      worldButton("eq", () => setWorld(true))),
+    worldSwitch,
     h("div", { class: "tools" }, allEdges, twinsButton, infoButton, document.fullscreenEnabled ? fullscreenButton : null));
 
   const mapArea = h("div", { class: "map-area" }, map);

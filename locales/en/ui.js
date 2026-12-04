@@ -35,7 +35,11 @@ export default {
       atlas: { title: "Reading this atlas", text: "The map places real problems in these classes and shows how they reduce to one another. Growth shows why polynomial and exponential work end up so far apart. Check vs find lets you do both by hand. History follows the question from its first statement to today." },
     },
     footer: {
-      about: "An illustrated atlas of P vs NP.",
+      name: "The Hardness Atlas",
+      about: "an illustrated atlas of P vs NP.",
+      madeBy: "Made by",
+      github: "Source code on GitHub (opens in a new tab)",
+      linkedin: "LinkedIn profile (opens in a new tab)",
       fonts: "Type: Instrument Sans and JetBrains Mono, under the SIL Open Font License.",
       license: "Code under the MIT License. Text and data under CC BY 4.0.",
     },
@@ -52,6 +56,23 @@ export default {
       panelLabel: "Problem details",
       closePanel: "Close details",
       info: { button: "Problem details", emptyTitle: "Pick a problem on the map", emptyText: "Click or tap any icon on the map to see what it asks and what it costs." },
+      reductions: {
+        title: "What is a reduction?",
+        lede: "A reduction is a fast translation of one problem into another, so that a fast method for the second would also solve the first.",
+        direction: "Arrows point toward the harder problem. If A reduces to B, solving B quickly would solve A quickly, so B is at least as hard as A.",
+        chain: "Reductions chain: if A reduces to B and B reduces to C, then A reduces to C. Cook (1971) showed that every problem in NP reduces to satisfiability (SAT), and Karp (1972) chained reductions from SAT to show that 21 problems in all are NP-complete. These are the hardest problems in NP: a fast method for any one of them would give a fast method for every problem in NP.",
+        legend: {
+          title: "Reading the arrows",
+          arrow: "A → B: A reduces to B. A fast method for B would give one for A.",
+          via: "A label such as \"via partition\" names a third problem that the reduction goes through. Labels are hidden while every reduction is drawn; select a problem to see its labels.",
+        },
+        more: {
+          poly: "The translation itself must be fast (polynomial time). Otherwise it could hide the hard work, and the reduction would show nothing.",
+          pass: "A reduction passes hardness along; it does not create it. Cook's theorem supplied the first hard problem, SAT, and each reduction from a known hard problem to a new one shows that the new one is hard too.",
+          nph: "NP-complete problems are in NP and as hard as any problem in NP. NP-hard problems, in magenta on the map, are at least as hard but need not be in NP.",
+          collapse: "If a fast method were found for any NP-complete problem, every problem in NP would have one, and P would equal NP.",
+        },
+      },
       fullscreen: { button: "Full screen", enter: "Enter full screen", exit: "Exit full screen" },
       twins: {
         button: "Twin pairs",

@@ -40,6 +40,7 @@ const press = (key) => {
 const reset = () => {
   selection.setSelected(null);
   selection.closeTwins();
+  selection.closeReductions();
   selection.clearTwin();
   document.listeners.keydown = [];
   document.listeners.fullscreenchange = [];
@@ -76,10 +77,10 @@ test("selecting a problem opens the info content; twins and info replace each ot
   assert.equal(m.twinPane.hidden, false);
   assert.equal(m.infoButton.attrs["aria-pressed"], "false");
   assert.equal(m.twinsButton.attrs["aria-expanded"], "true");
-  assert.equal(selection.getSelected(), "sat", "the selection survives while twins show");
+  assert.equal(selection.getSelected(), null, "the selection goes with the info content");
 
   m.infoButton.click();
-  assert.equal(m.dock.attrs["data-content"], "info");
+  assert.equal(m.dock.attrs["data-content"], "empty");
   assert.equal(m.infoButton.attrs["aria-pressed"], "true");
   assert.equal(m.twinsButton.attrs["aria-expanded"], "false");
 });
@@ -106,7 +107,7 @@ test("pressing the active button closes the panel", () => {
   m.icon("sat").click();
   m.infoButton.click();
   assert.equal(m.dock.hasAttribute("data-open"), false);
-  assert.equal(selection.getSelected(), "sat", "info toggles without losing the selection");
+  assert.equal(selection.getSelected(), null, "closing info clears the selection");
   m.infoButton.click();
   assert.equal(m.dock.hasAttribute("data-open"), true);
 });
@@ -164,7 +165,7 @@ test("the #twins request renders the map with the twin content open", () => {
 test("both buttons control the one panel, and the stylesheet gives it one transition for both contents", () => {
   const src = readFileSync(new URL("../js/views/map.js", import.meta.url), "utf8");
   assert.doesNotMatch(src, /twin-pop/);
-  assert.equal(src.match(/"aria-controls": "panel"/g).length, 2);
+  assert.equal(src.match(/"aria-controls": "panel"/g).length, 3);
   const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /\.pop\b/);
   assert.match(css, /\.frame \{[^}]*flex-direction: column/);

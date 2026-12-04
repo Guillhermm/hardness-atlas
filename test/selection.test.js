@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { infoState } from "../js/panel.js";
 import {
-  clearTwin, closeTwins, getSelected, getSlot, getTwin, isPanelOpen, openTwins, requestTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin,
+  clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, isPanelOpen, openReductions, openTwins, requestTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin,
 } from "../js/selection.js";
 
 test("nothing is selected at first, ids are validated, and selecting opens the panel", () => {
@@ -78,4 +78,26 @@ test("the side slot holds one content: twins and info replace each other, null c
   setPanelOpen(true);
   assert.equal(getSlot(), "info", "info opens without a selection too, replacing the twins");
   setPanelOpen(false);
+});
+
+test("the slot has a third content, the reductions explainer, and the three replace each other", () => {
+  setSelected(null);
+  closeTwins();
+  closeReductions();
+  openReductions();
+  assert.equal(getSlot(), "reductions");
+  openTwins();
+  assert.equal(getSlot(), "twins");
+  openReductions();
+  assert.equal(getSlot(), "reductions");
+  setSelected("sat");
+  assert.equal(getSlot(), "info");
+  openReductions();
+  assert.equal(getSlot(), "reductions");
+  setPanelOpen(true);
+  assert.equal(getSlot(), "info");
+  openReductions();
+  closeReductions();
+  assert.equal(getSlot(), null);
+  setSelected(null);
 });

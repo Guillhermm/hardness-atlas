@@ -1,5 +1,8 @@
 import { svg } from "./dom.js";
 
+// The X every close button uses (panel, dialogs), so they match.
+export const closeIcon = () => svg("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, svg("path", { d: "M6 6l12 12M18 6L6 18" }));
+
 // Icon specs on a 24 x 24 grid. p: paths ("#" prefix = filled), d: dashed paths, c: circles [cx, cy, r, fill 1|2|0], t: text, sw: stroke width class from css/atlas.css.
 export const ICONS = {
   sort: { p: ["M5 20v-5", "M10 20v-8", "M15 20v-11", "M20 20v-15"], sw: "sw-2-6" },

@@ -27,7 +27,11 @@ test("index.html has the title, a P vs NP description and a self-only CSP", () =
 
 test("index.html has no inline style, inline script or absolute URL", () => {
   assert.doesNotMatch(html, /\sstyle=|<style|<script(?![^>]*\ssrc=)/);
-  assert.doesNotMatch(html, /(?:href|src)="(?:https?:)?\/\//);
+  // The footer credit is the only place the page points off-site, and each such link opens a new tab without opener or referrer.
+  const external = [...html.matchAll(/<a [^>]*href="(?:https?:)?\/\/[^>]*>/g)].map(([tag]) => tag);
+  assert.equal(external.length, 2);
+  for (const tag of external) assert.match(tag, /href="https:\/\/[^"]+" target="_blank" rel="noopener noreferrer"/);
+  assert.doesNotMatch(html.replace(/<a [^>]*href="https:\/\/[^>]*>/g, ""), /(?:href|src)="(?:https?:)?\/\//);
   assert.doesNotMatch(html, /(?:href|src)="\//);
 });
 

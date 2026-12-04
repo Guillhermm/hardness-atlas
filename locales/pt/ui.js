@@ -35,7 +35,11 @@ export default {
       atlas: { title: "Como ler este atlas", text: "O mapa coloca problemas reais nessas classes e mostra como uns se reduzem aos outros. Crescimento mostra por que trabalho polinomial e exponencial ficam tão distantes. Conferir vs encontrar deixa você fazer os dois na mão. História acompanha a pergunta da primeira formulação até hoje." },
     },
     footer: {
-      about: "Um atlas ilustrado de P vs NP.",
+      name: "The Hardness Atlas",
+      about: "um atlas ilustrado de P vs NP.",
+      madeBy: "Feito por",
+      github: "Código-fonte no GitHub (abre em nova aba)",
+      linkedin: "Perfil no LinkedIn (abre em nova aba)",
       fonts: "Tipografia: Instrument Sans e JetBrains Mono, sob a SIL Open Font License.",
       license: "Código sob a licença MIT. Textos e dados sob CC BY 4.0.",
     },
@@ -52,6 +56,23 @@ export default {
       panelLabel: "Detalhes do problema",
       closePanel: "Fechar detalhes",
       info: { button: "Detalhes do problema", emptyTitle: "Escolha um problema no mapa", emptyText: "Clique ou toque em qualquer ícone do mapa para ver o que ele pergunta e quanto custa." },
+      reductions: {
+        title: "O que é uma redução?",
+        lede: "Uma redução é uma tradução rápida de um problema em outro, de modo que um método rápido para o segundo também resolveria o primeiro.",
+        direction: "As setas apontam para o problema mais difícil. Se A se reduz a B, resolver B rapidamente resolveria A rapidamente, então B é pelo menos tão difícil quanto A.",
+        chain: "As reduções se encadeiam: se A se reduz a B e B se reduz a C, então A se reduz a C. Cook (1971) mostrou que todo problema em NP se reduz à satisfatibilidade (SAT), e Karp (1972) encadeou reduções a partir de SAT para mostrar que 21 problemas ao todo são NP-completos. Esses são os problemas mais difíceis de NP: um método rápido para qualquer um deles daria um método rápido para todo problema em NP.",
+        legend: {
+          title: "Como ler as setas",
+          arrow: "A → B: A se reduz a B. Um método rápido para B daria um para A.",
+          via: "Um rótulo como \"via partição\" indica um terceiro problema pelo qual a redução passa. Os rótulos ficam ocultos enquanto todas as reduções estão desenhadas; selecione um problema para ver os rótulos dele.",
+        },
+        more: {
+          poly: "A própria tradução precisa ser rápida (tempo polinomial). Caso contrário ela poderia esconder o trabalho difícil, e a redução não mostraria nada.",
+          pass: "Uma redução repassa a dificuldade; não a cria. O teorema de Cook forneceu o primeiro problema difícil, SAT, e cada redução de um problema difícil conhecido para um novo mostra que o novo também é difícil.",
+          nph: "Os problemas NP-completos estão em NP e são tão difíceis quanto qualquer problema em NP. Os problemas NP-difíceis, em magenta no mapa, são pelo menos tão difíceis, mas não precisam estar em NP.",
+          collapse: "Se alguém achasse um método rápido para qualquer problema NP-completo, todo problema em NP teria um, e P seria igual a NP.",
+        },
+      },
       fullscreen: { button: "Tela cheia", enter: "Entrar em tela cheia", exit: "Sair da tela cheia" },
       twins: {
         button: "Pares gêmeos",

@@ -29,8 +29,8 @@ export class El {
     const write = (list) => { el.attrs.class = list.join(" "); };
     return {
       contains: (n) => names().includes(n),
-      add: (n) => write([...new Set([...names(), n])]),
-      remove: (n) => write(names().filter((x) => x !== n)),
+      add: (...added) => write([...new Set([...names(), ...added])]),
+      remove: (...removed) => write(names().filter((x) => !removed.includes(x))),
       toggle(n, force) {
         const on = force ?? !names().includes(n);
         if (on) this.add(n); else this.remove(n);

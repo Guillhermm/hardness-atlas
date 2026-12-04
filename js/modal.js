@@ -1,4 +1,5 @@
 import { h } from "./dom.js";
+import { closeIcon } from "./icons.js";
 
 const FADE_MS = 200;
 
@@ -25,7 +26,7 @@ export const createModal = (options) => {
 
   const build = () => {
     const titleId = `${id}-title`;
-    const closeButton = h("button", { type: "button", class: "icon-btn modal-x", "aria-label": options.closeLabel(), onclick: () => close() }, "×");
+    const closeButton = h("button", { type: "button", class: "icon-btn modal-x", "aria-label": options.closeLabel(), onclick: () => close() }, closeIcon());
     const dialog = h("div", { class: `modal ${options.className ?? ""}`.trim(), role: "dialog", "aria-modal": "true", "aria-labelledby": titleId },
       h("div", { class: "modal-head" }, h("h2", { id: titleId }, options.title()), closeButton),
       h("div", { class: "modal-body" }, options.body()),
