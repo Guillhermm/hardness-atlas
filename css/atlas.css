@@ -403,9 +403,10 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
   .cg-host { grid-column: 1; grid-row: 2; }
   .cls-cap { grid-column: 1; grid-row: 3; }
   .cls-table { grid-column: 2; grid-row: 1 / span 3; max-width: 26rem; }
+  .cls > .scale-note { grid-column: 1 / -1; }
 }
 .cls-table { border-collapse: collapse; font-size: 0.9rem; width: 100%; max-width: 36rem; }
-.cls-table caption { text-align: left; font: 500 0.7rem/1.4 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-bottom: 0.4rem; }
+.cls-table caption { caption-side: bottom; text-align: center; font: 500 0.8rem/1.4 var(--f-mono); color: var(--muted); padding-top: 0.6rem; border-top: var(--bw) solid var(--line); }
 .cls-table th, .cls-table td { padding: 0.35rem 0.6rem; border-top: var(--bw) solid var(--line); text-align: left; font-weight: 400; }
 .cls-table thead th { font-weight: 600; }
 .cls-table tbody th { font: 600 0.9rem var(--f-mono); }

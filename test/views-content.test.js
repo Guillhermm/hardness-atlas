@@ -106,7 +106,7 @@ test("growth: the chosen tab is stored in prefs and restored on the next render"
 test("growth: the by-class panel has the caption, axis labels, a labeled chart and a one-column table at the chosen n", () => {
   const root = mount(growth, ctxFor("en", { classN: 10 }));
   const text = root.textContent;
-  assert.match(text, /Step counts, not clock time\. Each gridline is 1,000 times the one below\./);
+  assert.match(text, /These curves plot formulas that count steps\./);
   assert.match(text, /n \(input size\)/);
   assert.match(text, /steps \(log scale\)/);
   for (const label of ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)", "O(2ⁿ)", "O(n!)"]) assert.ok(root.find((el) => el.tag === "text" && el.textContent === label).length === 1, label);
@@ -116,9 +116,9 @@ test("growth: the by-class panel has the caption, axis labels, a labeled chart a
   const table = root.find((el) => el.tag === "table")[0];
   const rows = table.find((el) => el.tag === "tr");
   assert.equal(rows.length, 8);
-  assert.deepEqual(rows[0].find((el) => el.tag === "th").map((el) => el.textContent), ["Formula", "n = 10"]);
+  assert.deepEqual(rows[0].find((el) => el.tag === "th").map((el) => el.textContent), ["Complexity", "Steps"]);
   assert.deepEqual(rows[7].children.map((c) => c.textContent), ["O(n!)", "3,628,800"]);
-  assert.equal(table.find((el) => el.tag === "caption")[0].textContent, "Step counts at the n you chose");
+  assert.equal(table.find((el) => el.tag === "caption")[0].textContent, "n = 10");
 });
 
 test("check: the chip row lists every case and picking one swaps the card", () => {

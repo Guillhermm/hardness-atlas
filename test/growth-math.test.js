@@ -153,21 +153,16 @@ test('dodge keeps order, enforces the gap and stays inside the bounds', () => {
   assert.deepEqual(dodge([5, 100], 14, 0, 300), [5, 100]);
 });
 
-test('the by-class text keeps the n! row and the salesman count, and has lost the note and the slider hint', async () => {
+test('the by-class text keeps the n! row and the salesman count, and has no slider hint', async () => {
   for (const code of LANGUAGES) await loadLocale(code);
   assert.equal(translate('en', 'growth.n-factorial'), 'every ordering of n cities');
   assert.ok(translate('en', 'ui.views.growth.rawNote').includes('(n − 1)!/2'));
   for (const code of LANGUAGES) {
-    for (const key of ['note', 'sliderHint']) {
-      const full = `ui.views.growth.cls.${key}`;
-      assert.throws(() => translate(code, full), /Missing translation key/, `${code} ${key} is gone`);
-    }
-    const caption = translate(code, 'ui.views.growth.cls.caption');
-    assert.doesNotMatch(caption, /NP/);
-    assert.ok(caption.length < 100, `${code} caption stays short`);
-    assert.match(caption, /1[.,]000/, `${code} caption names the factor of a gridline`);
+    assert.throws(() => translate(code, 'ui.views.growth.cls.sliderHint'), /Missing translation key/, `${code} sliderHint is gone`);
+    assert.ok(translate(code, 'ui.views.growth.cls.note').includes('(n − 1)!/2'), `${code} note`);
+    assert.doesNotMatch(translate(code, 'ui.views.growth.cls.note'), /O\(n \+ m\)/, `${code} note drops the undefined m`);
   }
-  assert.equal(translate('en', 'ui.views.growth.cls.caption'), 'Step counts, not clock time. Each gridline is 1,000 times the one below.');
+  assert.match(translate('en', 'ui.views.growth.cls.caption'), /each gridline is a thousand times the one below it/);
 });
 
 test('chart size: capped at 960 with height 460 above 760, 400 up to 760, 360 when narrow, and floored at 280', async () => {

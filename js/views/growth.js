@@ -201,11 +201,13 @@ export const classValues = (lang, n) => CLASS_CURVES.map((c) => ({ id: c.id, lab
 
 // One column: every formula and its step count at the slider n.
 const classTable = ({ t, lang }) => {
-  const head = h("th", { scope: "col", class: "steps live" });
+  // The caption is the n the counts are for, drawn centered under the table.
+  const head = h("caption", { class: "live" });
   const cells = CLASS_CURVES.map(() => h("td", { class: "steps live" }));
   const table = h("table", { class: "cls-table" },
-    h("caption", {}, t("ui.views.growth.cls.tableCaption")),
-    h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("ui.views.growth.cls.colGrowth")), head)),
+    head,
+    h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("ui.views.growth.cls.colGrowth")),
+      h("th", { scope: "col", class: "steps" }, t("ui.views.growth.cls.colSteps")))),
     h("tbody", {}, CLASS_CURVES.map((c, i) => h("tr", {}, h("th", { scope: "row" }, c.label), cells[i]))));
   const show = (n) => {
     head.textContent = `${t("ui.views.growth.n")} ${formatNumber(lang, n, {})}`;
@@ -284,7 +286,8 @@ const classPanel = (ctx) => {
       live),
     host,
     h("p", { class: "cls-cap" }, t("ui.views.growth.cls.caption")),
-    table);
+    table,
+    h("p", { class: "scale-note" }, t("ui.views.growth.cls.note")));
 };
 
 // A `.switch` tablist: the shared sliding block, roving tabindex, arrows wrap, Home and End jump.

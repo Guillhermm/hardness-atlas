@@ -182,16 +182,18 @@ test("the group words are the translated poly and expo strings, set in the group
   assert.equal(growth.groupLabels, undefined);
 });
 
-test("the table has one count column that follows the slider, and no fixed n = 10 or n = 20 column", () => {
+test("the table has a complexity and a steps column, with the chosen n under it", () => {
   const root = mount(ctxFor("en", { classN: 3 }));
   const table = root.find((el) => el.tag === "table")[0];
   const head = table.find((el) => el.tag === "th" && el.attrs.scope === "col");
-  assert.deepEqual(head.map((th) => th.textContent), ["Formula", "n = 3"]);
+  assert.deepEqual(head.map((th) => th.textContent), ["Complexity", "Steps"]);
+  const caption = table.find((el) => el.tag === "caption")[0];
+  assert.equal(caption.textContent, "n = 3");
   for (const row of table.find((el) => el.tag === "tr").slice(1)) assert.equal(row.children.length, 2);
   move(sliderOf(root), 19);
-  assert.deepEqual(table.find((el) => el.tag === "th" && el.attrs.scope === "col").map((th) => th.textContent), ["Formula", "n = 19"]);
+  assert.equal(caption.textContent, "n = 19");
   assert.equal(table.find((el) => el.tag === "tr").at(-1).children[1].textContent, "1.22 × 10¹⁷");
-  assert.equal(byClass(root, "scale-note").length, 1, "only the dot-row tab keeps a note; the by-class note is gone");
+  assert.equal(byClass(root, "scale-note").length, 2, "the dot-row note and the by-class note");
   assert.equal(root.find((el) => el.tag === "small" && el.textContent.startsWith("Drag")).length, 0);
 });
 
