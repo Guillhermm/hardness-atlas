@@ -1,19 +1,17 @@
 import { h, svg } from "../dom.js";
-import { DRAFT_SOURCES, DOMAINS } from "../../data/impact.js";
+import { DOMAINS, sourcesOf } from "../../data/impact.js";
 import { sourceLine } from "./plate.js";
 
 export const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-// Every sentence of draft copy carries a claim id, so the sourced text can replace it one claim at a time.
-export const claim = (id, text) => h("span", { "data-claim": id }, text);
+// Every sentence carries the id of the claim row it rests on, so the page can be checked against the research table.
+export const claim = (row, text) => h("span", { "data-claim": row }, text);
 
-export const draftNotice = (ctx) => h("p", { class: "imp-draft", role: "note" },
-  h("span", { class: "imp-draft-tag" }, ctx.t("ui.impact.draft")),
-  ctx.t("ui.impact.draftNote"));
+// The sentences of one block, as spans joined by spaces. Each slot's copy sits under impact.text.<slot>.
+export const prose = (t, pairs) => pairs.flatMap(([slot, row], i) => (i ? [" ", claim(row, t(`impact.text.${slot}`))] : [claim(row, t(`impact.text.${slot}`))]));
 
-export const impactSources = (ctx) => h("div", { class: "imp-sources", "data-sources": "draft" },
-  h("p", { class: "eyebrow" }, ctx.t("ui.impact.sources")),
-  sourceLine(ctx, DRAFT_SOURCES));
+// A Sources line for the claims a block rests on.
+export const sourcesFor = (ctx, ...blocks) => sourceLine(ctx, sourcesOf(blocks.flat()));
 
 const FIELD = Array.from({ length: 12 * 6 }, (_, i) => ({ x: 14 + (i % 12) * 19.5, y: 14 + Math.floor(i / 12) * 19 }));
 const KEY_AT = 44;
@@ -47,7 +45,7 @@ const proofs = () => svg("g", { class: "sc-proofs" },
     bar.style.setProperty("--d", String(i * 0.2));
     return bar;
   }),
-  svg("text", { class: "sc-q", x: 120, y: 142, "text-anchor": "middle" }, "?"),
+  svg("text", { class: "sc-q", x: 120, y: 142, "text-anchor": "middle", "font-size": 34 }, "?"),
   svg("rect", { class: "sc-qed", x: 161, y: 126, width: 14, height: 14 }));
 
 const PTS = [[26, 112], [50, 92], [74, 102], [98, 72], [122, 84], [146, 54], [170, 62], [194, 34], [214, 40]];

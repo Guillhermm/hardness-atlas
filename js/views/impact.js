@@ -1,10 +1,11 @@
 import { h } from "../dom.js";
-import { DOMAINS, claimId } from "../../data/impact.js";
+import { CATCH, DOMAINS, NEQ, SCENES, TODAY } from "../../data/impact.js";
 import { plateFoot, plateHead } from "./plate.js";
-import { claim, clamp01, draftNotice, impactSources, reducedMotion, scene } from "./impact-shared.js";
+import { clamp01, prose, reducedMotion, scene, sourcesFor } from "./impact-shared.js";
+import { worldsSection } from "./impact-worlds.js";
 
-// The journey: today, one scene per domain, then the world where P ≠ NP.
-export const STEPS = Object.freeze(["today", ...DOMAINS, "neq"]);
+// The journey: today, one scene per domain, what the dream leaves out, then the world where P ≠ NP.
+export const STEPS = Object.freeze(["today", ...DOMAINS, "catch", "neq"]);
 const isDomain = (id) => DOMAINS.includes(id);
 
 let teardown = null;
@@ -14,29 +15,34 @@ export const render = (root, ctx) => {
   const { t } = ctx;
   const calm = reducedMotion();
   const total = STEPS.length;
+  const stepTitle = (id) => t(isDomain(id) ? `impact.domains.${id}.name` : `impact.${id}.title`);
 
   const cardFor = (id, i) => {
     if (isDomain(id)) {
+      const { today, eq, neq } = SCENES[id];
       return h("article", { class: "imp-card", "aria-labelledby": `imp-step-${id}` },
-        h("span", { class: "imp-tag" }, t("ui.impact.sceneOf", { n: i, total: total - 2 })),
-        h("h3", { id: `imp-step-${id}` }, t(`impact.domains.${id}.name`)),
-        h("p", {}, claim(claimId(id, "today"), t(`impact.domains.${id}.today`))),
-        h("div", { class: "imp-if eq" }, h("span", { class: "imp-tag" }, t("ui.impact.ifEq")), h("p", {}, claim(claimId(id, "eq"), t(`impact.domains.${id}.ifEq`)))),
-        h("div", { class: "imp-if" }, h("span", { class: "imp-tag" }, t("ui.impact.ifNeq")), h("p", {}, claim(claimId(id, "neq"), t(`impact.domains.${id}.ifNeq`)))));
+        h("span", { class: "imp-tag" }, t("ui.impact.sceneOf", { n: i, total: DOMAINS.length })),
+        h("h3", { id: `imp-step-${id}` }, stepTitle(id)),
+        h("p", {}, prose(t, today)),
+        h("div", { class: "imp-if eq" }, h("span", { class: "imp-tag" }, t("ui.impact.ifEq")), h("p", {}, prose(t, eq))),
+        h("div", { class: "imp-if" }, h("span", { class: "imp-tag" }, t("ui.impact.ifNeq")), h("p", {}, prose(t, neq))),
+        sourcesFor(ctx, today, eq, neq));
     }
     if (id === "today") {
       return h("article", { class: "imp-card", "aria-labelledby": "imp-step-today" },
-        h("h3", { id: "imp-step-today" }, t("impact.intro.title")),
-        h("p", {}, claim(claimId("gap"), t("impact.intro.text"))),
-        h("p", { class: "imp-hint" }, t("ui.impact.scrollHint")));
+        h("h3", { id: "imp-step-today" }, stepTitle(id)),
+        h("p", {}, prose(t, TODAY)),
+        h("p", { class: "imp-hint" }, t("ui.impact.scrollHint")),
+        sourcesFor(ctx, TODAY));
     }
-    return h("article", { class: "imp-card", "aria-labelledby": "imp-step-neq" },
-      h("h3", { id: "imp-step-neq" }, t("impact.neq.title")),
-      h("p", {}, claim(claimId("neq"), t("impact.neq.text"))),
-      h("p", {}, claim(claimId("neq", "caveat"), t("impact.neq.caveat"))),
-      h("div", { class: "imp-links imp-end" },
-        h("a", { href: "#map" }, t("ui.impact.toMap")),
-        h("a", { href: "#impact-b" }, t("ui.impact.toWorlds"))));
+    const pairs = id === "catch" ? CATCH : NEQ;
+    return h("article", { class: "imp-card", "aria-labelledby": `imp-step-${id}` },
+      h("h3", { id: `imp-step-${id}` }, stepTitle(id)),
+      pairs.map((pair) => h("p", {}, prose(t, [pair]))),
+      sourcesFor(ctx, pairs),
+      id === "neq" ? h("div", { class: "imp-links imp-end" },
+        h("button", { type: "button", class: "ghost", onclick: () => toWorlds() }, t("ui.impact.toWorlds")),
+        h("a", { href: "#map" }, t("ui.impact.toMap"))) : null);
   };
 
   const stepEls = STEPS.map((id, i) => h("li", { class: "imp-step", "data-step": id }, cardFor(id, i)));
@@ -52,19 +58,29 @@ export const render = (root, ctx) => {
   const dots = STEPS.map((id, i) => h("button", {
     type: "button",
     class: "imp-dot",
-    "aria-label": t("ui.impact.step", { name: id === "today" ? t("impact.intro.title") : id === "neq" ? t("impact.neq.title") : t(`impact.domains.${id}.name`) }),
-    onclick: () => stepEls[i].scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }),
+    "aria-label": t("ui.impact.step", { name: stepTitle(id) }),
+    onclick: () => goTo(i),
   }, String(i + 1)));
+  // On a phone the dots are hidden; the arrows take their place and walk the scenes one at a time.
+  const prevBtn = h("button", { type: "button", class: "imp-arrow", "aria-label": t("ui.impact.prev"), onclick: () => goTo(active - 1) }, "‹");
+  const nextBtn = h("button", { type: "button", class: "imp-arrow", "aria-label": t("ui.impact.next"), onclick: () => (active >= total - 1 ? toWorlds() : goTo(active + 1)) }, "›");
   const stage = h("div", { class: "imp-stage", "data-view": "overview" },
     h("div", { class: "imp-view", "aria-hidden": "true" }, layers),
-    h("div", { class: "imp-ctl" }, stateLabel, flipBtn, h("div", { class: "imp-dots", role: "group", "aria-label": t("ui.impact.steps") }, dots)));
+    h("div", { class: "imp-ctl" }, stateLabel, flipBtn, h("div", { class: "imp-dots", role: "group", "aria-label": t("ui.impact.steps") }, dots), h("div", { class: "imp-arrows" }, prevBtn, nextBtn)));
 
   const journey = h("div", { class: "imp-journey" }, h("ol", { class: "imp-steps" }, stepEls), stage);
+  const closing = worldsSection(ctx);
   root.append(h("div", { class: "plate" },
-    plateHead(ctx, "impact-a", draftNotice(ctx)),
+    plateHead(ctx, "impact"),
     journey,
-    impactSources(ctx),
+    closing.section,
     plateFoot(ctx)), live);
+
+  const goTo = (i) => stepEls[Math.min(total - 1, Math.max(0, i))].scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  const toWorlds = () => {
+    closing.section.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    closing.title.focus({ preventScroll: true });
+  };
 
   let active = -1;
   let flip = 0;
@@ -90,6 +106,7 @@ export const render = (root, ctx) => {
     stateLabel.hidden = !isDomain(id);
     stepEls.forEach((el, j) => el.classList.toggle("on", j === i));
     dots.forEach((el, j) => (j === i ? el.setAttribute("aria-current", "step") : el.removeAttribute("aria-current")));
+    prevBtn.disabled = i === 0;
     apply(calm && isDomain(id) ? 1 : 0);
   };
 
@@ -140,7 +157,7 @@ export const render = (root, ctx) => {
     update();
   };
   const onHash = () => {
-    if (location.hash !== "#impact-a") teardown?.();
+    if (location.hash !== "#impact") teardown?.();
   };
 
   addEventListener("scroll", onScroll, { passive: true });

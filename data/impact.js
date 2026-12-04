@@ -1,6 +1,96 @@
-// Draft structure for the Impact views. The claim ids tag each sentence in the page so sourced text can replace it.
+// Structure of the Impact view. Every sentence on the page is a slot (its copy lives under impact.text.<slot>)
+// tied to one verified claim row of the research table; CLAIMS says which sources each row rests on.
 export const DOMAINS = Object.freeze(["crypto", "routes", "proofs", "learning"]);
 export const WORLDS = Object.freeze(["algorithmica", "heuristica", "pessiland", "minicrypt", "cryptomania"]);
+
+export const CLAIMS = Object.freeze({
+  "about-stakes": ["cook2000", "fortnow2009", "gasarch2002", "gasarch2012", "gasarch2019"],
+  "impact-worlds-five": ["impagliazzo1995", "fortnow2009"],
+  "impact-worlds-unknown": ["impagliazzo1995"],
+  "impact-algorithmica": ["impagliazzo1995"],
+  "impact-heuristica": ["impagliazzo1995"],
+  "impact-pessiland": ["impagliazzo1995"],
+  "impact-minicrypt": ["impagliazzo1995", "aaronson2016"],
+  "impact-cryptomania": ["impagliazzo1995", "aaronson2016"],
+  "impact-crypto-break": ["aaronson2016", "cook2000", "fortnow2009"],
+  "impact-owf-dead": ["aaronson2016", "impagliazzo1995"],
+  "impact-otp": ["aaronson2016"],
+  "impact-optimization": ["fortnow2009", "impagliazzo1995", "aaronson2016", "cook2000", "holland2017"],
+  "impact-vrp": ["fortnow2009", "lenstra1981", "dantzig1959"],
+  "impact-protein": ["berger1998", "lathrop1994", "fortnow2009"],
+  "impact-proofs": ["hartmanis1989", "cook2000", "fortnow2009", "aaronson2016"],
+  "impact-godel": ["hartmanis1989", "aaronson2016"],
+  "impact-learning": ["fortnow2009", "impagliazzo1995", "pitt1988", "aaronson2016"],
+  "impact-creativity": ["aaronson2006", "aaronson2016", "cook2000"],
+  "impact-galactic": ["lipton2010", "aaronson2016"],
+  "impact-not-practical": ["fortnow2009", "impagliazzo1995", "aaronson2016", "cook2000"],
+  "impact-nonconstructive": ["aaronson2016", "cook2000", "knuth2014"],
+  "impact-knuth": ["knuth2014", "aaronson2016"],
+  "impact-pne-practice": ["aaronson2016", "fortnow2009", "holland2017"],
+  "impact-pne-crypto": ["aaronson2016", "fortnow2009", "impagliazzo1995", "cook2000"],
+  "impact-pne-confirms": ["cook2000", "aaronson2016"],
+  "impact-pne-event": ["clay2000", "cook2000", "aaronson2016"],
+  "impact-poll-2002": ["gasarch2002", "gasarch2012"],
+  "impact-poll-2012": ["gasarch2012"],
+  "impact-poll-2019": ["gasarch2019"],
+  "impact-poll-caveat": ["gasarch2002", "gasarch2012"],
+  "impact-num-ups": ["holland2017"],
+  "impact-num-https": ["thompson2025", "aaronson2016"],
+  "impact-num-cook": ["cook2000"],
+  "impact-num-clay": ["clay2000"],
+  "impact-num-sat": ["fortnow2009"],
+});
+
+// [slot, claim row] pairs, in reading order.
+export const TODAY = Object.freeze([["introGap", "about-stakes"], ["introClay", "impact-num-clay"]]);
+
+export const SCENES = Object.freeze({
+  crypto: {
+    today: [["cryptoToday", "about-stakes"], ["cryptoHttps", "impact-num-https"]],
+    eq: [["cryptoBreak", "impact-crypto-break"], ["cryptoCook", "impact-num-cook"], ["cryptoOwf", "impact-owf-dead"], ["cryptoOtp", "impact-otp"]],
+    neq: [["cryptoNeq", "impact-pne-crypto"]],
+  },
+  routes: {
+    today: [["routesUps", "impact-num-ups"]],
+    eq: [["routesVrp", "impact-vrp"], ["routesOpt", "impact-optimization"], ["routesProtein", "impact-protein"]],
+    neq: [["routesNeq", "impact-pne-practice"], ["routesSat", "impact-num-sat"]],
+  },
+  proofs: {
+    today: [["proofsGodel", "impact-godel"]],
+    eq: [["proofsEq", "impact-proofs"], ["proofsBound", "impact-proofs"]],
+    neq: [["proofsNeq", "impact-godel"]],
+  },
+  learning: {
+    today: [["learningPitt", "impact-learning"]],
+    eq: [["learningEq", "impact-learning"], ["learningEmpirical", "impact-learning"]],
+    neq: [["learningNeq", "impact-pne-practice"]],
+  },
+});
+
+export const CATCH = Object.freeze([
+  ["catchPractical", "impact-not-practical"],
+  ["catchGalactic", "impact-galactic"],
+  ["catchNonconstructive", "impact-nonconstructive"],
+  ["catchKnuth", "impact-knuth"],
+  ["catchCreativity", "impact-creativity"],
+]);
+
+export const NEQ = Object.freeze([
+  ["neqPractice", "impact-pne-practice"],
+  ["neqCrypto", "impact-pne-crypto"],
+  ["neqConfirms", "impact-pne-confirms"],
+  ["neqEvent", "impact-pne-event"],
+]);
+
+export const CLOSING = Object.freeze([["worldsFive", "impact-worlds-five"], ["worldsUnknown", "impact-worlds-unknown"]]);
+export const POLL_NOTE = Object.freeze([["pollCaveat", "impact-poll-caveat"]]);
+
+// Counts as printed in the three polls (Gasarch 2002, 2012, 2019). "other" is the rest of the respondents.
+export const POLLS = Object.freeze([
+  { year: 2002, total: 100, neq: 61, eq: 9, row: "impact-poll-2002" },
+  { year: 2012, total: 152, neq: 126, eq: 12, row: "impact-poll-2012" },
+  { year: 2019, total: 124, neq: 109, eq: 15, row: "impact-poll-2019" },
+]);
 
 // What each world does to each domain. The scene art reads the state: "easy" art for broken, optimal,
 // mechanical, smallest and typical; "hard" art for the rest.
@@ -25,7 +115,6 @@ export const stateArt = (domain, state) => {
   return "easy";
 };
 
-export const claimId = (...parts) => `impact-${parts.join("-")}`;
+export const worldRow = (world) => `impact-${world}`;
 
-// Placeholder citations: real entries already in data/sources.js that bear on the topic, until the sourced list lands.
-export const DRAFT_SOURCES = Object.freeze(["clay2000", "cook1971", "levin1973", "karp1972", "diffie1976", "dantzig1959"]);
+export const sourcesOf = (pairs) => [...new Set(pairs.flatMap(([, row]) => CLAIMS[row]))];

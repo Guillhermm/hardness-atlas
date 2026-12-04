@@ -14,17 +14,14 @@ const leaves = (tree, prefix = "") =>
 const get = (tree, path) => path.split(".").reduce((node, part) => node[part], tree);
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 const englishKeys = leaves(content.en).sort();
-// The Impact copy is an English draft until it is sourced and translated: pt and es fall back to it.
-const DRAFT_ONLY = /^impact\./;
-const translatable = englishKeys.filter((key) => !DRAFT_ONLY.test(key));
 
 for (const code of LANGUAGES.filter((c) => c !== "en")) {
   test(`${code} content has exactly the English keys`, () => {
-    assert.deepEqual(leaves(content[code]).sort(), translatable);
+    assert.deepEqual(leaves(content[code]).sort(), englishKeys);
   });
 
   test(`${code} content has no empty value and keeps English placeholders`, () => {
-    for (const key of translatable) {
+    for (const key of englishKeys) {
       const own = get(content[code], key);
       assert.equal(typeof own, "string", key);
       assert.ok(own.trim().length > 0, key);

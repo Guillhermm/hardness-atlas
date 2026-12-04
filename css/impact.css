@@ -23,7 +23,7 @@
 /* proofs */
 .sc-page { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
 .sc-line { fill: color-mix(in srgb, var(--ink) 70%, transparent); transform-box: fill-box; transform-origin: left center; transform: scaleX(clamp(0.12, calc(var(--flip) * 2 - var(--d, 0)), 1)); }
-.sc-q { font: 700 34px var(--f-mono); fill: var(--muted); opacity: clamp(0, calc(1 - var(--flip) * 2), 1); }
+.sc-q { font-family: var(--f-mono); font-weight: 700; fill: var(--muted); opacity: clamp(0, calc(1 - var(--flip) * 2), 1); }
 .sc-qed { fill: var(--witness); opacity: clamp(0, calc(var(--flip) * 4 - 3), 1); }
 
 /* learning */
@@ -33,9 +33,8 @@
 .sc-fit { fill: none; stroke: var(--witness); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--flip)); }
 
 /* shared bits */
-.imp-draft { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: baseline; max-width: 46rem; padding: 0.5rem 0.75rem; border: var(--bw) dashed var(--line); font-size: 0.88rem; color: var(--muted); }
-.imp-draft-tag { font: 700 0.68rem/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--witness-ink); border: var(--bw) solid currentColor; padding: 0.25rem 0.4rem; }
-.imp-sources { display: grid; gap: 0.3rem; max-width: 46rem; }
+.imp-sources { max-width: 46rem; }
+.imp-card .sources { padding-top: 0.5rem; border-top: var(--bw) solid var(--line); }
 .imp-tag { font: 600 0.68rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .imp-if { display: grid; gap: 0.15rem; padding-left: 0.75rem; border-left: var(--bw-strong) solid var(--line); }
 .imp-if.eq { border-left-color: var(--witness); }
@@ -53,6 +52,7 @@
 .imp-card h3 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; }
 .imp-step.on .imp-card { border-color: var(--ink); border-left-color: var(--witness); }
 .imp-card p { max-width: 36rem; }
+.imp-card p + p { margin-top: 0.1rem; }
 .imp-hint { color: var(--muted); font-size: 0.88rem; }
 .imp-stage { order: -1; position: sticky; top: var(--imp-top); z-index: 4; height: min(38dvh, 20rem); display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--paper); border: var(--bw) solid var(--line); --flip: 0; }
 .imp-stage.tween { transition: --flip 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -73,11 +73,14 @@
 .imp-state { font: 600 0.72rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); min-width: 6.5rem; }
 .imp-state.on { color: var(--witness-ink); }
 .imp-dots { display: flex; gap: 0.25rem; }
+.imp-arrows { display: none; gap: 0.25rem; }
+.imp-arrow { width: 2.75rem; height: 2.75rem; padding: 0; border: var(--bw) solid var(--ink); background: var(--paper); font: 500 1.4rem/1 var(--f-mono); }
+.imp-arrow:disabled { opacity: 0.35; }
 .imp-dot { width: 2.25rem; height: 2.25rem; padding: 0; border: var(--bw) solid var(--line); background: var(--paper); font: 500 0.7rem var(--f-mono); }
 .imp-dot:hover { border-color: var(--ink); }
 .imp-dot[aria-current="step"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .imp-end { display: grid; gap: 0.75rem; }
-@media (max-width: 44rem) { .imp-dots { display: none; } .imp-layer { padding: 0.5rem; } }
+@media (max-width: 44rem) { .imp-dots { display: none; } .imp-arrows { display: flex; } .imp-layer { padding: 0.5rem; } }
 @media (min-width: 56rem) {
   .imp-journey { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 3rem; }
   .imp-steps { grid-column: 1; grid-row: 1; }
@@ -105,14 +108,14 @@
 .imp-ends { display: flex; justify-content: space-between; gap: 1rem; font: 500 0.68rem/1.3 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .imp-panel { display: grid; gap: 1.5rem; }
 .imp-world-head { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: 1rem 2rem; align-items: center; padding-bottom: 1.25rem; border-bottom: var(--bw) solid var(--line); }
-.imp-world-head h3 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 700; }
+.imp-world-head h4 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 700; }
 .imp-world-head p { max-width: 40rem; }
 .imp-world-text { display: grid; gap: 0.6rem; }
 .imp-map { --flip: 0; width: 100%; height: auto; transition: --flip 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
 .imp-map[data-eq] { --flip: 1; }
 .imp-map-np { fill: color-mix(in srgb, var(--np) 8%, transparent); stroke: var(--np); stroke-width: 1.5; }
 .imp-map-p { fill: color-mix(in srgb, var(--p) 12%, var(--paper)); stroke: var(--p); stroke-width: 1.5; transform-origin: 60px 40px; transform: scale(calc(0.5 + 0.5 * var(--flip))); }
-.imp-map text { font: 700 12px var(--f-display); font-stretch: 75%; }
+.imp-map text { font-family: var(--f-display); font-weight: 700; font-stretch: 75%; }
 .imp-map-t-p { fill: var(--p); opacity: calc(1 - var(--flip)); }
 .imp-map-t-np { fill: var(--np); opacity: calc(1 - var(--flip)); }
 .imp-map-t-eq { fill: var(--p); opacity: var(--flip); }
@@ -120,22 +123,38 @@
 .imp-tile { --flip: 0; display: grid; grid-template-rows: auto auto 1fr; gap: 0.6rem; align-content: start; padding: 0.75rem; border: var(--bw) solid var(--line); background: var(--paper); transition: --flip 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
 .imp-tile[data-art="easy"] { --flip: 1; }
 .imp-tile[data-state="typical"] { --flip: 0.82; }
-.imp-tile h4 { font: 700 1.3rem/1.1 var(--f-display); font-stretch: 75%; }
+.imp-tile h5 { font: 700 1.3rem/1.1 var(--f-display); font-stretch: 75%; }
 .imp-tile-art { aspect-ratio: 3 / 2; }
 .imp-tile-text { display: grid; gap: 0.4rem; align-content: start; }
 .imp-chip { width: fit-content; font: 600 0.68rem/1.2 var(--f-mono); letter-spacing: 0.04em; text-transform: uppercase; padding: 0.25rem 0.45rem; border: var(--bw) solid var(--ink); }
 .imp-tile[data-art="easy"] .imp-chip { border-color: var(--witness-ink); color: var(--witness-ink); }
 .imp-tile[data-state="typical"] .imp-chip { border-style: dashed; }
 .imp-tile p { font-size: 0.9rem; color: var(--muted); }
-.imp-live { max-width: 46rem; padding: 0.9rem 1.1rem; border: var(--bw) solid var(--ink); border-left: 0.25rem solid var(--witness); }
-.imp-live .imp-tag { display: block; margin-bottom: 0.3rem; }
+.imp-close { display: grid; gap: 1.75rem; padding-top: 2rem; margin-top: 2rem; border-top: var(--bw-strong) solid var(--ink); }
+.imp-close-head { display: grid; gap: 0.6rem; max-width: 46rem; }
+.imp-close-head h3 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 700; }
+.imp-polls { margin: 0; display: grid; gap: 0.6rem; max-width: 46rem; }
+.imp-poll-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.imp-poll { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.2rem 0.75rem; align-items: center; }
+.imp-poll-year { font: 600 0.8rem var(--f-mono); }
+.imp-poll-bar { width: 100%; height: 0.9rem; display: block; }
+.imp-poll-bar .neq { fill: var(--ink); }
+.imp-poll-bar .eq { fill: var(--witness); }
+.imp-poll-bar .other { fill: var(--line); }
+.imp-poll-text { grid-column: 2; font-size: 0.88rem; color: var(--muted); }
+.imp-poll-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; font: 500 0.7rem var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.imp-poll-key span::before { content: ""; display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.4rem; vertical-align: -0.05rem; }
+.imp-poll-key .neq::before { background: var(--ink); }
+.imp-poll-key .eq::before { background: var(--witness); }
+.imp-poll-key .other::before { background: var(--line); }
+.imp-poll-note { font-size: 0.88rem; color: var(--muted); }
 @media (max-width: 70rem) { .imp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 44rem) {
   .imp-tab-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .imp-world-head { grid-template-columns: minmax(0, 1fr) 6.5rem; gap: 1rem; }
   .imp-tiles { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
   .imp-tile { grid-template-columns: 8.5rem minmax(0, 1fr); grid-template-rows: auto; align-items: start; column-gap: 0.9rem; }
-  .imp-tile h4 { grid-column: 2; grid-row: 1; }
+  .imp-tile h5 { grid-column: 2; grid-row: 1; }
   .imp-tile-art { grid-column: 1; grid-row: 1 / span 2; }
   .imp-tile-text { grid-column: 2; grid-row: 2; }
 }

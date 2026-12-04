@@ -4,29 +4,44 @@ import { readFileSync } from "node:fs";
 
 import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
 import { parseHash } from "../js/router.js";
-import { DOMAINS, DRAFT_SOURCES, MATRIX, STATES, WORLDS, claimId, stateArt } from "../data/impact.js";
+import sources from "../data/sources.js";
+import {
+  CATCH, CLAIMS, CLOSING, DOMAINS, MATRIX, NEQ, POLLS, POLL_NOTE, SCENES, STATES, TODAY, WORLDS,
+  sourcesOf, stateArt, worldRow,
+} from "../data/impact.js";
 import { resolveSources } from "../js/panel.js";
+import { El, byClass, installDom } from "./fake-dom.js";
 
 for (const code of LANGUAGES) await loadLocale(code);
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const en = (key, params) => translate("en", key, params);
+const tr = (code) => (key, params) => translate(code, key, params);
+const en = tr("en");
 
-test("both Impact directions are routes, and each has a section and a renderer", () => {
-  for (const name of ["impact-a", "impact-b"]) {
-    assert.deepEqual(parseHash(`#${name}`), { view: name, known: true });
-    assert.match(read("index.html"), new RegExp(`<section id="view-${name}"`));
-    assert.match(read("js/main.js"), new RegExp(`"${name}": impact`));
-    assert.doesNotThrow(() => en(`ui.views.${name}.title`));
-    assert.doesNotThrow(() => en(`ui.views.${name}.intro`));
-  }
-});
+const allPairs = [
+  ...TODAY, ...CATCH, ...NEQ, ...CLOSING, ...POLL_NOTE,
+  ...DOMAINS.flatMap((d) => [...SCENES[d].today, ...SCENES[d].eq, ...SCENES[d].neq]),
+];
+const slots = [...new Set(allPairs.map(([slot]) => slot))];
 
-test("the nav carries one Impact item that opens direction A", () => {
+// Rows the research table marks "do not claim": none may be cited or worded.
+const DO_NOT_CLAIM = ["impact-drugs", "impact-pow", "impact-mining", "impact-alphafold", "impact-signatures"];
+const FORBIDDEN_TOPICS = /bitcoin|nakamoto|cryptocurrenc|criptomoeda|criptomoneda|proof.of.work|prova de trabalho|prueba de trabajo|alphafold|\bdrug|f[aá]rmaco|medicament|crew pairing|chip placement|\bVLSI\b|chip layout|useless|in[uú]til/i;
+
+test("Impact is one route with a section, a renderer and a nav item; the two draft routes are gone", () => {
+  assert.deepEqual(parseHash("#impact"), { view: "impact", known: true });
+  for (const old of ["#impact-a", "#impact-b"]) assert.equal(parseHash(old).known, false, old);
   const html = read("index.html");
-  assert.match(html, /href="#impact-a" data-nav="impact-a"><i aria-hidden="true">05<\/i>/);
-  assert.doesNotMatch(html, /data-nav="impact-b"/);
-  assert.equal(en("ui.nav.impact"), "Impact");
+  assert.match(html, /<section id="view-impact"/);
+  assert.match(html, /href="#impact" data-nav="impact"><i aria-hidden="true">05<\/i>/);
+  assert.doesNotMatch(html, /impact-[ab]/);
+  assert.match(read("js/main.js"), /impact }/);
+  assert.doesNotMatch(read("js/main.js"), /impact-[ab]|NAV_OF/);
+  for (const code of LANGUAGES) {
+    assert.ok(translate(code, "ui.nav.impact"));
+    assert.ok(translate(code, "ui.views.impact.title"));
+    assert.ok(translate(code, "ui.views.impact.intro"));
+  }
 });
 
 test("every world fixes a valid state for every domain, and the worlds step from easy to secret", () => {
@@ -41,64 +56,198 @@ test("every world fixes a valid state for every domain, and the worlds step from
   assert.throws(() => stateArt("crypto", "nope"), /unknown state/);
 });
 
-test("every string the two views ask for exists in English", () => {
-  for (const world of WORLDS) for (const k of ["name", "tag", "blurb"]) assert.ok(en(`impact.worlds.${world}.${k}`), `${world}.${k}`);
-  for (const d of DOMAINS) {
-    for (const k of ["name", "today", "ifEq", "ifNeq"]) assert.ok(en(`impact.domains.${d}.${k}`), `${d}.${k}`);
-    for (const state of STATES[d]) for (const k of ["chip", "text"]) assert.ok(en(`impact.states.${d}.${state}.${k}`), `${d}.${state}.${k}`);
+test("every claim row resolves to real sources, and none is a do-not-claim row", () => {
+  for (const [row, ids] of Object.entries(CLAIMS)) {
+    assert.match(row, /^(about-stakes|impact(-[a-z0-9]+)+)$/, row);
+    assert.ok(ids.length > 0, row);
+    assert.equal(resolveSources(ids).length, new Set(ids).size, row);
   }
-  for (const key of ["intro.title", "intro.text", "neq.title", "neq.text", "neq.caveat", "live"]) assert.ok(en(`impact.${key}`), key);
-  const src = ["impact-a", "impact-b", "impact-shared"].map((n) => read(`js/views/${n}.js`)).join("\n");
+  for (const row of DO_NOT_CLAIM) assert.ok(!(row in CLAIMS), row);
+  for (const [, row] of allPairs) assert.ok(row in CLAIMS, `${row} is not a known claim row`);
+  for (const w of WORLDS) assert.ok(worldRow(w) in CLAIMS, w);
+  for (const p of POLLS) assert.ok(p.row in CLAIMS, p.row);
+  const unused = ["nakamoto2008", "jumper2021", "fortnow2013"];
+  for (const id of unused) assert.ok(!(id in sources), `${id} backs only a do-not-claim row`);
+  assert.deepEqual(sourcesOf([["x", "impact-num-clay"], ["y", "impact-num-clay"]]), ["clay2000"]);
+});
+
+test("every source the rows cite is used by at least one row, and the Clay source has a short label", () => {
+  const cited = new Set(Object.values(CLAIMS).flat());
+  for (const id of ["impagliazzo1995", "cook2000", "hartmanis1989", "fortnow2009", "aaronson2016", "aaronson2006", "gasarch2002", "gasarch2012", "gasarch2019", "lipton2010", "knuth2014", "pitt1988", "berger1998", "lathrop1994", "holland2017", "thompson2025"]) {
+    assert.ok(id in sources, id);
+    assert.ok(cited.has(id), `${id} is in sources.js but no claim row cites it`);
+  }
+  assert.equal(resolveSources(["clay2000"])[0].label, "Clay Institute 2000");
+  assert.equal(resolveSources(["claymath2026"])[0].label, "Clay Institute 2026");
+});
+
+test("every slot has copy in every language, and no copy is left unused", () => {
+  for (const code of LANGUAGES) {
+    const t = tr(code);
+    for (const slot of slots) assert.ok(t(`impact.text.${slot}`).length > 20, `${code}.${slot}`);
+    for (const world of WORLDS) for (const k of ["name", "blurb"]) assert.ok(t(`impact.worlds.${world}.${k}`), `${code}.${world}.${k}`);
+    for (const d of DOMAINS) {
+      assert.ok(t(`impact.domains.${d}.name`), `${code}.${d}`);
+      for (const state of STATES[d]) for (const k of ["chip", "text"]) assert.ok(t(`impact.states.${d}.${state}.${k}`), `${code}.${d}.${state}.${k}`);
+    }
+    for (const key of ["today", "catch", "neq"]) assert.ok(t(`impact.${key}.title`), `${code}.${key}`);
+  }
+  const copy = read("locales/en/content.js");
+  const written = [...copy.slice(copy.indexOf("  impact: {"), copy.indexOf("    worlds: {")).matchAll(/^ {6}(\w+): "/gm)].map(([, k]) => k);
+  assert.deepEqual([...written].sort(), [...slots].sort());
+});
+
+test("the copy never touches a do-not-claim topic, in any language", () => {
+  for (const code of LANGUAGES) {
+    const t = tr(code);
+    const text = [
+      ...slots.map((s) => t(`impact.text.${s}`)),
+      ...WORLDS.flatMap((w) => [t(`impact.worlds.${w}.blurb`)]),
+      ...DOMAINS.flatMap((d) => STATES[d].flatMap((s) => [t(`impact.states.${d}.${s}.chip`), t(`impact.states.${d}.${s}.text`)])),
+    ].join("\n");
+    assert.doesNotMatch(text, FORBIDDEN_TOPICS, code);
+  }
+});
+
+test("the caveats the research table asks for are in the English copy", () => {
+  const t = en;
+  const all = (...slotNames) => slotNames.map((s) => t(`impact.text.${s}`)).join(" ");
+  // Both halves of the Heuristica quote, or neither.
+  const heuristica = t("impact.worlds.heuristica.blurb");
+  assert.match(heuristica, /indistinguishable from Algorithmica/);
+  assert.match(heuristica, /Or is it\?/);
+  // The P != NP side: heuristics keep working, and no one-way functions follow.
+  assert.match(all("neqPractice", "routesNeq"), /heuristics/i);
+  assert.match(all("neqCrypto", "cryptoNeq"), /one-way functions/);
+  assert.match(all("cryptoNeq"), /does not give one-way functions or secure public-key cryptography/);
+  // Galactic: Lipton suggested, Regan named. Knuth doubts it helps, and nobody says useless.
+  assert.match(t("impact.text.catchGalactic"), /Lipton suggested.*Regan named/);
+  assert.match(t("impact.text.catchKnuth"), /nonconstructive/);
+  assert.match(t("impact.text.catchNonconstructive"), /nonconstructive/);
+  // Mozart is Aaronson's own quoted opinion, dated and hedged.
+  assert.match(t("impact.text.catchCreativity"), /In 2006 Aaronson argued.*“Everyone who could appreciate a symphony would be Mozart.*By 2016 he hedged/);
+  // UPS is what heuristics already deliver; HTTPS is Chrome page loads; the crypto break carries its practical condition.
+  assert.match(t("impact.text.routesUps"), /not what P = NP would add/);
+  assert.match(t("impact.text.cryptoHttps"), /Chrome page loads/);
+  assert.match(t("impact.text.cryptoBreak"), /efficient in practice/);
+  // The "most theorists" claim is the polled one, never "scientists".
+  assert.match(t("impact.text.introGap"), /theorists polled/);
+  assert.doesNotMatch(allCopyEn(), /scientists (believe|agree|think)/i);
+  assert.match(t("impact.text.worldsUnknown"), /not known/);
+  assert.doesNotMatch(allCopyEn(), /we live in Cryptomania/i);
+});
+
+const allCopyEn = () => slots.map((s) => en(`impact.text.${s}`)).join("\n");
+
+test("the poll counts are the printed ones and add up", () => {
+  assert.deepEqual(POLLS.map((p) => [p.year, p.total, p.neq, p.eq]), [[2002, 100, 61, 9], [2012, 152, 126, 12], [2019, 124, 109, 15]]);
+  for (const p of POLLS) assert.ok(p.neq + p.eq <= p.total, p.year);
+  assert.equal(en("ui.impact.pollRow", { neq: 61, total: 100, eq: 9 }), "61 of 100 said P ≠ NP, 9 said P = NP");
+  assert.match(en("impact.text.pollCaveat"), /self-selected/);
+});
+
+test("every literal key the Impact views ask for exists in every language", () => {
+  const src = ["impact", "impact-worlds", "impact-shared"].map((n) => read(`js/views/${n}.js`)).join("\n");
   const literal = [...src.matchAll(/\bt\("([\w.]+)"/g)].map(([, k]) => k);
-  assert.ok(literal.length > 15);
-  for (const key of literal) assert.doesNotThrow(() => translate("en", key, { n: 1, total: 4, name: "x" }), key);
-});
-
-test("Impact copy is English only for now: pt and es fall back to it", () => {
-  assert.equal(translate("pt", "impact.worlds.algorithmica.name"), "Algorithmica");
-  assert.equal(translate("es", "ui.impact.draft"), "Draft");
-});
-
-test("the placeholder sources resolve, and claim ids follow one pattern", () => {
-  assert.ok(resolveSources(DRAFT_SOURCES).length === DRAFT_SOURCES.length);
-  for (const id of [claimId("crypto", "eq"), claimId("world", "heuristica"), claimId("learning", "minicrypt")]) assert.match(id, /^impact(-[a-z]+)+$/);
-});
-
-test("the views mark every sentence of draft copy, carry the sources line and the draft notice", () => {
-  const a = read("js/views/impact-a.js");
-  const b = read("js/views/impact-b.js");
-  const shared = read("js/views/impact-shared.js");
-  assert.match(shared, /"data-claim": id/);
-  assert.match(shared, /sourceLine\(ctx, DRAFT_SOURCES\)/);
-  assert.match(shared, /data-sources": "draft"/);
-  for (const src of [a, b]) {
-    assert.match(src, /draftNotice\(ctx\)/);
-    assert.match(src, /impactSources\(ctx\)/);
-    assert.match(src, /claim\(/);
+  assert.ok(literal.length > 20);
+  for (const code of LANGUAGES) {
+    for (const key of literal) assert.doesNotThrow(() => translate(code, key, { n: 1, total: 4, name: "x", neq: 1, eq: 1 }), `${code}: ${key}`);
   }
 });
 
-test("the views honor reduced motion and stay inside the CSP rules", () => {
-  assert.match(read("js/views/impact-shared.js"), /prefers-reduced-motion: reduce/);
-  assert.match(read("js/views/impact-a.js"), /reducedMotion\(\)/);
-  assert.match(read("css/impact.css"), /prefers-reduced-motion: reduce/);
-  for (const n of ["impact-a", "impact-b", "impact-shared"]) {
+test("the views carry claim ids and per-scene sources, no draft notice, and stay inside the CSP rules", () => {
+  const view = read("js/views/impact.js");
+  const shared = read("js/views/impact-shared.js");
+  assert.match(shared, /"data-claim": row/);
+  assert.match(view, /sourcesFor\(ctx/);
+  for (const n of ["impact", "impact-worlds", "impact-shared"]) {
     const src = read(`js/views/${n}.js`);
+    assert.doesNotMatch(src, /draft/i, n);
     assert.doesNotMatch(src, /\bstyle:/, n);
     assert.doesNotMatch(src, /innerHTML/, n);
     assert.doesNotMatch(src, /'[^'\n]*'/, n);
     assert.doesNotMatch(src, /\bfunction\b/, n);
   }
+  assert.match(shared, /prefers-reduced-motion: reduce/);
+  assert.match(view, /reducedMotion\(\)/);
+  assert.match(read("css/impact.css"), /prefers-reduced-motion: reduce/);
+  for (const code of LANGUAGES) assert.throws(() => translate(code, "ui.impact.draft"), /Missing/);
 });
 
 test("the Impact stylesheet uses rem except for hairlines and drawing units", () => {
   const css = read("css/impact.css");
   const offenders = [...css.matchAll(/(\d+(?:\.\d+)?)px/g)].map(([m, n]) => ({ m, n })).filter(({ n }) => !["1", "2"].includes(n));
-  const allowed = ["10px", "12px", "34px", "14px", "141px", "76px", "60px", "40px"];
+  const allowed = ["10px", "14px", "141px", "76px", "60px", "40px"];
   for (const { m } of offenders) assert.ok(allowed.includes(m), `px outside a hairline or drawing unit: ${m}`);
 });
 
-test("direction B keeps the Impact nav item marked", async () => {
-  const { NAV_OF } = await import("../js/router.js");
-  assert.equal(NAV_OF["impact-b"], "impact-a");
+const mount = async (code) => {
+  installDom();
+  globalThis.document.querySelector = () => null;
+  globalThis.innerWidth = 1200;
+  El.prototype.scrollIntoView = function scroll() { globalThis.scrolled = this; };
+  const { render } = await import("../js/views/impact.js");
+  const root = new El("section");
+  render(root, { lang: code, t: tr(code), prefs: {}, savePrefs() {} });
+  return root;
+};
+
+test("the view renders in every language with a Sources line on every scene card, and only known claim ids", async () => {
+  for (const code of LANGUAGES) {
+    const root = await mount(code);
+    const claims = root.find((el) => "data-claim" in el.attrs).map((el) => el.attrs["data-claim"]);
+    assert.ok(claims.length > 40, code);
+    for (const id of claims) assert.ok(id in CLAIMS, `${code}: ${id}`);
+    const cards = root.find((el) => el.tag === "article" && (el.attrs.class ?? "") === "imp-card");
+    assert.equal(cards.length, 7, code);
+    for (const card of cards) assert.ok(byClass(card, "sources").length === 1, code);
+    assert.ok(byClass(root, "imp-close").length === 1, code);
+    assert.ok(root.find((el) => (el.attrs.class ?? "") === "imp-poll").length === POLLS.length, code);
+  }
+});
+
+test("each scene's Sources line lists exactly the sources its claims rest on", async () => {
+  const root = await mount("en");
+  const card = root.find((el) => el.attrs["aria-labelledby"] === "imp-step-routes")[0];
+  const line = byClass(card, "sources")[0].textContent;
+  const expected = resolveSources(sourcesOf([...SCENES.routes.today, ...SCENES.routes.eq, ...SCENES.routes.neq])).map((s) => s.label);
+  for (const label of expected) assert.ok(line.includes(label), label);
+  assert.equal(line.split(", ").length, expected.length);
+  assert.ok(!line.includes("Institute 2000") || line.includes("Clay Institute 2000"));
+});
+
+test("the arrows step the scenes, the last one leads to the worlds, and the first has no previous", async () => {
+  const root = await mount("en");
+  const [prev, next] = byClass(root, "imp-arrow");
+  assert.equal(prev.disabled, true);
+  next.click();
+  assert.equal(globalThis.scrolled.attrs["data-step"], "crypto");
+  assert.equal(byClass(root, "imp-dot").length, 7);
+});
+
+test("the world selector is a tablist: arrows move and select, Home and End jump, a click selects", async () => {
+  const root = await mount("en");
+  const tabs = root.find((el) => el.attrs.role === "tab");
+  assert.equal(tabs.length, WORLDS.length);
+  const selected = () => tabs.findIndex((tab) => tab.attrs["aria-selected"] === "true");
+  const panel = () => root.find((el) => el.attrs.role === "tabpanel")[0];
+  assert.equal(selected(), 0);
+  assert.equal(tabs[0].attrs.tabindex, "0");
+  assert.equal(tabs[1].attrs.tabindex, "-1");
+  tabs[0].dispatch("keydown", { key: "ArrowRight" });
+  assert.equal(selected(), 1);
+  assert.equal(globalThis.document.activeElement, tabs[1]);
+  assert.equal(panel().attrs["aria-labelledby"], "imp-tab-heuristica");
+  tabs[1].dispatch("keydown", { key: "End" });
+  assert.equal(selected(), 4);
+  tabs[4].dispatch("keydown", { key: "ArrowRight" });
+  assert.equal(selected(), 0);
+  tabs[0].dispatch("keydown", { key: "ArrowLeft" });
+  assert.equal(selected(), 4);
+  tabs[2].click();
+  assert.equal(selected(), 2);
+  const tiles = root.find((el) => el.tag === "article" && (el.attrs.class ?? "") === "imp-tile");
+  assert.deepEqual(tiles.map((t) => t.attrs["data-state"]), ["broken", "hard", "hard", "hard"]);
+  const claimIds = new Set(tiles.flatMap((t) => t.find((el) => "data-claim" in el.attrs).map((el) => el.attrs["data-claim"])));
+  assert.deepEqual([...claimIds], ["impact-pessiland"]);
 });
