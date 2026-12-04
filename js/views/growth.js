@@ -1,7 +1,7 @@
 import { h, svg } from "../dom.js";
 import {
   AXIS_TICKS, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, GROWTH, classAxisMax, classExit, classGridExponents, classSteps,
-  DOT_COUNT, CLASS_N_DEFAULT, dodge, gridLabel, humanize, isHot, litDots, logSeconds, outOfScale, pos, stepsText,
+  DAY_OF_STEPS, DOT_COUNT, CLASS_N_DEFAULT, dodge, gridLabel, humanize, infeasible, isHot, litDots, logSeconds, outOfScale, pos, stepsText,
 } from "../growth-math.js";
 import { durationText, formatNumber } from "../format.js";
 import { GROWTH_TABS, setClassN, setGrowthTab } from "../preferences.js";
@@ -16,8 +16,6 @@ let growthTab = GROWTH_TABS[0];
 let classN = CLASS_N_DEFAULT;
 let resizeObserver = null;
 
-// Counts from ten million up read as a × 10ᵏ in the table, so n! never runs past its column.
-const TABLE_SCI_FROM = 1e7;
 // The screen-reader readout waits this long after the last slider move, so a drag does not read out every step.
 export const LIVE_MS = 400;
 
@@ -197,7 +195,7 @@ export const drawClassChart = (host, ctx, n = classN) => {
 };
 
 // One value per class at n, in the chart units (steps) and the table formatting.
-export const classValues = (lang, n) => CLASS_CURVES.map((c) => ({ id: c.id, label: c.label, steps: classSteps(c, n), text: stepsText(lang, classSteps(c, n), TABLE_SCI_FROM) }));
+export const classValues = (lang, n) => CLASS_CURVES.map((c) => ({ id: c.id, label: c.label, steps: classSteps(c, n), text: stepsText(lang, classSteps(c, n), DAY_OF_STEPS), out: infeasible(classSteps(c, n)) }));
 
 // One column: every formula and its step count at the slider n.
 const classTable = ({ t, lang }) => {
@@ -211,7 +209,10 @@ const classTable = ({ t, lang }) => {
     h("tbody", {}, CLASS_CURVES.map((c, i) => h("tr", {}, h("th", { scope: "row" }, c.label), cells[i]))));
   const show = (n) => {
     head.textContent = `${t("ui.views.growth.n")} ${formatNumber(lang, n, {})}`;
-    classValues(lang, n).forEach((v, i) => { cells[i].textContent = v.text; });
+    classValues(lang, n).forEach((v, i) => {
+      cells[i].textContent = v.text;
+      cells[i].classList.toggle("infeasible", v.out);
+    });
   };
   return { table, show };
 };

@@ -69,6 +69,11 @@ export const humanize = (lg) => {
 
 export const outOfScale = (lg) => lg > LMAX;
 
+// A count past one day of work at one step per nanosecond is out of practical reach. 16! (about 5.8 hours) is the
+// largest count on the by-complexity table below it, and its 17 characters fit the steps column down to a 320px phone.
+export const DAY_OF_STEPS = 86400 * 10 ** NS_EXPONENT;
+export const infeasible = (steps) => steps > DAY_OF_STEPS;
+
 // "By complexity" chart: step counts, not times. Each curve is the formula itself, floored at one step
 // so a curve that is 0 at n = 1 (log n, n log n) can sit on a logarithmic axis.
 export const CLASS_N_MIN = 1;

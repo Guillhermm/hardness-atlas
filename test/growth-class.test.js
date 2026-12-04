@@ -62,7 +62,7 @@ test("classValues at n = 12 reuse the table formulas and formatting", () => {
   const values = growth.classValues("en", 12);
   const text = Object.fromEntries(values.map((v) => [v.id, v.text]));
   assert.deepEqual(text, {
-    o1: "1", "o-log-n": "3.58", "o-n": "12", "o-n-log-n": "43", "o-n-squared": "144", "o-two-to-n": "4,096", "o-n-factorial": "4.79 × 10⁸",
+    o1: "1", "o-log-n": "3.58", "o-n": "12", "o-n-log-n": "43", "o-n-squared": "144", "o-two-to-n": "4,096", "o-n-factorial": "479,001,600",
   });
   assert.equal(growth.classValues("en", 20)[6].text, "2.43 × 10¹⁸");
 });
@@ -89,7 +89,7 @@ test("moving the slider moves the marker and the live column, with no second rea
   assert.equal(byClass(at20, "cg-marker-arrow").filter((a) => a.attrs.class.includes(" on")).length, 2, "2ⁿ and n! both flag at n = 20");
   const live = byClass(root, "live");
   assert.equal(live[0].textContent, "n = 12");
-  assert.equal(live[live.length - 1].textContent, "4.79 × 10⁸");
+  assert.equal(live[live.length - 1].textContent, "479,001,600");
   assert.equal(byClass(root, "cls-readout").length, 0);
   const [first, second] = byClass(root, "cls")[0].childNodes;
   assert.match(first.attrs.class, /cls-ctl/, "the slider sits above the chart");
@@ -208,4 +208,17 @@ test("tab 1: every dot row carries a hairline at each axis tick, at the tick's o
     lines.forEach((line, i) => assert.equal(line.style.left, `${pos(AXIS_TICKS[i].lg)}%`));
   }
   assert.equal(axis.length, AXIS_TICKS.length);
+});
+
+test("counts stay in full digits up to one day of work and turn red as powers past it", () => {
+  assert.equal(growth.classValues("en", 16)[6].text, "20,922,789,888,000");
+  assert.equal(growth.classValues("en", 16)[6].out, false);
+  assert.equal(growth.classValues("en", 17)[6].text, "3.56 × 10¹⁴");
+  assert.equal(growth.classValues("en", 17)[6].out, true);
+  assert.ok(growth.classValues("en", 20).slice(0, 6).every((v) => !v.out), "nothing but n! leaves the day at n = 20");
+  const root = mount(ctxFor("en", { classN: 16 }));
+  const last = () => root.find((el) => el.tag === "tr").at(-1).children[1];
+  assert.ok(!last().classList.contains("infeasible"));
+  move(sliderOf(root), 17);
+  assert.ok(last().classList.contains("infeasible"));
 });
