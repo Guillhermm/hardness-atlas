@@ -69,7 +69,7 @@ export const humanize = (lg) => {
 
 export const outOfScale = (lg) => lg > LMAX;
 
-// "By class" chart: step counts, not times. Each curve is the formula itself, floored at one step
+// "By complexity" chart: step counts, not times. Each curve is the formula itself, floored at one step
 // so a curve that is 0 at n = 1 (log n, n log n) can sit on a logarithmic axis.
 export const CLASS_N_MIN = 1;
 export const CLASS_N_MAX = 20;

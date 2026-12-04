@@ -157,7 +157,7 @@ export default {
       growth: {
         title: "A velocidade do crescimento",
         intro: "Como o trabalho cresce com o tamanho da entrada, em fórmulas e em tempo de relógio.",
-        tabs: { label: "Gráfico", raw: "n² vs 2ⁿ vs n!", cls: "Por classe" },
+        tabs: { label: "Gráfico", raw: "n² vs 2ⁿ vs n!", cls: "Por complexidade" },
         n: "n =",
         rate: "10⁹ passos por segundo",
         rawNote: "As rotas do caixeiro-viajante somam (n − 1)!/2, que cresce como n!.",

@@ -137,7 +137,7 @@ const ARROW_W = 4;
 const ARROW_H = 8;
 const arrowPoints = (ax, base) => `${(ax - ARROW_W).toFixed(1)},${base.toFixed(1)} ${(ax + ARROW_W).toFixed(1)},${base.toFixed(1)} ${ax.toFixed(1)},${(base - ARROW_H).toFixed(1)}`;
 
-// The "By class" chart: step counts for n = 1..20 on a log axis capped at 10⁶, each curve labeled at its own end. A
+// The "By complexity" chart: step counts for n = 1..20 on a log axis capped at 10⁶, each curve labeled at its own end. A
 // curve that goes past the cap is clipped at the top and ends in an arrow. The frame stays fixed while the n slider
 // moves a marker across it, so the eye compares the same curves at different n instead of guessing whether the curve or
 // the axis changed. Returns move(n), which only repositions the marker.
