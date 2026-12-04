@@ -108,7 +108,7 @@ test("growth: the by-class panel has the caption, axis labels, a labeled chart a
   const text = root.textContent;
   assert.match(text, /Each curve counts the steps an algorithm takes on an input of size n\./);
   assert.match(text, /n \(input size\)/);
-  assert.match(text, /steps \(log scale\)/);
+  assert.ok(root.find((el) => el.tag === "text" && el.textContent === "steps").length === 1);
   for (const label of ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)", "O(2ⁿ)", "O(n!)"]) assert.ok(root.find((el) => el.tag === "text" && el.textContent === label).length === 1, label);
   const chart = root.find((el) => el.tag === "svg" && el.attrs.role === "img")[0];
   assert.equal(chart.attrs.role, "img");

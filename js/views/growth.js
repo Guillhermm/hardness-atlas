@@ -1,11 +1,13 @@
 import { h, svg } from "../dom.js";
 import {
-  AXIS_TICKS, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, GROWTH, classAxisMax, classGridExponents, classSteps,
-  DAY_OF_STEPS, DOT_COUNT, CLASS_N_DEFAULT, dodge, gridLabel, humanize, infeasible, isHot, litDots, logSeconds, outOfScale, pos, stepsText,
+  AXIS_TICKS, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, CLASS_SCALES, GROWTH, classAxisMax, classFrac, classGridExponents, classSteps, classView,
+  DAY_OF_STEPS, DOT_COUNT, CLASS_N_DEFAULT, clampZoom, clipRising, dodge, gridLabel, humanize, infeasible, isHot, lerpClassView, linearTickText,
+  linearTicks, litDots, logSeconds, maxZoom, outOfScale, pos, stepsText,
 } from "../growth-math.js";
+import { createMotion } from "../motion.js";
 import { durationText, formatNumber } from "../format.js";
 import { GROWTH_TABS, setClassN, setGrowthTab } from "../preferences.js";
-import { bindTabs, selectTab } from "../switch.js";
+import { bindTabs, selectTab, syncSwitch } from "../switch.js";
 import { plateFoot, plateHead } from "./plate.js";
 
 const N_MIN = 5;
@@ -59,6 +61,11 @@ export const labelSpec = (narrow) => {
 
 // The longest word a group caption can be, so the right margin has room for it in every language.
 const WORD_MAX_CHARS = 11;
+const TICK_FONT = 11;
+const TICK_GLYPH = TICK_FONT * 0.6;
+const TICK_CHARS = 10;
+// A curve is drawn up to a hair past the top of the plot and clipped there, so it leaves through the frame.
+const CAP = 1.03;
 
 // Chart geometry in chart units: margins, plot size and the two scales (n to x, log10 steps to y). The right margin
 // holds the labels.
@@ -67,7 +74,8 @@ export const classLayout = (width, height) => {
   const spec = labelSpec(narrow);
   const textW = Math.max(...CLASS_CURVES.map((c) => c.label.length)) * spec.glyph;
   const wordW = WORD_MAX_CHARS * (WORD_FONT * 0.66);
-  const m = { left: 58, top: 14, bottom: 44, right: spec.pad + Math.ceil(Math.max(textW, wordW)) + 4 };
+  // The left margin holds the longest linear gridline label, "2.5 × 10¹⁸" (ten glyphs of the tick font).
+  const m = { left: Math.ceil(TICK_CHARS * TICK_GLYPH) + 12, top: 26, bottom: 44, right: spec.pad + Math.ceil(Math.max(textW, wordW)) + 4 };
   const plotW = width - m.left - m.right;
   const plotH = height - m.top - m.bottom;
   const top = classAxisMax();
@@ -75,37 +83,34 @@ export const classLayout = (width, height) => {
     narrow, m, plotW, plotH, top, width, height,
     x: (n) => m.left + ((n - CLASS_N_MIN) / (CLASS_N_MAX - CLASS_N_MIN)) * plotW,
     y: (lg) => m.top + plotH - (lg / top) * plotH,
+    yf: (frac) => m.top + plotH - frac * plotH,
   };
 };
 
 // Direct labels: each curve is labeled at its end, in the right margin, dodged only as far as needed (a short leader
 // joins a moved label to its end). One uppercase word per group sits above the topmost label of that group. Every item
 // carries its bounding box for the overlap tests.
-export const placeLabels = (layout, labelWords) => {
+export const placeLabels = (layout, labelWords, ends = null) => {
   const { m, plotH, x, y, narrow } = layout;
   const spec = labelSpec(narrow);
   const half = spec.font / 2;
   const boxOf = (ax, ay, w, h) => ({ x1: ax, x2: ax + w, y1: ay - h / 2, y2: ay + h / 2 });
   const labelX = x(CLASS_N_MAX) + spec.pad;
   const items = CLASS_CURVES.map((c) => {
-    const end = { x: x(CLASS_N_MAX), y: y(c.log10(CLASS_N_MAX)) };
+    const end = { x: x(CLASS_N_MAX), y: ends ? ends[CLASS_CURVES.indexOf(c)] : y(c.log10(CLASS_N_MAX)) };
     return { id: c.id, kind: curveKind(c), label: c.label, width: c.label.length * spec.glyph, end, x: labelX, y: end.y };
   });
   // Room above each group for its word: the gap between neighbors is widened where a group starts.
   const wordRoom = spec.wordFont + 8;
   const floor = m.top + half + wordRoom;
-  // The bottom label stays on the baseline, clear of the x tick under the plot end.
-  const placed = dodge(items.map((it) => it.y), spec.gap, floor, m.top + plotH);
+  // The bottom label stays on the baseline, clear of the x tick under the plot end. Where the exponential group meets the
+  // polynomial one, the gap also holds the polynomial word. The exponential curves always end above the polynomial ones.
+  const groupGap = spec.font + wordRoom;
+  const placed = dodge(items.map((it) => it.y), (upper, lower) => (items[upper].kind === "hot" && items[lower].kind === "poly" ? groupGap : spec.gap), floor, m.top + plotH);
   items.forEach((it, k) => { it.y = placed[k]; });
   const polyItems = items.filter((it) => it.kind === "poly");
   const hotItems = items.filter((it) => it.kind === "hot");
   const polyTop = Math.min(...polyItems.map((it) => it.y));
-  // The exponential labels must clear the polynomial word.
-  let ceiling = polyTop - half - wordRoom - half;
-  for (const it of [...hotItems].sort((a, b) => b.y - a.y)) {
-    it.y = Math.max(floor, Math.min(it.y, ceiling));
-    ceiling = it.y - spec.gap;
-  }
   const hotTop = Math.min(...hotItems.map((it) => it.y));
   const words = [
     { kind: "poly", x: labelX, y: polyTop - half - 8, text: labelWords.poly },
@@ -120,46 +125,113 @@ export const placeLabels = (layout, labelWords) => {
 };
 
 // Where the marker for input size n goes: one x for the vertical line and a y per curve for its dot.
-export const classMarker = (layout, n) => ({
+export const classMarker = (layout, n, view = classView("log", n, 0)) => ({
   x: layout.x(n),
-  dots: CLASS_CURVES.map((c) => ({ id: c.id, y: layout.y(c.log10(n)) })),
+  dots: CLASS_CURVES.map((c) => ({ id: c.id, y: layout.yf(classFrac(view, classSteps(c, n))) })),
 });
 
-// The "By complexity" chart: step counts for n = 1..20 on a log axis up to 10¹⁹, each curve labeled at its own end. The
-// frame stays fixed while the n slider
-// moves a marker across it, so the eye compares the same curves at different n instead of guessing whether the curve or
-// the axis changed. Returns move(n), which only repositions the marker.
-export const drawClassChart = (host, ctx, n = classN) => {
-  const { t } = ctx;
+// The "By complexity" chart: step counts for n = 1..20, each curve labeled at its own end. The log scale is a fixed frame
+// up to 10¹⁹ and the n slider moves a marker across it. The linear scale is the real one: its height fits the tallest
+// curve at the marker, so dragging n makes the exponentials take over. Switching scale, moving n on the linear scale and
+// zooming all go through one eased tween of the view {mix, lt}, and every frame redraws the paths, gridlines, labels and
+// marker from it. Returns move(n), setScale(scale), setZoom(level), state() and stop().
+export const drawClassChart = (host, ctx, n = classN, opts = {}) => {
+  const { t, lang } = ctx;
   const { width, height } = chartSize(host.clientWidth);
   const layout = classLayout(width, height);
-  const { m, plotW, plotH, x, y } = layout;
+  const { m, plotW, plotH, x } = layout;
+  const bottom = m.top + plotH;
+  const st = { n, scale: opts.scale ?? "log", zoom: 0 };
+  st.zoom = clampZoom(st.n, opts.zoom ?? 0);
+  const steps = CLASS_CURVES.map((c) => Array.from({ length: CLASS_N_MAX - CLASS_N_MIN + 1 }, (_, k) => classSteps(c, CLASS_N_MIN + k)));
+  const words = { poly: t("ui.views.growth.cls.poly"), hot: t("ui.views.growth.cls.expo") };
+  const spec = labelSpec(layout.narrow);
 
-  const grid = classGridExponents().flatMap((e) => [
-    svg("line", { class: "cg-line", x1: m.left, x2: m.left + plotW, y1: y(e), y2: y(e) }),
-    svg("text", { class: "cg-tick", "font-size": 11, x: m.left - 6, y: y(e), "text-anchor": "end", "dominant-baseline": "central" }, gridLabel(e)),
-  ]);
-  const xTicks = [1, 5, 10, 15, 20].map((tick) => svg("text", { class: "cg-tick", "font-size": 11, x: x(tick), y: m.top + plotH + 16, "text-anchor": "middle" }, String(tick)));
+  const clipId = "cg-clip";
+  const clip = svg("clipPath", { id: clipId }, svg("rect", { x: m.left - 3, y: m.top - 1, width: plotW + 8, height: plotH + 5 }));
+  const clipped = { "clip-path": `url(#${clipId})` };
 
-  const { items, words, spec } = placeLabels(layout, { poly: t("ui.views.growth.cls.poly"), hot: t("ui.views.growth.cls.expo") });
-  const wordNodes = words.map((w) => svg("text", { class: `cg-word ${w.kind}`, "aria-hidden": "true", "font-size": spec.wordFont, x: w.x, y: w.y, "dominant-baseline": "central" }, w.text));
-  const curves = CLASS_CURVES.map((c, i) => {
-    const it = items[i];
-    const points = Array.from({ length: CLASS_N_MAX - CLASS_N_MIN + 1 }, (_, k) => {
-      const at = CLASS_N_MIN + k;
-      return `${x(at).toFixed(1)},${y(c.log10(at)).toFixed(1)}`;
-    });
-    return svg("g", { class: `cg-curve ${it.kind}` },
-      svg("polyline", { points: points.join(" "), class: "cg-path" }),
-      it.leader ? svg("line", { class: "cg-leader", x1: it.end.x, y1: it.end.y, x2: it.x - 3, y2: it.y }) : null,
-      svg("circle", { class: "cg-dot", cx: it.end.x, cy: it.end.y, r: 3 }),
-      svg("text", { class: "cg-label", "font-size": spec.font, x: it.x, y: it.y, "dominant-baseline": "central" }, c.label));
-  });
+  const gridlines = svg("g", { "aria-hidden": "true" });
+  const tickNode = (text) => {
+    const line = svg("line", { class: "cg-line", x1: m.left, x2: m.left + plotW });
+    const label = svg("text", { class: "cg-tick", "font-size": TICK_FONT, x: m.left - 6, "text-anchor": "end", "dominant-baseline": "central" }, text);
+    return { node: svg("g", {}, line, label), line, label };
+  };
+  const placeTick = (tick, frac, alpha) => {
+    const at = layout.yf(frac).toFixed(1);
+    tick.line.setAttribute("y1", at);
+    tick.line.setAttribute("y2", at);
+    tick.label.setAttribute("y", at);
+    tick.node.setAttribute("opacity", alpha.toFixed(3));
+  };
+  const logTicks = classGridExponents().map((e) => ({ e, ...tickNode(gridLabel(e)) }));
+  gridlines.append(...logTicks.map((tick) => tick.node));
+  const linTicks = new Map();
 
-  const line = svg("line", { class: "cg-marker-line", y1: m.top, y2: m.top + plotH });
+  const xTicks = [1, 5, 10, 15, 20].map((tick) => svg("text", { class: "cg-tick", "font-size": TICK_FONT, x: x(tick), y: bottom + 16, "text-anchor": "middle" }, String(tick)));
+
+  const parts = CLASS_CURVES.map((c) => ({
+    kind: curveKind(c),
+    path: svg("polyline", { class: "cg-path", ...clipped }),
+    dot: svg("circle", { class: "cg-dot", r: 3, cx: x(CLASS_N_MAX), ...clipped }),
+    leader: svg("line", { class: "cg-leader" }),
+    text: svg("text", { class: "cg-label", "font-size": spec.font, "dominant-baseline": "central" }, c.label),
+  }));
+  const curveNodes = CLASS_CURVES.map((c, i) => svg("g", { class: `cg-curve ${parts[i].kind}` }, parts[i].path, parts[i].leader, parts[i].dot, parts[i].text));
+  const wordNodes = ["poly", "hot"].map((kind) => svg("text", { class: `cg-word ${kind}`, "aria-hidden": "true", "font-size": spec.wordFont, "dominant-baseline": "central" }, words[kind]));
+
+  const line = svg("line", { class: "cg-marker-line", y1: m.top, y2: bottom });
   const dots = CLASS_CURVES.map((c) => svg("circle", { class: `cg-marker-dot ${curveKind(c)}`, r: 4.5 }));
-  const move = (at) => {
-    const marker = classMarker(layout, at);
+  const markerNode = svg("g", { class: "cg-marker", "aria-hidden": "true", ...clipped }, line, ...dots);
+  const svgNode = svg("svg", { class: "cg", viewBox: `0 0 ${width} ${height}`, width, height, role: "img" },
+    clip, gridlines, ...xTicks, ...curveNodes, ...wordNodes, markerNode,
+    svg("text", { class: "cg-axis", "font-size": 12, x: 4, y: 12 }, t("ui.views.growth.cls.axisY")),
+    svg("text", { class: "cg-axis", "font-size": 12, x: m.left + plotW / 2, y: height - 6, "text-anchor": "middle" }, t("ui.views.growth.cls.axisX")));
+
+  const label = () => svgNode.setAttribute("aria-label", t(st.scale === "linear" ? "ui.views.growth.cls.chartLabelLinear" : "ui.views.growth.cls.chartLabel"));
+
+  const paint = (view) => {
+    logTicks.forEach((tick) => placeTick(tick, classFrac(view, 10 ** tick.e), 1 - view.mix));
+    const wanted = view.mix > 0.005 ? linearTicks(view.lt) : [];
+    const seen = new Set();
+    for (const { value, weight } of wanted) {
+      const key = String(value);
+      seen.add(key);
+      let tick = linTicks.get(key);
+      if (!tick) {
+        tick = tickNode(linearTickText(lang, value));
+        linTicks.set(key, tick);
+        gridlines.append(tick.node);
+      }
+      placeTick(tick, classFrac(view, value), view.mix * weight);
+    }
+    for (const [key, tick] of linTicks) {
+      if (seen.has(key)) continue;
+      tick.node.remove();
+      linTicks.delete(key);
+    }
+
+    const fracs = steps.map((list) => list.map((s, k) => ({ n: CLASS_N_MIN + k, f: classFrac(view, s) })));
+    const ends = fracs.map((list, i) => layout.yf(Math.max(0, Math.min(1, list[list.length - 1].f))) - i * 1e-3);
+    const placed = placeLabels(layout, words, ends);
+    fracs.forEach((list, i) => {
+      const it = placed.items[i];
+      const part = parts[i];
+      part.path.setAttribute("points", clipRising(list, CAP).map((p) => `${x(p.n).toFixed(1)},${layout.yf(p.f).toFixed(1)}`).join(" "));
+      part.dot.setAttribute("cy", layout.yf(Math.min(list[list.length - 1].f, CAP)).toFixed(1));
+      part.text.setAttribute("x", it.x);
+      part.text.setAttribute("y", it.y.toFixed(1));
+      part.leader.setAttribute("x1", it.end.x);
+      part.leader.setAttribute("y1", it.end.y.toFixed(1));
+      part.leader.setAttribute("x2", it.x - 3);
+      part.leader.setAttribute("y2", it.y.toFixed(1));
+      part.leader.setAttribute("opacity", it.leader && list[list.length - 1].f <= 1 ? 1 : 0);
+    });
+    placed.words.forEach((w, i) => {
+      wordNodes[i].setAttribute("x", w.x);
+      wordNodes[i].setAttribute("y", w.y.toFixed(1));
+    });
+    const marker = classMarker(layout, st.n, view);
     line.setAttribute("x1", marker.x.toFixed(2));
     line.setAttribute("x2", marker.x.toFixed(2));
     marker.dots.forEach((dot, i) => {
@@ -167,14 +239,33 @@ export const drawClassChart = (host, ctx, n = classN) => {
       dots[i].setAttribute("cy", dot.y.toFixed(2));
     });
   };
-  move(n);
 
-  host.replaceChildren(svg("svg", { class: "cg", viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": t("ui.views.growth.cls.chartLabel") },
-    ...grid, ...xTicks, ...curves, ...wordNodes,
-    svg("g", { class: "cg-marker", "aria-hidden": "true" }, line, ...dots),
-    svg("text", { class: "cg-axis", "font-size": 12, x: m.left + plotW / 2, y: height - 6, "text-anchor": "middle" }, t("ui.views.growth.cls.axisX")),
-    svg("text", { class: "cg-axis", "font-size": 12, transform: `translate(11 ${m.top + plotH / 2}) rotate(-90)`, "text-anchor": "middle" }, t("ui.views.growth.cls.axisY"))));
-  return { move };
+  const motion = createMotion(classView(st.scale, st.n, st.zoom), paint, lerpClassView, opts.motion);
+  paint(motion.value());
+  label();
+  host.replaceChildren(svgNode);
+
+  const retarget = (instant) => motion.goTo(classView(st.scale, st.n, st.zoom), instant);
+  const state = () => ({ n: st.n, scale: st.scale, zoom: st.zoom, canZoomIn: st.zoom < maxZoom(st.n), canZoomOut: st.zoom > 0 });
+  return {
+    move(at) {
+      st.n = at;
+      st.zoom = clampZoom(at, st.zoom);
+      paint(motion.value());
+      retarget(st.scale === "log");
+    },
+    setScale(scale) {
+      st.scale = scale;
+      label();
+      retarget(false);
+    },
+    setZoom(level) {
+      st.zoom = clampZoom(st.n, level);
+      retarget(false);
+    },
+    state,
+    stop: () => motion.stop(),
+  };
 };
 
 // One value per class at n, in the chart units (steps) and the table formatting.
@@ -207,11 +298,16 @@ export const classAnnouncement = (ctx, n) => {
   return t("ui.views.growth.cls.announce", { n: formatNumber(lang, n, {}), values: list });
 };
 
+const icon = (...children) => svg("svg", { viewBox: "0 0 24 24", class: "ico", "aria-hidden": "true" }, ...children);
+
 const classPanel = (ctx) => {
   const { t, lang } = ctx;
   classN = storedClassN(ctx) ?? classN;
+  // Scale and zoom are not remembered: the chart opens on the log scale, the fixed frame.
+  let classScale = "log";
+  let classZoom = 0;
   const host = h("div", { class: "cg-host" });
-  let chart = drawClassChart(host, ctx, classN);
+  let chart = drawClassChart(host, ctx, classN, { scale: classScale, zoom: classZoom });
   const { table, show } = classTable(ctx);
 
   const out = h("output", { for: "cls-n-slider" });
@@ -230,10 +326,52 @@ const classPanel = (ctx) => {
     }, LIVE_MS);
   };
 
+  const caption = h("p", { class: "cls-cap" });
+  const scaleButtons = CLASS_SCALES.map((id) => h("button", {
+    type: "button", "aria-pressed": "false", onclick: () => setScale(id),
+  }, t(`ui.views.growth.cls.scale.${id}`)));
+  const scaleSwitch = h("div", { class: "switch", role: "group", "aria-label": t("ui.views.growth.cls.scale.label") }, scaleButtons);
+
+  // aria-disabled, not disabled, so a button that has just reached its limit keeps the focus.
+  const zoomButton = (key, shape, act) => {
+    const name = t(`ui.views.growth.cls.zoom.${key}`);
+    const button = h("button", {
+      type: "button", class: "icon-btn", "aria-label": name, title: name, "aria-disabled": "false",
+      onclick: () => { if (button.getAttribute("aria-disabled") !== "true") act(); },
+    }, icon(shape));
+    return button;
+  };
+  const zoomIn = zoomButton("in", svg("path", { d: "M12 5v14M5 12h14" }), () => zoomTo(classZoom + 1));
+  const zoomOut = zoomButton("out", svg("path", { d: "M5 12h14" }), () => zoomTo(classZoom - 1));
+  const zoomReset = zoomButton("reset", svg("path", { d: "M4 12a8 8 0 1 0 2.5-5.8M4 4.5v4h4" }), () => zoomTo(0));
+  const zoomGroup = h("div", { class: "cg-zoom", role: "group", "aria-label": t("ui.views.growth.cls.zoom.label") }, zoomIn, zoomOut, zoomReset);
+
+  const syncTools = () => {
+    const state = chart.state();
+    classZoom = state.zoom;
+    scaleButtons.forEach((button, i) => button.setAttribute("aria-pressed", String(CLASS_SCALES[i] === state.scale)));
+    syncSwitch(scaleSwitch);
+    zoomGroup.hidden = state.scale !== "linear";
+    zoomIn.setAttribute("aria-disabled", String(!state.canZoomIn));
+    zoomOut.setAttribute("aria-disabled", String(!state.canZoomOut));
+    zoomReset.setAttribute("aria-disabled", String(state.zoom === 0));
+    caption.textContent = t(state.scale === "linear" ? "ui.views.growth.cls.captionLinear" : "ui.views.growth.cls.caption");
+  };
+  const setScale = (id) => {
+    classScale = id;
+    chart.setScale(id);
+    syncTools();
+  };
+  const zoomTo = (level) => {
+    chart.setZoom(level);
+    syncTools();
+  };
+
   const apply = () => {
     out.textContent = formatNumber(lang, classN, {});
     chart.move(classN);
     show(classN);
+    syncTools();
   };
   // One frame per burst of input events: the marker and the table move together.
   let frame = 0;
@@ -260,7 +398,8 @@ const classPanel = (ctx) => {
       const next = sized(host);
       if (next === last) return;
       last = next;
-      chart = drawClassChart(host, ctx, classN);
+      chart.stop();
+      chart = drawClassChart(host, ctx, classN, { scale: classScale, zoom: classZoom });
     });
     resizeObserver.observe(host);
   }
@@ -268,8 +407,9 @@ const classPanel = (ctx) => {
     h("div", { class: "clock-ctl cls-ctl" },
       h("label", { for: "cls-n-slider" }, t("ui.views.growth.n")), out, slider,
       live),
+    h("div", { class: "cg-tools" }, scaleSwitch, zoomGroup),
     host,
-    h("p", { class: "cls-cap" }, t("ui.views.growth.cls.caption")),
+    caption,
     table,
     h("p", { class: "scale-note" }, t("ui.views.growth.cls.note")));
 };

@@ -80,9 +80,10 @@ test("moving the slider moves the marker and the live column, with no second rea
   assert.equal(live[0].textContent, "n = 12");
   assert.equal(live[live.length - 1].textContent, "479,001,600");
   assert.equal(byClass(root, "cls-readout").length, 0);
-  const [first, second] = byClass(root, "cls")[0].childNodes;
+  const [first, second, third] = byClass(root, "cls")[0].childNodes;
   assert.match(first.attrs.class, /cls-ctl/, "the slider sits above the chart");
-  assert.equal(second.attrs.class, "cg-host");
+  assert.equal(second.attrs.class, "cg-tools", "the scale and zoom controls sit between the slider and the chart");
+  assert.equal(third.attrs.class, "cg-host");
   assert.equal(root.find((el) => el.tag === "output" && el.attrs.for === "cls-n-slider")[0].textContent, "12");
   assert.equal(ctx.prefs.classN, 12);
   assert.equal(ctx.saved, true);
@@ -112,11 +113,13 @@ test("classN preference accepts whole numbers inside the slider bounds only", ()
   assert.throws(() => setClassN(prefs, 21), /out of range/);
 });
 
-test("every curve is drawn whole: no clip path, no arrow, an end dot on each of the seven", () => {
+test("on the log scale every curve is drawn whole: no arrow, an end dot on each of the seven, all inside the plot", () => {
   const root = mount(ctxFor("en", { classN: CLASS_N_DEFAULT }));
-  assert.equal(root.find((el) => el.tag === "clipPath").length, 0);
   assert.equal(byClass(root, "cg-arrow").length, 0);
   assert.equal(byClass(root, "cg-dot").length, 7);
+  const bounds = growth.classLayout(640, 400);
+  for (const dot of byClass(root, "cg-dot")) assert.ok(Number(dot.attrs.cy) >= bounds.m.top && Number(dot.attrs.cy) <= bounds.m.top + bounds.plotH + 0.05);
+  for (const path of byClass(root, "cg-path")) assert.equal(path.attrs.points.split(" ").length, CLASS_N_MAX - CLASS_N_MIN + 1);
   const layout = growth.classLayout(640, 400);
   assert.ok(layout.y(CLASS_CURVES[6].log10(CLASS_N_MAX)) >= layout.m.top, "20! fits under the top of the axis");
 });

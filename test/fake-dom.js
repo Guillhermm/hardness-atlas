@@ -176,7 +176,7 @@ export const installDom = () => {
   globalThis.cancelAnimationFrame = () => {};
   globalThis.requestAnimationFrame = (fn) => {
     fn();
-    return 1;
+    return 0;
   };
 };
 
