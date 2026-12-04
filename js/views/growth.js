@@ -52,6 +52,16 @@ const sized = (host) => chartSize(host.clientWidth).width;
 export const EXPONENTIAL_CURVES = ["o-two-to-n", "o-n-factorial"];
 export const curveKind = (curve) => (EXPONENTIAL_CURVES.includes(curve.id) ? "hot" : "poly");
 
+// The labels run bottom to top in CLASS_CURVES order. Lifts the exponential ones until there is `room` between the
+// highest polynomial label and the lowest exponential one, keeping `gap` between neighbors; returns the new label
+// positions and the y of the dividing line drawn in that room.
+export const splitLabels = (labelYs, gap, room) => {
+  const first = CLASS_CURVES.findIndex((c) => curveKind(c) === "hot");
+  const ys = [...labelYs];
+  for (let i = first; i < ys.length; i += 1) ys[i] = Math.min(ys[i], ys[i - 1] - (i === first ? room : gap));
+  return { ys, divider: (ys[first - 1] + ys[first]) / 2 };
+};
+
 // Chart geometry in chart units: margins, plot size and the two scales (n to x, log10 steps to y).
 export const classLayout = (width, height) => {
   const narrow = width < 480;
@@ -88,7 +98,13 @@ export const drawClassChart = (host, ctx, n = classN) => {
   const xTicks = [1, 5, 10, 15, 20].map((tick) => svg("text", { class: "cg-tick", "font-size": 11, x: x(tick), y: m.top + plotH + 16, "text-anchor": "middle" }, String(tick)));
 
   const ends = CLASS_CURVES.map((c) => y(c.log10(CLASS_N_MAX)));
-  const labelYs = dodge(ends, labelGap(width), m.top + 6, m.top + plotH);
+  const gap = labelGap(width);
+  const { ys: labelYs, divider } = splitLabels(dodge(ends, gap, m.top + 6, m.top + plotH), gap, gap * 2.6);
+  const splitX = m.left + plotW + 6;
+  const split = svg("g", { class: "cg-split", "aria-hidden": "true" },
+    svg("line", { x1: splitX, x2: width - 4, y1: divider, y2: divider }),
+    svg("text", { x: splitX + 2, y: divider - 4, "font-size": 9 }, t("ui.views.growth.cls.expo")),
+    svg("text", { x: splitX + 2, y: divider + 10, "font-size": 9 }, t("ui.views.growth.cls.poly")));
   const curves = CLASS_CURVES.map((c, i) => {
     const points = Array.from({ length: CLASS_N_MAX - CLASS_N_MIN + 1 }, (_, k) => {
       const at = CLASS_N_MIN + k;
@@ -117,7 +133,7 @@ export const drawClassChart = (host, ctx, n = classN) => {
   move(n);
 
   host.replaceChildren(svg("svg", { class: "cg", viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": t("ui.views.growth.cls.chartLabel") },
-    ...grid, ...xTicks, ...curves,
+    ...grid, ...xTicks, ...curves, split,
     svg("g", { class: "cg-marker", "aria-hidden": "true" }, line, ...dots),
     svg("text", { class: "cg-axis", "font-size": 12, x: m.left + plotW / 2, y: height - 6, "text-anchor": "middle" }, t("ui.views.growth.cls.axisX")),
     svg("text", { class: "cg-axis", "font-size": 12, transform: `translate(11 ${m.top + plotH / 2}) rotate(-90)`, "text-anchor": "middle" }, t("ui.views.growth.cls.axisY"))));
@@ -219,9 +235,6 @@ const classPanel = (ctx) => {
       h("small", {}, t("ui.views.growth.cls.sliderHint")),
       live),
     host,
-    h("ul", { class: "cg-legend" },
-      h("li", { class: "poly" }, h("b", {}, t("ui.views.growth.cls.poly.name")), " ", t("ui.views.growth.cls.poly.text")),
-      h("li", { class: "hot" }, h("b", {}, t("ui.views.growth.cls.expo.name")), " ", t("ui.views.growth.cls.expo.text"))),
     h("p", { class: "cls-cap" }, t("ui.views.growth.cls.caption")),
     table,
     h("p", { class: "scale-note" }, t("ui.views.growth.cls.note")));

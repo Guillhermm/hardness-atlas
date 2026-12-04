@@ -178,8 +178,8 @@ export default {
           universePower: "10{value} × la edad del universo",
         },
         cls: {
-          poly: { name: "Polinomial:", text: "duplicar la entrada multiplica el trabajo por un valor fijo (4 para n², 8 para n³). P es lo que se resuelve a este ritmo." },
-          expo: { name: "Exponencial:", text: "cada elemento añadido multiplica el trabajo: 2ⁿ lo duplica, n! lo multiplica por n." },
+          poly: "polinomial",
+          expo: "exponencial",
           chartLabel: "Siete fórmulas que cuentan pasos para n de 1 a 20, en escala logarítmica. Un marcador vertical sigue el control de n y muestra el valor de cada fórmula en ese n. Los valores también están en la tabla de abajo.",
           caption: "Estas curvas muestran fórmulas que cuentan pasos. No son tiempos de ejecución medidos. El eje vertical es logarítmico: cada línea de la cuadrícula vale mil veces la de abajo.",
           axisX: "n (tamaño de la entrada)",

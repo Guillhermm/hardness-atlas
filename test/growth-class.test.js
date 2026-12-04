@@ -112,12 +112,18 @@ test("classN preference accepts whole numbers inside the slider bounds only", ()
   assert.throws(() => setClassN(prefs, 21), /out of range/);
 });
 
-test("polynomial curves wear the P color and exponential ones the orange, with a legend in every language", () => {
+test("a line in the label column splits polynomial from exponential, with room on both sides", () => {
   assert.deepEqual(CLASS_CURVES.map(growth.curveKind), ["poly", "poly", "poly", "poly", "poly", "hot", "hot"]);
+  const { ys, divider } = growth.splitLabels([300, 280, 260, 240, 220, 210, 50], 20, 44);
+  assert.equal(ys[5], 176);
+  assert.equal(ys[6], 50);
+  assert.equal(divider, 198);
+  assert.ok(ys[4] - divider >= 20 && divider - ys[5] >= 20);
   const root = mount(ctxFor("en", { classN: CLASS_N_DEFAULT }));
   assert.equal(root.find((el) => /cg-curve poly/.test(el.attrs.class ?? "")).length, 5);
-  assert.equal(byClass(root, "cg-legend")[0].childNodes.length, 2);
-  for (const lang of ["en", "pt", "es"]) for (const key of ["poly.name", "poly.text", "expo.name", "expo.text"]) {
+  assert.equal(byClass(root, "cg-split").length, 1);
+  assert.equal(byClass(root, "cg-legend").length, 0);
+  for (const lang of ["en", "pt", "es"]) for (const key of ["poly", "expo"]) {
     const k = `ui.views.growth.cls.${key}`;
     assert.notEqual(translate(lang, k), k, `${lang} ${key}`);
   }
