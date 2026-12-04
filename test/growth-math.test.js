@@ -159,17 +159,15 @@ test('the by-class note gives only examples the problem data backs, and no NP la
   assert.match(translate('en', 'ui.views.growth.cls.caption'), /not measured running times/);
 });
 
-test('chart size: capped at 960 with height 400 above 760, 340 up to 760, 300 when narrow, and floored at 280', async () => {
-  const { chartSize, labelGap } = await import('../js/views/growth.js');
-  assert.deepEqual(chartSize(1200), { width: 960, height: 400 });
-  assert.deepEqual(chartSize(900), { width: 900, height: 400 });
-  assert.deepEqual(chartSize(760), { width: 760, height: 340 });
-  assert.deepEqual(chartSize(600), { width: 600, height: 340 });
-  assert.deepEqual(chartSize(356), { width: 356, height: 300 });
-  assert.deepEqual(chartSize(100), { width: 280, height: 300 });
-  assert.deepEqual(chartSize(0), { width: 640, height: 340 }, 'an unmeasured host falls back to 640');
-  assert.equal(labelGap(960), 21);
-  assert.equal(labelGap(479), 18);
+test('chart size: capped at 960 with height 460 above 760, 400 up to 760, 360 when narrow, and floored at 280', async () => {
+  const { chartSize } = await import('../js/views/growth.js');
+  assert.deepEqual(chartSize(1200), { width: 960, height: 460 });
+  assert.deepEqual(chartSize(900), { width: 900, height: 460 });
+  assert.deepEqual(chartSize(760), { width: 760, height: 400 });
+  assert.deepEqual(chartSize(600), { width: 600, height: 400 });
+  assert.deepEqual(chartSize(356), { width: 356, height: 360 });
+  assert.deepEqual(chartSize(100), { width: 280, height: 360 });
+  assert.deepEqual(chartSize(0), { width: 640, height: 400 }, 'an unmeasured host falls back to 640');
 });
 
 test('dot rows: lit dots follow the bar position, from none to all 39', async () => {

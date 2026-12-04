@@ -376,13 +376,15 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .cg-path { fill: none; stroke: var(--ink); stroke-opacity: 0.45; stroke-width: 1.5; stroke-linejoin: round; }
 .cg-curve.poly .cg-path { stroke: var(--p); stroke-opacity: 0.85; }
 .cg-curve.poly .cg-dot, .cg-marker-dot.poly { fill: var(--p); }
-.cg-split line { stroke: var(--ink); stroke-width: 1px; }
-.cg-split text { fill: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.cg-group rect { fill: none; stroke: var(--p); stroke-width: 1px; }
+.cg-group.hot rect { stroke: var(--witness); }
+.cg-group text { fill: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.cg-curve.poly .cg-leader { stroke: var(--p); stroke-opacity: 0.5; }
+.cg-curve.hot .cg-leader { stroke: var(--witness); stroke-opacity: 0.5; }
 .cg-curve.hot .cg-path { stroke: var(--witness); stroke-opacity: 1; stroke-width: 2.5; }
 .cg-leader { stroke: var(--line); stroke-width: 1px; }
 .cg-dot { fill: var(--ink); }
 .cg-curve.hot .cg-dot { fill: var(--witness); }
-.cg-labelplate { fill: var(--paper); stroke: var(--ink); stroke-opacity: 0.5; stroke-width: 0.7; }
 .cg-label { font-weight: 600; fill: var(--ink); }
 .cg-marker-line { stroke: var(--ink); stroke-width: 1px; stroke-dasharray: 3 3; }
 .cg-marker-dot { fill: var(--ink); stroke: var(--paper); stroke-width: 1.5; }

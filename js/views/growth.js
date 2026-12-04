@@ -40,32 +40,49 @@ const rememberClassN = (ctx, n) => {
 // Width follows the box between 280 and 960. Above 760 the chart gets room to breathe, so it is taller too.
 export const chartSize = (available) => {
   const width = Math.max(280, Math.min(960, available || 640));
-  return { width, height: width > 760 ? 400 : width < 480 ? 300 : 340 };
+  return { width, height: width > 760 ? 460 : width < 480 ? 360 : 400 };
 };
-// Gap between end labels, in chart units: tighter on a narrow chart.
-export const labelGap = (width) => (width < 480 ? 18 : 21);
 
 const sized = (host) => chartSize(host.clientWidth).width;
 
-// Polynomial curves wear the map's P color and the exponential ones the orange, so the split reads without a line:
-// on n = 1..20 no fixed line separates them (n⁵ is above 2ⁿ there), the difference is how fast each one bends.
+// Polynomial curves wear the P color of the map and the exponential ones the orange. No fixed line in the plot separates
+// them on n = 1..20 (n⁵ is above 2ⁿ there), so the split is drawn on the labels instead.
 export const EXPONENTIAL_CURVES = ["o-two-to-n", "o-n-factorial"];
 export const curveKind = (curve) => (EXPONENTIAL_CURVES.includes(curve.id) ? "hot" : "poly");
 
-// The labels run bottom to top in CLASS_CURVES order. Lifts the exponential ones until there is `room` between the
-// highest polynomial label and the lowest exponential one, keeping `gap` between neighbors; returns the new label
-// positions and the y of the dividing line drawn in that room.
-export const splitLabels = (labelYs, gap, room) => {
-  const first = CLASS_CURVES.findIndex((c) => curveKind(c) === "hot");
-  const ys = [...labelYs];
-  for (let i = first; i < ys.length; i += 1) ys[i] = Math.min(ys[i], ys[i - 1] - (i === first ? room : gap));
-  return { ys, divider: (ys[first - 1] + ys[first]) / 2 };
+// Label column geometry: plate size, how far the column sits from the plot end, the padding of the group boxes and
+// the room their captions take under them.
+export const labelBox = (narrow) => {
+  const font = narrow ? 11 : 12;
+  const plateH = narrow ? 16 : 18;
+  const plateW = Math.max(...CLASS_CURVES.map((c) => c.label.length)) * font * 0.6 + 8;
+  return { font, plateH, plateW, gap: plateH + 3, lead: narrow ? 22 : 36, pad: 5, caption: 14 };
+};
+
+// Places the end labels in two boxed groups, polynomial and exponential, each captioned underneath. Polynomial
+// labels spread from their curve ends and may run below the plot into the bottom margin; the exponential pair stacks
+// around the middle of its two ends and is lifted, if needed, to clear the polynomial box and its caption.
+// ends holds the y of each curve end in CLASS_CURVES order (bottom to top); returns the label ys and the top and bottom of each box.
+export const groupLabels = (ends, box, top, bottom) => {
+  const half = box.plateH / 2;
+  const ys = [...ends];
+  const poly = CLASS_CURVES.map((c, i) => i).filter((i) => curveKind(CLASS_CURVES[i]) === "poly");
+  const hot = CLASS_CURVES.map((c, i) => i).filter((i) => curveKind(CLASS_CURVES[i]) === "hot");
+  const placed = dodge(poly.map((i) => ends[i]), box.gap, top + half + box.pad, bottom - box.caption - box.pad - half);
+  poly.forEach((i, k) => { ys[i] = placed[k]; });
+  const polyTop = Math.min(...poly.map((i) => ys[i])) - half - box.pad;
+  const mid = hot.reduce((sum, i) => sum + ends[i], 0) / hot.length;
+  const lowest = Math.min(mid + ((hot.length - 1) * box.gap) / 2, polyTop - 10 - box.caption - box.pad - half);
+  hot.forEach((i, k) => { ys[i] = Math.max(top + half + box.pad + (hot.length - 1 - k) * box.gap, lowest - k * box.gap); });
+  const span = (ids) => ({ y1: Math.min(...ids.map((i) => ys[i])) - half - box.pad, y2: Math.max(...ids.map((i) => ys[i])) + half + box.pad });
+  return { ys, boxes: [{ kind: "poly", ...span(poly) }, { kind: "hot", ...span(hot) }] };
 };
 
 // Chart geometry in chart units: margins, plot size and the two scales (n to x, log10 steps to y).
 export const classLayout = (width, height) => {
   const narrow = width < 480;
-  const m = { left: 58, top: 14, bottom: 44, right: narrow ? 80 : 104 };
+  const box = labelBox(narrow);
+  const m = { left: 58, top: 14, bottom: 44, right: box.lead + box.plateW + 2 * box.pad + 4 };
   const plotW = width - m.left - m.right;
   const plotH = height - m.top - m.bottom;
   const top = classAxisMax();
@@ -98,25 +115,24 @@ export const drawClassChart = (host, ctx, n = classN) => {
   const xTicks = [1, 5, 10, 15, 20].map((tick) => svg("text", { class: "cg-tick", "font-size": 11, x: x(tick), y: m.top + plotH + 16, "text-anchor": "middle" }, String(tick)));
 
   const ends = CLASS_CURVES.map((c) => y(c.log10(CLASS_N_MAX)));
-  const gap = labelGap(width);
-  const { ys: labelYs, divider } = splitLabels(dodge(ends, gap, m.top + 6, m.top + plotH), gap, gap * 2.6);
-  const splitX = m.left + plotW + 6;
-  const split = svg("g", { class: "cg-split", "aria-hidden": "true" },
-    svg("line", { x1: splitX, x2: width - 4, y1: divider, y2: divider }),
-    svg("text", { x: splitX + 2, y: divider - 4, "font-size": 9 }, t("ui.views.growth.cls.expo")),
-    svg("text", { x: splitX + 2, y: divider + 10, "font-size": 9 }, t("ui.views.growth.cls.poly")));
+  const box = labelBox(narrow);
+  const { ys: labelYs, boxes } = groupLabels(ends, box, m.top, height - 4);
+  const boxX = m.left + plotW + box.lead;
+  const labelX = boxX + box.pad + 4;
+  const groups = boxes.map((b) => svg("g", { class: `cg-group ${b.kind}`, "aria-hidden": "true" },
+    svg("rect", { x: boxX, y: b.y1, width: box.plateW + 2 * box.pad, height: b.y2 - b.y1 }),
+    svg("text", { x: boxX + (box.plateW + 2 * box.pad) / 2, y: b.y2 + 11, "font-size": 9, "text-anchor": "middle" },
+      t(`ui.views.growth.cls.${b.kind === "hot" ? "expo" : "poly"}`))));
   const curves = CLASS_CURVES.map((c, i) => {
     const points = Array.from({ length: CLASS_N_MAX - CLASS_N_MIN + 1 }, (_, k) => {
       const at = CLASS_N_MIN + k;
       return `${x(at).toFixed(1)},${y(c.log10(at)).toFixed(1)}`;
     });
-    const labelX = m.left + plotW + 10;
     return svg("g", { class: `cg-curve ${curveKind(c)}` },
       svg("polyline", { points: points.join(" "), class: "cg-path" }),
-      svg("rect", { class: "cg-labelplate", x: labelX - 4, y: labelYs[i] - (narrow ? 8 : 9), width: c.label.length * (narrow ? 11 : 12) * 0.6 + 8, height: narrow ? 16 : 18 }),
-      svg("line", { class: "cg-leader", x1: x(CLASS_N_MAX), y1: ends[i], x2: labelX - 3, y2: labelYs[i] }),
+      svg("line", { class: "cg-leader", x1: x(CLASS_N_MAX), y1: ends[i], x2: labelX - 4, y2: labelYs[i] }),
       svg("circle", { class: "cg-dot", cx: x(CLASS_N_MAX), cy: ends[i], r: 3 }),
-      svg("text", { class: "cg-label", "font-size": narrow ? 11 : 12, x: labelX, y: labelYs[i], "dominant-baseline": "central" }, c.label));
+      svg("text", { class: "cg-label", "font-size": box.font, x: labelX, y: labelYs[i], "dominant-baseline": "central" }, c.label));
   });
 
   const line = svg("line", { class: "cg-marker-line", y1: m.top, y2: m.top + plotH });
@@ -133,7 +149,7 @@ export const drawClassChart = (host, ctx, n = classN) => {
   move(n);
 
   host.replaceChildren(svg("svg", { class: "cg", viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": t("ui.views.growth.cls.chartLabel") },
-    ...grid, ...xTicks, ...curves, split,
+    ...grid, ...xTicks, ...groups, ...curves,
     svg("g", { class: "cg-marker", "aria-hidden": "true" }, line, ...dots),
     svg("text", { class: "cg-axis", "font-size": 12, x: m.left + plotW / 2, y: height - 6, "text-anchor": "middle" }, t("ui.views.growth.cls.axisX")),
     svg("text", { class: "cg-axis", "font-size": 12, transform: `translate(11 ${m.top + plotH / 2}) rotate(-90)`, "text-anchor": "middle" }, t("ui.views.growth.cls.axisY"))));

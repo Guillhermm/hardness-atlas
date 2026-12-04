@@ -38,7 +38,7 @@ test("class slider is a native range from CLASS_N_MIN to CLASS_N_MAX with a name
 });
 
 test("classLayout and classMarker put the marker on the scale: left edge at n = 1, right edge at n = 20", () => {
-  const layout = growth.classLayout(640, 340);
+  const layout = growth.classLayout(640, 400);
   assert.equal(layout.x(CLASS_N_MIN), layout.m.left);
   assert.equal(layout.x(CLASS_N_MAX), layout.m.left + layout.plotW);
   assert.equal(layout.y(0), layout.m.top + layout.plotH);
@@ -73,7 +73,7 @@ test("moving the slider moves the marker and the live column, with no second rea
   const before = line.attrs.x1;
   move(slider, 12);
   assert.notEqual(line.attrs.x1, before);
-  const layout = growth.classLayout(640, 340);
+  const layout = growth.classLayout(640, 400);
   assert.equal(line.attrs.x1, layout.x(12).toFixed(2));
   assert.equal(dots[6].attrs.cy, growth.classMarker(layout, 12).dots[6].y.toFixed(2));
   const live = byClass(root, "live");
@@ -112,17 +112,23 @@ test("classN preference accepts whole numbers inside the slider bounds only", ()
   assert.throws(() => setClassN(prefs, 21), /out of range/);
 });
 
-test("a line in the label column splits polynomial from exponential, with room on both sides", () => {
+test("end labels sit in two boxed groups that never overlap, with room for each caption", () => {
   assert.deepEqual(CLASS_CURVES.map(growth.curveKind), ["poly", "poly", "poly", "poly", "poly", "hot", "hot"]);
-  const { ys, divider } = growth.splitLabels([300, 280, 260, 240, 220, 210, 50], 20, 44);
-  assert.equal(ys[5], 176);
-  assert.equal(ys[6], 50);
-  assert.equal(divider, 198);
-  assert.ok(ys[4] - divider >= 20 && divider - ys[5] >= 20);
+  for (const [width, height] of [[960, 460], [600, 400], [356, 360]]) {
+    const narrow = width < 480;
+    const box = growth.labelBox(narrow);
+    const layout = growth.classLayout(width, height);
+    const ends = CLASS_CURVES.map((c) => layout.y(c.log10(CLASS_N_MAX)));
+    const { ys, boxes } = growth.groupLabels(ends, box, layout.m.top, height - 4);
+    const sorted = [...ys].sort((a, b) => a - b);
+    sorted.slice(1).forEach((y, i) => assert.ok(y - sorted[i] >= box.gap - 1e-9, `${width}: labels ${i} and ${i + 1} overlap`));
+    const [poly, hot] = boxes;
+    assert.ok(hot.y2 + box.caption < poly.y1, `${width}: the exponential caption clears the polynomial box`);
+    assert.ok(poly.y2 + box.caption <= height, `${width}: the polynomial caption fits`);
+    assert.ok(hot.y1 >= layout.m.top, `${width}: the exponential box stays inside the chart`);
+  }
   const root = mount(ctxFor("en", { classN: CLASS_N_DEFAULT }));
-  assert.equal(root.find((el) => /cg-curve poly/.test(el.attrs.class ?? "")).length, 5);
-  assert.equal(byClass(root, "cg-split").length, 1);
-  assert.equal(byClass(root, "cg-legend").length, 0);
+  assert.equal(byClass(root, "cg-group").length, 2);
   for (const lang of ["en", "pt", "es"]) for (const key of ["poly", "expo"]) {
     const k = `ui.views.growth.cls.${key}`;
     assert.notEqual(translate(lang, k), k, `${lang} ${key}`);
