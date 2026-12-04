@@ -47,5 +47,11 @@ test("the About dialog opens from its button, closes on Escape and gives focus b
 test("the header carries the About button next to the gear, and the page a footer", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /id="about"[^>]*aria-haspopup="dialog"[\s\S]*id="settings"/);
-  assert.match(html, /<footer class="site-foot">[\s\S]*data-i18n="ui\.footer\.about"[\s\S]*data-i18n="ui\.footer\.fonts"/);
+  assert.match(html, /<footer class="site-foot">[\s\S]*data-i18n="ui\.footer\.about"[\s\S]*data-i18n="ui\.footer\.fonts"[\s\S]*data-i18n="ui\.footer\.license"/);
+});
+
+test("the repo carries both licenses and every language states them in the footer", () => {
+  assert.match(readFileSync(new URL("../LICENSE", import.meta.url), "utf8"), /^MIT License/);
+  assert.match(readFileSync(new URL("../LICENSE-CONTENT.md", import.meta.url), "utf8"), /creativecommons\.org\/licenses\/by\/4\.0/);
+  for (const lang of LANGUAGES) assert.match(tr(lang)("ui.footer.license"), /MIT[\s\S]*CC BY 4\.0/, lang);
 });

@@ -36,6 +36,7 @@ export default {
     footer: {
       about: "Un atlas ilustrado de P vs NP.",
       fonts: "Tipografía: Instrument Sans y JetBrains Mono, bajo la SIL Open Font License.",
+      license: "Código bajo la licencia MIT. Textos y datos bajo CC BY 4.0.",
     },
     map: {
       intro: "Cada icono es un problema real. Haz clic en uno para ver qué pregunta y cuánto cuesta.",

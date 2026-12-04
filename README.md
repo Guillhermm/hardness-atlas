@@ -28,3 +28,8 @@ Runs `node --test` over `test/`. There is no DOM in the tests, so they cover the
 - `data/`: problems with map positions, class, bound and the sources for each claim; reductions, twins and timeline; `sources.js` holds the bibliography (an entry sets `shortLabel` when the last-word surname rule would cut a compound name such as Oliveira e Silva).
 - `js/`: ES modules. `router.js` parses `#map`, `#growth`, `#check`, `#history` (and the `#twins` alias); `modal.js` is the shared dialog (scrim, focus trap, Escape); `settings.js` is the settings dialog and the theme, `about.js` the dialog that explains the question, including the listener that follows an OS flip while on System; `i18n.js` and `preferences.js` handle language and the single `hardness-atlas` localStorage key; `views/<name>.js` each export `render(root, ctx)`; `check-cases/` holds one DOM-free module per Check case plus a registry. `selection.js` holds the map's selection, open panel and ringed twin pair; `panel.js`, `icons.js`, `mini-icon.js` and `format.js` are what the views share, `stage.js` and `field.js` draw the Check view's dot field (a WebGL2 or 2D canvas with a static fallback) and its thread, and `views/plate.js` is the header and back link of every view but the map.
 - `locales/<en|pt|es>/ui.js`: language metadata, interface strings and class names. `locales/<code>/content.js`: problem and view text. The two files of a language must not share a top-level key, since they are merged shallowly. Keys are dot paths; a key a language lacks falls back to English.
+
+## License
+
+Code is under the MIT License (`LICENSE`). Text and data (`locales/`, `data/`) are under CC BY 4.0
+(`LICENSE-CONTENT.md`). The fonts keep the SIL Open Font License (`fonts/licenses/`).

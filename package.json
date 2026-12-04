@@ -2,6 +2,7 @@
   "name": "hardness-atlas",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT AND CC-BY-4.0",
   "description": "An informative, visual explainer of P vs NP.",
   "type": "module",
   "scripts": {
