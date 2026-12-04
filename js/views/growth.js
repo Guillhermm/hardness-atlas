@@ -16,6 +16,8 @@ let growthTab = GROWTH_TABS[0];
 let classN = CLASS_N_DEFAULT;
 let resizeObserver = null;
 
+// Counts from ten million up read as a × 10ᵏ in the table, so n! never runs past its column.
+const TABLE_SCI_FROM = 1e7;
 // The screen-reader readout waits this long after the last slider move, so a drag does not read out every step.
 export const LIVE_MS = 400;
 
@@ -119,7 +121,7 @@ export const drawClassChart = (host, ctx, n = classN) => {
 };
 
 // One value per class at n, in the chart units (steps) and the table formatting.
-export const classValues = (lang, n) => CLASS_CURVES.map((c) => ({ id: c.id, label: c.label, steps: classSteps(c, n), text: stepsText(lang, classSteps(c, n)) }));
+export const classValues = (lang, n) => CLASS_CURVES.map((c) => ({ id: c.id, label: c.label, steps: classSteps(c, n), text: stepsText(lang, classSteps(c, n), TABLE_SCI_FROM) }));
 
 // Fixed columns at the CLASS_TABLE_N anchors, then one live column that follows the slider.
 const classTable = ({ t, lang }) => {
@@ -134,7 +136,7 @@ const classTable = ({ t, lang }) => {
       liveHead)),
     h("tbody", {}, CLASS_CURVES.map((c, i) => h("tr", {},
       h("th", { scope: "row" }, c.label),
-      CLASS_TABLE_N.map((n) => h("td", { class: "steps" }, stepsText(lang, classSteps(c, n)))),
+      CLASS_TABLE_N.map((n) => h("td", { class: "steps" }, stepsText(lang, classSteps(c, n), TABLE_SCI_FROM))),
       liveCells[i]))));
   const show = (n) => {
     liveHead.textContent = nLabel(formatNumber(lang, n, {}));
@@ -164,10 +166,6 @@ const classPanel = (ctx) => {
   });
   // Spoken sentence: polite, visually hidden, and rewritten at most once per LIVE_MS.
   const live = h("output", { class: "visually-hidden", "aria-live": "polite" });
-  // Three rows are enough to see the gap without a second table next to the slider.
-  const picks = ["o-n", "o-two-to-n", "o-n-factorial"];
-  const readoutCells = picks.map(() => h("span", {}));
-  const readout = h("p", { class: "cls-readout", "aria-hidden": "true" }, readoutCells);
   let liveTimer = null;
   const announce = () => {
     if (liveTimer !== null) return;
@@ -181,13 +179,8 @@ const classPanel = (ctx) => {
     out.textContent = formatNumber(lang, classN, {});
     chart.move(classN);
     show(classN);
-    const values = classValues(lang, classN);
-    picks.forEach((id, i) => {
-      const v = values.find((x) => x.id === id);
-      readoutCells[i].textContent = `${v.label} = ${v.text}`;
-    });
   };
-  // One frame per burst of input events: the marker, the readout and the table move together.
+  // One frame per burst of input events: the marker and the table move together.
   let frame = 0;
   slider.addEventListener("input", () => {
     classN = Number(slider.value);
@@ -217,11 +210,11 @@ const classPanel = (ctx) => {
     resizeObserver.observe(host);
   }
   return h("div", { class: "cls" },
-    host,
     h("div", { class: "clock-ctl cls-ctl" },
       h("label", { for: "cls-n-slider" }, t("ui.views.growth.n")), out, slider,
       h("small", {}, t("ui.views.growth.cls.sliderHint")),
-      readout, live),
+      live),
+    host,
     h("p", { class: "cls-cap" }, t("ui.views.growth.cls.caption")),
     table,
     h("p", { class: "scale-note" }, t("ui.views.growth.cls.note")));

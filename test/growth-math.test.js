@@ -124,6 +124,8 @@ test('step counts print whole numbers in full and huge ones in powers of ten', (
   assert.equal(stepsText('pt', 1048576), '1.048.576');
   assert.equal(stepsText('en', 33.2193), '33.2');
   assert.equal(stepsText('en', 2432902008176640000), '2.43 × 10¹⁸');
+  assert.equal(stepsText('en', 355687428096000, 1e7), '3.56 × 10¹⁴');
+  assert.equal(stepsText('en', 1048576, 1e7), '1,048,576');
 });
 
 test('dodge keeps order, enforces the gap and stays inside the bounds', () => {

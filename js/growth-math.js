@@ -114,8 +114,9 @@ export const dodge = (ys, gap, min, max) => {
 };
 
 // A step count for the table: whole numbers in full up to a quadrillion, then 2.43 × 10¹⁸.
-export const stepsText = (lang, value) => {
-  if (value >= 1e15) {
+// sciFrom: where the count switches to a × 10ᵏ; narrow tables pass a lower one so long integers do not break them.
+export const stepsText = (lang, value, sciFrom = 1e15) => {
+  if (value >= sciFrom) {
     const exponent = Math.floor(Math.log10(value));
     return `${formatNumber(lang, value / 10 ** exponent)} × 10${superscript(exponent)}`;
   }

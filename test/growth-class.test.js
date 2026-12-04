@@ -57,12 +57,12 @@ test("classValues at n = 12 reuse the table formulas and formatting", () => {
   const values = growth.classValues("en", 12);
   const text = Object.fromEntries(values.map((v) => [v.id, v.text]));
   assert.deepEqual(text, {
-    o1: "1", "o-log-n": "3.58", "o-n": "12", "o-n-log-n": "43", "o-n-squared": "144", "o-two-to-n": "4,096", "o-n-factorial": "479,001,600",
+    o1: "1", "o-log-n": "3.58", "o-n": "12", "o-n-log-n": "43", "o-n-squared": "144", "o-two-to-n": "4,096", "o-n-factorial": "4.79 × 10⁸",
   });
   assert.equal(growth.classValues("en", 20)[6].text, "2.43 × 10¹⁸");
 });
 
-test("moving the slider moves the marker, the live column and the readout; n is remembered", () => {
+test("moving the slider moves the marker and the live column, with no second readout; n is remembered", () => {
   const ctx = ctxFor("en", { classN: CLASS_N_DEFAULT });
   const root = mount(ctx);
   const slider = sliderOf(root);
@@ -78,8 +78,11 @@ test("moving the slider moves the marker, the live column and the readout; n is 
   assert.equal(dots[6].attrs.cy, growth.classMarker(layout, 12).dots[6].y.toFixed(2));
   const live = byClass(root, "live");
   assert.equal(live[0].textContent, "n = 12");
-  assert.equal(live[live.length - 1].textContent, "479,001,600");
-  assert.match(byClass(root, "cls-readout")[0].textContent, /O\(n\) = 12O\(2ⁿ\) = 4,096O\(n!\) = 479,001,600/);
+  assert.equal(live[live.length - 1].textContent, "4.79 × 10⁸");
+  assert.equal(byClass(root, "cls-readout").length, 0);
+  const [first, second] = byClass(root, "cls")[0].childNodes;
+  assert.match(first.attrs.class, /cls-ctl/, "the slider sits above the chart");
+  assert.equal(second.attrs.class, "cg-host");
   assert.equal(root.find((el) => el.tag === "output" && el.attrs.for === "cls-n-slider")[0].textContent, "12");
   assert.equal(ctx.prefs.classN, 12);
   assert.equal(ctx.saved, true);
