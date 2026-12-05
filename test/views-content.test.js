@@ -12,6 +12,7 @@ const { h } = await import("../js/dom.js");
 const history = await import("../js/views/history.js");
 const growth = await import("../js/views/growth.js");
 const check = await import("../js/views/check.js");
+const CITE_TOKEN = /\{cite:[^}]*\}/;
 
 const ctxFor = (lang = "en", prefs = {}) => ({ lang, t: (key, params) => translate(lang, key, params), prefs, savePrefs() { this.saved = true; } });
 const mount = (view, ctx) => {
@@ -23,20 +24,20 @@ const mount = (view, ctx) => {
 test("history renders every timeline event, in order, with its text unchanged", () => {
   for (const lang of LANGUAGES) {
     const root = mount(history, ctxFor(lang));
-    const items = root.find((el) => el.tag === "li");
+    const items = root.find((el) => el.tag === "li" && el.attrs["data-id"]);
     assert.equal(items.length, timeline.length);
     timeline.forEach((e, i) => {
       const text = items[i].textContent;
       assert.ok(text.includes(String(e.year)), `${lang} ${e.id} year`);
       assert.ok(text.includes(translate(lang, `timeline.${e.id}.who`)), `${lang} ${e.id} who`);
-      assert.ok(text.includes(translate(lang, `timeline.${e.id}.what`)), `${lang} ${e.id} what`);
+      for (const part of translate(lang, `timeline.${e.id}.what`).split(CITE_TOKEN).filter(Boolean)) assert.ok(text.includes(part), `${lang} ${e.id} what`);
     });
   }
 });
 
 test("history: turning points are marked, each event is a focusable named card", () => {
   const root = mount(history, ctxFor());
-  const items = root.find((el) => el.tag === "li");
+  const items = root.find((el) => el.tag === "li" && el.attrs["data-id"]);
   assert.deepEqual(items.map((li) => li.attrs.class === "major"), timeline.map((e) => e.major === true));
   assert.equal(items.filter((li) => li.attrs.class === "major").length, 4);
   for (const li of items) {
@@ -291,9 +292,9 @@ test("history: the thread ends on the AI question, in every language, with its s
     for (const key of ["tag", "title", "text"]) {
       const text = translate(lang, `timelineEnd.${key}`);
       assert.notEqual(text, `timelineEnd.${key}`, `${lang} ${key}`);
-      assert.ok(ask[0].textContent.includes(text), `${lang} ${key}`);
+      for (const part of text.split(CITE_TOKEN).filter(Boolean)) assert.ok(ask[0].textContent.includes(part), `${lang} ${key}`);
     }
-    assert.equal(byClass(ask[0], "sources")[0].find((el) => el.tag === "a").length, 5, lang);
+    assert.equal(byClass(ask[0], "sources")[0].find((el) => el.tag === "a" && el.attrs.class === "src-ref").length, 5, lang);
   }
 });
 
@@ -433,18 +434,19 @@ test("the references line is labeled References in each language, in the panel a
     assert.equal(translate(lang, "ui.views.sources"), words[lang]);
     assert.equal(translate(lang, "ui.panel.sources"), words[lang]);
     const line = sourceLine(ctxFor(lang), ["cook1971"]);
+    assert.equal(byClass(line, "src-item").length, 1);
     assert.ok(line.classList.contains("sources"));
     assert.equal(byClass(line, "src-label")[0].textContent, words[lang]);
     assert.match(line.textContent, /Cook 1971/);
   }
 });
 
-test("the references style is one rule set: mono eyebrow in ink with an orange mark, ink links with an underline, a hairline above", async () => {
+test("the references style is one rule set: mono eyebrow in ink with no mark, ink links with an underline, a hairline above", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
   assert.match(css, /\.sources \{[^}]*border-top: var\(--bw\) solid var\(--line\)/);
   assert.match(css, /\.sources \.src-label, \.sources \.eyebrow \{[^}]*color: var\(--ink\)/);
-  assert.match(css, /\.sources \.src-label::before[^{]*\{[^}]*background: var\(--witness\)/);
+  assert.doesNotMatch(css, /\.src-label::before/);
   assert.match(css, /\.sources a \{[^}]*text-decoration: underline/);
 });
 
@@ -456,4 +458,14 @@ test("on phones the impact worlds plane has 2.75rem nodes and its horizontal gat
   assert.match(phone, /\.imp-gate\.g-0, \.imp-gate\.g-1 \{ transform: translate\(-50%, -100%\)/);
   assert.match(css, /\.imp-arrow \{[^}]*min-width: 2\.75rem; min-height: 2\.75rem/);
   assert.match(css, /\.imp-arrows \{ display: none; gap: 0\.5rem; \}/);
+});
+
+test("impact stage: scenes fit the sized view, inactive layers are hidden, minis stay compact, the phone control row does not wrap", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../css/impact.css", import.meta.url), "utf8");
+  assert.match(css, /\.imp-stage \{[^}]*overflow: hidden/);
+  assert.match(css, /\.imp-layer \{[^}]*grid-template: minmax\(0, 1fr\) \/ minmax\(0, 1fr\)[^}]*visibility: hidden/);
+  assert.match(css, /\.imp-layer \.imp-scene \{ width: auto; height: 100%; max-width: 100%; max-height: 100%; \}/);
+  assert.match(css, /@media \(min-width: 37\.5rem\) \{[^}]*\.imp-stage \{ height: min\(38dvh, 22rem\); \}[^}]*\.imp-minis \{ max-width: 32rem/);
+  assert.match(css, /\.imp-ctl \{ flex-wrap: nowrap;/);
 });

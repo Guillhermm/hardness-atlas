@@ -1,5 +1,6 @@
 import { h, svg } from "../dom.js";
 import { DOMAINS, sourcesOf } from "../../data/impact.js";
+import { createCites } from "../cite.js";
 import { sourceLine } from "./plate.js";
 
 export const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -8,15 +9,20 @@ export const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-mot
 export const claim = (row, text) => h("span", { "data-claim": row }, text);
 
 // The sentences of one block, as spans joined by spaces. Each slot's copy sits under impact.text.<slot>.
-export const prose = (t, pairs) => pairs.flatMap(([slot, row], i) => (i ? [" ", claim(row, t(`impact.text.${slot}`))] : [claim(row, t(`impact.text.${slot}`))]));
+export const prose = (t, pairs, cites) => pairs.flatMap(([slot, row], i) => {
+  const span = claim(row, cites.text(t(`impact.text.${slot}`)));
+  return i ? [" ", span] : [span];
+});
 
 // The card's native disclosure. The summary is a real button for the keyboard; the body holds the qualifications and technical terms.
 export const learnMore = (t, ...parts) => h("details", { class: "imp-more" },
   h("summary", {}, t("ui.impact.more")),
   h("div", { class: "imp-more-body" }, parts.flat(2)));
 
-// A Sources line for the claims a block rests on.
-export const sourcesFor = (ctx, ...blocks) => sourceLine(ctx, sourcesOf(blocks.flat()));
+// The footnotes of a card: every source the claims in its blocks rest on. Render the card's text through
+// cites.text() (prose does) before building its References line.
+export const citesFor = (ctx, ...blocks) => createCites(ctx, sourcesOf(blocks.flat()));
+export const referencesFor = (ctx, cites) => sourceLine(ctx, cites);
 
 const FIELD = Array.from({ length: 12 * 6 }, (_, i) => ({ x: 14 + (i % 12) * 19.5, y: 14 + Math.floor(i / 12) * 19 }));
 const KEY_AT = 44;

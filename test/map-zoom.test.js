@@ -326,12 +326,32 @@ test("every problem has an invisible hit circle under the icons, at least 44px a
   assert.equal(m.icon(problems[0].id).children.filter((el) => el.attrs.class === "disc")[0].attrs.r, "22");
 });
 
-test("tapping a hit circle selects its problem", () => {
+const tap = (m, circle, x, y) => {
+  const layer = m.svg.children.find((el) => el.children?.includes(circle));
+  layer.dispatch("click", { target: circle, clientX: x * 0.4, clientY: y * 0.4 });
+};
+
+test("tapping an isolated hit circle selects its problem", () => {
   reset();
   const m = mount(358);
   const hit = byClass(m.root, "ic-hit")[0];
-  hit.click();
-  assert.equal(selection.getSelected(), hit.attrs["data-id"]);
+  const p = problems.find((q) => q.id === hit.attrs["data-id"]);
+  tap(m, hit, p.x + 10, p.y - 8);
+  assert.equal(selection.getSelected(), p.id);
+});
+
+test("where hit circles overlap, a tap goes to the icon whose center is nearest, not to the circle that caught it", () => {
+  reset();
+  const m = mount(358);
+  let pair = null;
+  for (const a of problems) for (const b of problems) if (a !== b && (!pair || Math.hypot(a.x - b.x, a.y - b.y) < Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y))) pair = [a, b];
+  const [a, b] = pair;
+  const circleA = byClass(m.root, "ic-hit").find((el) => el.attrs["data-id"] === a.id);
+  assert.ok(Number(circleA.attrs.r) > Math.hypot(a.x - b.x, a.y - b.y) / 2, "the two circles overlap");
+  tap(m, circleA, a.x + (b.x - a.x) * 0.6, a.y + (b.y - a.y) * 0.6);
+  assert.equal(selection.getSelected(), b.id);
+  tap(m, circleA, a.x + (b.x - a.x) * 0.3, a.y + (b.y - a.y) * 0.3);
+  assert.equal(selection.getSelected(), a.id);
 });
 
 test("the zoom buttons are 2.75rem and the tool row keeps its buttons at least that tall", () => {

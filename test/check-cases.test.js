@@ -268,7 +268,7 @@ test("numbers written into the English copy are the ones the code backs", () => 
   ]);
   for (const c of CASES) {
     for (const [key, text] of leaves(translate("en", `cases.${c.id}`))) {
-      const bare = text.replace(/\{\w+\}/g, "").replace(/\b3-SAT\b|\b2-coloring\b/g, "");
+      const bare = text.replace(/\{cite:[^}]*\}/g, "").replace(/\{\w+\}/g, "").replace(/\b3-SAT\b|\b2-coloring\b/g, "");
       for (const token of bare.match(/\d[\d.]*\d|\d/g) ?? []) assert.ok((allowed.get(c.id) ?? []).includes(token), `${c.id}.${key}: ${token}`);
     }
   }

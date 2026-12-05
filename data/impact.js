@@ -109,9 +109,9 @@ export const POLL_NOTE = Object.freeze([["pollCaveat", "impact-poll-caveat"]]);
 
 // Counts as printed in the three polls (Gasarch 2002, 2012, 2019). "other" is the rest of the respondents.
 export const POLLS = Object.freeze([
-  { year: 2002, total: 100, neq: 61, eq: 9, row: "impact-poll-2002" },
-  { year: 2012, total: 152, neq: 126, eq: 12, row: "impact-poll-2012" },
-  { year: 2019, total: 124, neq: 109, eq: 15, row: "impact-poll-2019" },
+  { year: 2002, total: 100, neq: 61, eq: 9, row: "impact-poll-2002", source: "gasarch2002" },
+  { year: 2012, total: 152, neq: 126, eq: 12, row: "impact-poll-2012", source: "gasarch2012" },
+  { year: 2019, total: 124, neq: 109, eq: 15, row: "impact-poll-2019", source: "gasarch2019" },
 ]);
 
 // What each world does to each domain. The scene art reads the state: "easy" art for broken, optimal,

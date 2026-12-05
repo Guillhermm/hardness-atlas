@@ -76,7 +76,7 @@ test("the explainer has the plain-language text, the legend, a Learn more disclo
   const body = m.pane("reductions");
   const text = body.textContent;
   for (const key of ["title", "lede", "direction", "chain", "legend.title", "legend.arrow", "legend.via", "more.poly", "more.pass", "more.nph", "more.collapse"]) {
-    assert.ok(text.includes(label(`ui.map.reductions.${key}`)), key);
+    for (const part of label(`ui.map.reductions.${key}`).split(/\{cite:[^}]*\}/).filter(Boolean)) assert.ok(text.includes(part), key);
   }
   assert.equal(byClass(body, "red-sample").length, 1);
   assert.equal(byClass(body, "imp-more").length, 1, "the same disclosure the Impact view uses");

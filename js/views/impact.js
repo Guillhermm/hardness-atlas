@@ -2,7 +2,7 @@ import { h } from "../dom.js";
 import { END_EVENT } from "../disclosure.js";
 import { CATCH, DOMAINS, NEQ, SCENES, TODAY, scenePairs } from "../../data/impact.js";
 import { plateFoot, plateHead } from "./plate.js";
-import { clamp01, learnMore, prose, reducedMotion, scene, sourcesFor } from "./impact-shared.js";
+import { clamp01, learnMore, prose, citesFor, reducedMotion, referencesFor, scene } from "./impact-shared.js";
 import { worldsSection } from "./impact-worlds.js";
 
 // The journey: today, one scene per domain, what the dream leaves out, then the world where P ≠ NP.
@@ -21,30 +21,33 @@ export const render = (root, ctx) => {
   const cardFor = (id, i) => {
     if (isDomain(id)) {
       const { today, eq, neq, more } = SCENES[id];
-      const para = (pair) => h("p", {}, prose(t, [pair]));
+      const cites = citesFor(ctx, scenePairs(id));
+      const para = (pair) => h("p", {}, prose(t, [pair], cites));
       const group = (tag, pairs) => (pairs.length ? [h("span", { class: "imp-tag" }, tag), ...pairs.map(para)] : []);
       return h("article", { class: "imp-card", "aria-labelledby": `imp-step-${id}` },
         h("span", { class: "imp-tag" }, t("ui.impact.sceneOf", { n: i, total: DOMAINS.length })),
         h("h3", { id: `imp-step-${id}` }, stepTitle(id)),
-        h("p", {}, prose(t, today)),
-        h("div", { class: "imp-if eq" }, h("span", { class: "imp-tag" }, t("ui.impact.ifEq")), h("p", {}, prose(t, eq))),
-        h("div", { class: "imp-if" }, h("span", { class: "imp-tag" }, t("ui.impact.ifNeq")), h("p", {}, prose(t, neq))),
+        h("p", {}, prose(t, today, cites)),
+        h("div", { class: "imp-if eq" }, h("span", { class: "imp-tag" }, t("ui.impact.ifEq")), h("p", {}, prose(t, eq, cites))),
+        h("div", { class: "imp-if" }, h("span", { class: "imp-tag" }, t("ui.impact.ifNeq")), h("p", {}, prose(t, neq, cites))),
         learnMore(t, more.today.map(para), group(t("ui.impact.ifEq"), more.eq), group(t("ui.impact.ifNeq"), more.neq)),
-        sourcesFor(ctx, scenePairs(id)));
+        referencesFor(ctx, cites));
     }
     if (id === "today") {
+      const cites = citesFor(ctx, TODAY);
       return h("article", { class: "imp-card", "aria-labelledby": "imp-step-today" },
         h("h3", { id: "imp-step-today" }, stepTitle(id)),
-        h("p", {}, prose(t, TODAY)),
+        h("p", {}, prose(t, TODAY, cites)),
         h("p", { class: "imp-hint" }, t("ui.impact.scrollHint")),
-        sourcesFor(ctx, TODAY));
+        referencesFor(ctx, cites));
     }
     const { main, more } = id === "catch" ? CATCH : NEQ;
+    const cites = citesFor(ctx, main, more);
     return h("article", { class: "imp-card", "aria-labelledby": `imp-step-${id}` },
       h("h3", { id: `imp-step-${id}` }, stepTitle(id)),
-      main.map((pair) => h("p", {}, prose(t, [pair]))),
-      learnMore(t, more.map((pair) => h("p", {}, prose(t, [pair])))),
-      sourcesFor(ctx, main, more),
+      main.map((pair) => h("p", {}, prose(t, [pair], cites))),
+      learnMore(t, more.map((pair) => h("p", {}, prose(t, [pair], cites)))),
+      referencesFor(ctx, cites),
       id === "neq" ? h("div", { class: "imp-links imp-end" },
         h("button", { type: "button", class: "ghost", onclick: () => toWorlds() }, t("ui.impact.toWorlds")),
         h("a", { href: "#map" }, t("ui.impact.toMap"))) : null);

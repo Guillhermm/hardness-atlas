@@ -30,8 +30,8 @@ export default {
       lede: "Some answers are quick to check but seem slow to find. P vs NP asks whether that gap is real.",
       p: { title: "P: quick to solve", text: "P is the class of yes-or-no problems a computer can solve in polynomial time: the work grows no faster than n², n³ or some other fixed power of the input size n. Sorting a list and finding a shortest path take polynomial time." },
       np: { title: "NP: quick to check", text: "NP is the class of yes-or-no problems where every yes comes with a certificate that a computer can check in polynomial time; for a no answer, no certificate passes the check. Handed a filled-in Sudoku, you can check each row, column and box quickly; filling the grid yourself is another matter. Every problem in P is also in NP." },
-      question: { title: "The question", text: "Is P equal to NP? Put plainly: can every problem whose answers are quick to check also be solved quickly? Stephen Cook and, independently, Leonid Levin posed it in the early 1970s. It is still open, and in 2000 the Clay Mathematics Institute named it one of its seven Millennium Prize Problems, each carrying a prize of one million US dollars." },
-      stakes: { title: "Why it matters", text: "If P = NP, every problem whose answers are quick to check could also be solved in polynomial time: scheduling, routing, packing, even finding proofs. Public-key cryptography rests on problems that are easy to check and believed hard to solve, so it would lose that footing. Most researchers expect P ≠ NP, which would mean some problems whose answers are quick to check cannot be solved in polynomial time, however clever the algorithm." },
+      question: { title: "The question", text: "Is P equal to NP? Put plainly: can every problem whose answers are quick to check also be solved quickly? Stephen Cook and, independently, Leonid Levin posed it in the early 1970s.{cite:cook1971,levin1973} It is still open, and in 2000 the Clay Mathematics Institute named it one of its seven Millennium Prize Problems, each carrying a prize of one million US dollars.{cite:clay2000}" },
+      stakes: { title: "Why it matters", text: "If P = NP, every problem whose answers are quick to check could also be solved in polynomial time: scheduling, routing, packing, even finding proofs. Public-key cryptography rests on problems that are easy to check and believed hard to solve, so it would lose that footing.{cite:diffie1976} Most researchers expect P ≠ NP, which would mean some problems whose answers are quick to check cannot be solved in polynomial time, however clever the algorithm." },
       atlas: { title: "Reading this atlas", text: "The map places real problems in these classes and shows how they reduce to one another. Growth shows why polynomial and exponential work end up so far apart. Check vs find lets you do both by hand. History follows the question from its first statement to today." },
     },
     footer: {
@@ -61,7 +61,7 @@ export default {
         title: "What is a reduction?",
         lede: "A reduction is a fast translation of one problem into another, so that a fast method for the second would also solve the first.",
         direction: "Arrows point toward the problem that is at least as hard. If A reduces to B, solving B quickly would solve A quickly, so B is at least as hard as A.",
-        chain: "Reductions chain: if A reduces to B and B reduces to C, then A reduces to C. Cook (1971) showed that every problem in NP reduces to satisfiability (SAT), and Karp (1972) chained reductions from SAT to show that 21 problems in all are NP-complete. These are the hardest problems in NP: a fast method for any one of them would give a fast method for every problem in NP.",
+        chain: "Reductions chain: if A reduces to B and B reduces to C, then A reduces to C. Cook (1971) showed that every problem in NP reduces to satisfiability (SAT),{cite:cook1971} and Karp (1972) chained reductions from SAT to show that 21 problems in all are NP-complete.{cite:karp1972} These are the hardest problems in NP: a fast method for any one of them would give a fast method for every problem in NP.",
         legend: {
           title: "Reading the arrows",
           arrow: "A → B: A reduces to B. A fast method for B would give one for A.",
@@ -150,6 +150,7 @@ export default {
       sources: "References",
       claim: { cls: "Class", bound: "Cost", fact: "Fact" },
     },
+    cite: { ref: "Reference {n}", back: "Back to the text" },
     views: {
       sources: "References",
       back: "← Back to the map",

@@ -6,6 +6,7 @@ import { chunkFor, factorial, newSearch, runSearch, stepSearch } from "../check-
 import { revealField } from "../reveal.js";
 import { createStage } from "../stage.js";
 import { formatNumber } from "../format.js";
+import { createCites } from "../cite.js";
 import { drawGraph } from "./check-graph.js";
 import { plateFoot, plateHead, sourceLine } from "./plate.js";
 
@@ -341,6 +342,7 @@ export const render = (root, ctx) => {
     });
 
     // Both halves fill the same seven rows (title, hint, lead, work, buttons, status, counts) so they line up.
+    const cites = createCites(ctx, c.sources);
     return h("section", { class: "case-card", "aria-label": t(`problems.${c.problemId}.name`) },
       brief(c, ...instanceBlock(c, certificate)),
       h("div", { class: "halves" },
@@ -355,17 +357,18 @@ export const render = (root, ctx) => {
         h("div", { class: "half" },
           h("h4", {}, t("ui.views.check.findTitle")),
           h("p", { class: "case-hint" }, t("ui.views.check.findHint")),
-          h("p", {}, copy(c, "findIntro")),
+          h("p", {}, cites.text(copy(c, "findIntro"))),
           h("div", { class: "half-gap" }),
           h("div", { class: "demo-row btn-row" }, findBtn),
           findStatus,
           h("div", { class: "demo-row half-stats" }, stat(t("ui.views.check.candidatesLabel"), h("b", {}, nf(candidates))), stat(t(c.solve ? "ui.views.check.solveStepsLabel" : "ui.views.check.testedLabel"), testedEl)))),
       st.el,
-      h("p", { class: "scale-note" }, copy(c, "note")),
-      sourceLine(ctx, c.sources));
+      h("p", { class: "scale-note" }, cites.text(copy(c, "note"))),
+      sourceLine(ctx, cites));
   };
 
   const haltingCard = (c) => {
+    const cites = createCites(ctx, c.sources);
     const program = ({ key, run, resultKey: resultKeyName }) => {
       const status = h("p", { class: "status", "aria-live": "polite" }, t("ui.views.check.unchecked"));
       const input = h("input", { type: "number", min: 1, max: STEP_CAP, value: DEFAULT_STEPS, id: `steps-${key}`, "aria-describedby": `steps-${key}-error` });
@@ -397,7 +400,7 @@ export const render = (root, ctx) => {
       return h("div", { class: "half" },
         h("h4", {}, copy(c, `program${key}`)),
         h("code", { class: "case-code" }, copy(c, `code${key}`)),
-        key === "B" ? h("p", { class: "case-hint" }, copy(c, "aboutB")) : h("div", { class: "half-gap" }),
+        key === "B" ? h("p", { class: "case-hint" }, cites.text(copy(c, "aboutB"))) : h("div", { class: "half-gap" }),
         h("div", { class: "case-field-wrap" }, h("label", { class: "case-field", for: `steps-${key}` }, h("span", {}, t("ui.views.check.stepsField")), input), problem),
         h("div", { class: "demo-row btn-row" }, go),
         status);
@@ -405,14 +408,14 @@ export const render = (root, ctx) => {
     const row = svg("svg", { class: "hay-row", viewBox: "0 0 600 24", "aria-hidden": "true" },
       Array.from({ length: 40 }, (_, i) => svg("circle", { cx: 8 + i * 15, cy: 12, r: 2.6, class: "hay-row-dot", opacity: i < 24 ? 1 : Math.max(0.08, 1 - (i - 23) * 0.06) })));
     return h("section", { class: "case-card", "aria-label": t(`problems.${c.problemId}.name`) },
-      brief(c, [h("p", { class: "brief-instance" }, copy(c, "intro"))]),
+      brief(c, [h("p", { class: "brief-instance" }, cites.text(copy(c, "intro")))]),
       h("div", { class: "halves programs" },
         program({ key: "A", run: runCountdown, resultKey: "resultA" }),
         program({ key: "B", run: runGoldbachSearch, resultKey: "resultB" })),
       h("section", { class: "hay hay-none", "aria-label": t("ui.hay.label") },
         h("p", { class: "eyebrow" }, t("ui.hay.eyebrow")), row, h("p", { class: "hay-status" }, t("ui.hay.noField"))),
-      h("p", { class: "scale-note" }, copy(c, "note")),
-      sourceLine(ctx, c.sources));
+      h("p", { class: "scale-note" }, cites.text(copy(c, "note"))),
+      sourceLine(ctx, cites));
   };
 
   show();

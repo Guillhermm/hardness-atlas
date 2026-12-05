@@ -5,13 +5,14 @@ import { h, svg } from "../dom.js";
 import { byId, edgeEnds, related } from "../graph.js";
 import { ICONS, closeIcon, drawIcon } from "../icons.js";
 import { miniIcon } from "../mini-icon.js";
-import { CONTENT, FIT, ZOOM_MS, hitRadius, ZOOM_STEP, canZoomIn, canZoomOut, clampView, easeOut, isDoubleTap, isDrag, isFit, layoutMode, lerpView, panBy, revealPoints, viewBoxOf, viewSize, zoomTo } from "../map-view.js";
+import { CONTENT, FIT, ZOOM_MS, hitRadius, nearestWithin, ZOOM_STEP, canZoomIn, canZoomOut, clampView, easeOut, isDoubleTap, isDrag, isFit, layoutMode, lerpView, panBy, revealPoints, viewBoxOf, viewSize, zoomTo } from "../map-view.js";
 import { lockPageScroll, trapTab } from "../modal.js";
 import { infoState, panelModel } from "../panel.js";
 import { clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, openReductions, openTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin } from "../selection.js";
 import { introVisible } from "../shell.js";
 import { syncSwitch } from "../switch.js";
 import { learnMore } from "./impact-shared.js";
+import { createCites } from "../cite.js";
 import { sourceLine, sourceLink } from "./plate.js";
 
 const GEO = {
@@ -23,7 +24,7 @@ const GEO = {
 // last is simply "the reductions content is in the slot"); the world switch survives re-renders (a language
 // switch, a trip to another view and back).
 const state = { collapsed: false };
-const REDUCTION_SOURCES = ["cook1971", "karp1972"];
+export const REDUCTION_SOURCES = ["cook1971", "karp1972"];
 const intro = { shown: false, dismissed: false };
 let frame = 0;
 let observer = null;
@@ -156,7 +157,7 @@ export const render = (root, ctx) => {
         select(p.id, "keyboard");
       },
     }, svg("circle", { r: 27, class: "halo" }), svg("circle", { r: 22, class: "disc" }));
-    hitLayer.append(svg("circle", { cx: p.x, cy: p.y, r: 22, class: "ic-hit", "data-id": p.id, onclick: () => select(p.id, "mouse") }));
+    hitLayer.append(svg("circle", { cx: p.x, cy: p.y, r: 22, class: "ic-hit", "data-id": p.id }));
     drawIcon(ICONS[p.icon], g);
     if (p.moved) g.append(svg("circle", { cx: 16, cy: -16, r: 4.5, class: "moved-dot" }));
     g.append(svg("text", { y: 39, class: "ilabel" }, t(`problems.${p.id}.short`, {}, name)));
@@ -213,19 +214,20 @@ export const render = (root, ctx) => {
   const panelBody = h("div", { class: "panel-body", "data-pane": "info" });
   const twinBody = h("div", { class: "panel-body", "data-pane": "twins", hidden: true });
   const legendRow = (sample, text) => h("div", { class: "red-row" }, sample, h("p", {}, text));
+  const redCites = createCites(ctx, REDUCTION_SOURCES);
   const reductionsBody = h("div", { class: "panel-body", "data-pane": "reductions", hidden: true },
     h("h3", { tabindex: -1 }, t("ui.map.reductions.title")),
     h("p", { class: "q" }, t("ui.map.reductions.lede")),
     h("p", { class: "where" }, t("ui.map.reductions.direction")),
-    h("p", { class: "where" }, t("ui.map.reductions.chain")),
+    h("p", { class: "where" }, redCites.text(t("ui.map.reductions.chain"))),
     h("div", { class: "red-legend" },
       h("span", { class: "eyebrow" }, t("ui.map.reductions.legend.title")),
       legendRow(svg("svg", { viewBox: "0 0 40 12", class: "red-sample", "aria-hidden": "true" },
         svg("line", { x1: 2, y1: 6, x2: 31, y2: 6, class: "edge" }), svg("path", { d: "M30 2L38 6L30 10z", class: "arrowhead" })), t("ui.map.reductions.legend.arrow")),
       legendRow(h("span", { class: "red-via", "aria-hidden": "true" }, t("via.partition")), t("ui.map.reductions.legend.via")),
       h("p", { class: "where" }, t("ui.map.notes.arrows"))),
-    learnMore(t, ["poly", "pass", "nph", "collapse"].map((key) => h("p", {}, t(`ui.map.reductions.more.${key}`)))),
-    sourceLine(ctx, REDUCTION_SOURCES));
+    learnMore(t, ["poly", "pass", "nph", "collapse"].map((key) => h("p", {}, redCites.text(t(`ui.map.reductions.more.${key}`))))),
+    sourceLine(ctx, redCites));
   const emptyBody = h("div", { class: "panel-body", "data-pane": "empty", hidden: true },
     h("h3", { tabindex: -1 }, t("ui.map.info.emptyTitle")),
     h("p", { class: "q" }, t("ui.map.info.emptyText")),
@@ -301,6 +303,29 @@ export const render = (root, ctx) => {
     const r = hitRadius(width / box);
     for (const circle of hitLayer.children) circle.setAttribute("r", String(Math.round(r * 10) / 10));
   };
+
+  // Taps on the hit layer go to the icon whose center is nearest, so overlapping circles never hand a tap to a farther icon.
+  const drawingPoint = (event) => {
+    const ctm = map.getScreenCTM?.();
+    if (ctm && typeof DOMPoint === "function") {
+      const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
+      return { x: p.x, y: p.y };
+    }
+    const rect = map.getBoundingClientRect();
+    const [x0, y0, w] = map.getAttribute("viewBox").split(" ").map(Number);
+    const scale = rect.width / w;
+    return { x: x0 + (event.clientX - rect.left) / scale, y: y0 + (event.clientY - rect.top) / scale };
+  };
+  hitLayer.addEventListener("click", (event) => {
+    const circle = event.target.closest?.(".ic-hit") ?? event.target;
+    let id = circle?.getAttribute?.("data-id") ?? null;
+    if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+      const at = drawingPoint(event);
+      const reach = Number(circle?.getAttribute?.("r")) || 22;
+      id = nearestWithin(problems, at.x, at.y, reach)?.id ?? id;
+    }
+    if (id) select(id, "mouse");
+  });
 
   const applyView = () => {
     map.setAttribute("viewBox", viewBoxOf(view));
@@ -564,12 +589,13 @@ export const render = (root, ctx) => {
     h("h3", { tabindex: -1 }, t("ui.map.twins.title")),
     h("p", { class: "where" }, t("ui.map.twins.hint")),
     h("ul", { class: "twin-list" }, twins.map((pair) => {
+      const cites = createCites(ctx, pair.sources);
       const pick = h("button", { type: "button", class: "twin-pick", "aria-pressed": "false", "data-twin": pair.id, onclick: () => pickTwin(pair.id) },
         miniIcon(byId(pair.a)),
         h("span", { class: "twin-names" }, t(`problems.${pair.a}.name`), " ", h("span", { "aria-hidden": "true" }, "\u2194"), " ", t(`problems.${pair.b}.name`)),
         miniIcon(byId(pair.b)));
       twinPicks.push(pick);
-      return h("li", {}, pick, h("p", { class: "twin-diff" }, t(`twins.${pair.id}`)), sourceLine(ctx, pair.sources));
+      return h("li", {}, pick, h("p", { class: "twin-diff" }, cites.text(t(`twins.${pair.id}`))), sourceLine(ctx, cites));
     })));
 
   // Whatever the content in the slot put on the map goes with it: the selection, the ringed pair, the all-reductions edges.

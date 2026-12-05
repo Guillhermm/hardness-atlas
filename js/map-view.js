@@ -100,3 +100,17 @@ export const lerpView = (a, b, e) => ({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y 
 export const DISC_R = 22;
 export const HIT_MIN_PX = 44;
 export const hitRadius = (pxPerUnit) => (pxPerUnit > 0 ? Math.max(DISC_R, HIT_MIN_PX / 2 / pxPerUnit) : DISC_R);
+
+// Where several hit circles overlap, a tap belongs to the icon whose center is nearest, as long as it is inside reach.
+export const nearestWithin = (items, x, y, reach) => {
+  let best = null;
+  let bestDist = reach;
+  for (const item of items) {
+    const dist = Math.hypot(item.x - x, item.y - y);
+    if (dist <= bestDist) {
+      best = item;
+      bestDist = dist;
+    }
+  }
+  return best;
+};

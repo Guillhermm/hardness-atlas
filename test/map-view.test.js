@@ -126,3 +126,12 @@ test("the hit radius keeps 44px across at any scale and never drops below the dr
   assert.equal(hitRadius(0), DISC_R);
   assert.equal(hitRadius(Number.NaN), DISC_R);
 });
+
+test("nearestWithin picks the closest center inside reach and nothing outside it", async () => {
+  const { nearestWithin } = await import("../js/map-view.js");
+  const items = [{ id: "a", x: 0, y: 0 }, { id: "b", x: 80, y: 0 }];
+  assert.equal(nearestWithin(items, 48, 0, 55).id, "b");
+  assert.equal(nearestWithin(items, 30, 0, 55).id, "a");
+  assert.equal(nearestWithin(items, 40, 100, 55), null);
+  assert.equal(nearestWithin([], 0, 0, 55), null);
+});

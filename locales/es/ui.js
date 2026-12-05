@@ -30,8 +30,8 @@ export default {
       lede: "Algunas respuestas son rápidas de comprobar, pero parecen lentas de encontrar. P vs NP pregunta si esa diferencia es real.",
       p: { title: "P: rápido de resolver", text: "P es la clase de problemas de sí o no que una computadora resuelve en tiempo polinomial: el trabajo crece como mucho como n², n³ u otra potencia fija del tamaño n de la entrada. Ordenar una lista y encontrar el camino más corto toman tiempo polinomial." },
       np: { title: "NP: rápido de comprobar", text: "NP es la clase de problemas de sí o no en los que todo sí viene con un certificado que una computadora comprueba en tiempo polinomial; para una respuesta no, ningún certificado pasa la comprobación. Con un Sudoku ya lleno, comprobar cada fila, columna y bloque es rápido; llenar la cuadrícula por tu cuenta es otra historia. Todo problema en P también está en NP." },
-      question: { title: "La pregunta", text: "¿Es P igual a NP? Dicho de forma sencilla: ¿todo problema cuya respuesta es rápida de comprobar también se puede resolver rápido? Stephen Cook y, de forma independiente, Leonid Levin la formularon a comienzos de los años setenta. Sigue abierta, y en 2000 el Clay Mathematics Institute la incluyó entre sus siete Problemas del Milenio, cada uno con un premio de un millón de dólares." },
-      stakes: { title: "Por qué importa", text: "Si P = NP, todo problema cuya respuesta es rápida de comprobar también podría resolverse en tiempo polinomial: horarios, rutas, empaquetado, incluso la búsqueda de demostraciones. La criptografía de clave pública se apoya en problemas fáciles de comprobar y que se creen difíciles de resolver, y perdería esa base. La mayoría de los investigadores espera P ≠ NP, y entonces algunos problemas cuya respuesta es rápida de comprobar no podrían resolverse en tiempo polinomial, por ingenioso que sea el algoritmo." },
+      question: { title: "La pregunta", text: "¿Es P igual a NP? Dicho de forma sencilla: ¿todo problema cuya respuesta es rápida de comprobar también se puede resolver rápido? Stephen Cook y, de forma independiente, Leonid Levin la formularon a comienzos de los años setenta.{cite:cook1971,levin1973} Sigue abierta, y en 2000 el Clay Mathematics Institute la incluyó entre sus siete Problemas del Milenio, cada uno con un premio de un millón de dólares.{cite:clay2000}" },
+      stakes: { title: "Por qué importa", text: "Si P = NP, todo problema cuya respuesta es rápida de comprobar también podría resolverse en tiempo polinomial: horarios, rutas, empaquetado, incluso la búsqueda de demostraciones. La criptografía de clave pública se apoya en problemas fáciles de comprobar y que se creen difíciles de resolver, y perdería esa base.{cite:diffie1976} La mayoría de los investigadores espera P ≠ NP, y entonces algunos problemas cuya respuesta es rápida de comprobar no podrían resolverse en tiempo polinomial, por ingenioso que sea el algoritmo." },
       atlas: { title: "Cómo leer este atlas", text: "El mapa sitúa problemas reales en estas clases y muestra cómo unos se reducen a otros. Crecimiento muestra por qué el trabajo polinomial y el exponencial terminan tan lejos. Comprobar vs encontrar te deja hacer ambos a mano. Historia sigue la pregunta desde su primera formulación hasta hoy." },
     },
     footer: {
@@ -61,7 +61,7 @@ export default {
         title: "¿Qué es una reducción?",
         lede: "Una reducción es una traducción rápida de un problema a otro, de modo que un método rápido para el segundo también resolvería el primero.",
         direction: "Las flechas apuntan al problema que es al menos tan difícil. Si A se reduce a B, resolver B rápidamente resolvería A rápidamente, así que B es al menos tan difícil como A.",
-        chain: "Las reducciones se encadenan: si A se reduce a B y B se reduce a C, entonces A se reduce a C. Cook (1971) demostró que todo problema de NP se reduce a la satisfacibilidad (SAT), y Karp (1972) encadenó reducciones desde SAT para demostrar que 21 problemas en total son NP-completos. Son los problemas más difíciles de NP: un método rápido para cualquiera de ellos daría un método rápido para todo problema de NP.",
+        chain: "Las reducciones se encadenan: si A se reduce a B y B se reduce a C, entonces A se reduce a C. Cook (1971) demostró que todo problema de NP se reduce a la satisfacibilidad (SAT),{cite:cook1971} y Karp (1972) encadenó reducciones desde SAT para demostrar que 21 problemas en total son NP-completos.{cite:karp1972} Son los problemas más difíciles de NP: un método rápido para cualquiera de ellos daría un método rápido para todo problema de NP.",
         legend: {
           title: "Cómo leer las flechas",
           arrow: "A → B: A se reduce a B. Un método rápido para B daría uno para A.",
@@ -150,6 +150,7 @@ export default {
       sources: "Referencias",
       claim: { cls: "Clase", bound: "Costo", fact: "Hecho" },
     },
+    cite: { ref: "Referencia {n}", back: "Volver al texto" },
     views: {
       sources: "Referencias",
       back: "← Volver al mapa",

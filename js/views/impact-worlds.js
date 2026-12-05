@@ -1,12 +1,12 @@
 import { h, svg } from "../dom.js";
 import { CLOSING, DOMAINS, GATES, POLLS, POLL_NOTE, STATES, WORLDS, worldRow, worldSpot } from "../../data/impact.js";
-import { claim, learnMore, prose, sourcesFor } from "./impact-shared.js";
+import { claim, citesFor, learnMore, prose, referencesFor } from "./impact-shared.js";
 
 // The chosen world survives a language switch and a trip to another view.
 let selected = WORLDS[0];
 
 // One bar per poll: the share who said P ≠ NP, P = NP, and everything else, with the counts in words beside it.
-const pollBar = (t, poll) => {
+const pollBar = (t, poll, cites) => {
   const other = poll.total - poll.neq - poll.eq;
   const at = (n) => (n / poll.total) * 100;
   return h("li", { class: "imp-poll" },
@@ -15,17 +15,17 @@ const pollBar = (t, poll) => {
       svg("rect", { class: "neq", x: 0, y: 0, width: at(poll.neq), height: 6 }),
       svg("rect", { class: "eq", x: at(poll.neq), y: 0, width: at(poll.eq), height: 6 }),
       other ? svg("rect", { class: "other", x: at(poll.neq + poll.eq), y: 0, width: at(other), height: 6 }) : null),
-    h("span", { class: "imp-poll-text" }, claim(poll.row, t("ui.impact.pollRow", { neq: poll.neq, total: poll.total, eq: poll.eq }))));
+    h("span", { class: "imp-poll-text" }, claim(poll.row, t("ui.impact.pollRow", { neq: poll.neq, total: poll.total, eq: poll.eq })), cites.text(`{cite:${poll.source}}`)));
 };
 
-const polls = (t) => h("figure", { class: "imp-polls" },
+const polls = (t, cites) => h("figure", { class: "imp-polls" },
   h("figcaption", { class: "eyebrow" }, t("ui.impact.pollsTitle")),
-  h("ul", { class: "imp-poll-list" }, POLLS.map((p) => pollBar(t, p))),
+  h("ul", { class: "imp-poll-list" }, POLLS.map((p) => pollBar(t, p, cites))),
   h("p", { class: "imp-poll-key", "aria-hidden": "true" },
     h("span", { class: "neq" }, t("ui.impact.pollNeq")),
     h("span", { class: "eq" }, t("ui.impact.pollEq")),
     h("span", { class: "other" }, t("ui.impact.pollOther"))),
-  h("p", { class: "imp-poll-note" }, prose(t, POLL_NOTE)));
+  h("p", { class: "imp-poll-note" }, prose(t, POLL_NOTE, cites)));
 
 const FIND_TICKS = ["findEasy", "findTypical", "findHard"];
 const spotX = (i) => 50 + 100 * i;
@@ -36,6 +36,7 @@ const spotY = (i) => 250 - 100 * i;
 export const worldsSection = (ctx) => {
   const { t } = ctx;
   const spots = WORLDS.map(worldSpot);
+  let worldText = null;
 
   const tabs = WORLDS.map((w, i) => h("button", {
     type: "button",
@@ -84,11 +85,18 @@ export const worldsSection = (ctx) => {
 
   const title = h("h3", { id: "imp-close-title", tabindex: "-1" }, t("ui.impact.closeTitle"));
   const worldRows = WORLDS.map((w) => [`world.${w}`, worldRow(w)]);
+  const cites = citesFor(ctx, CLOSING, worldRows, POLLS.map((p) => [p.row, p.row]), POLL_NOTE, [["voidNote", "impact-owf-dead"]]);
+  // Numbered in reading order up front: the intro, then every world's text (only one shows at a time), then the polls.
+  const closing = prose(t, CLOSING, cites);
+  worldText = Object.fromEntries(WORLDS.map((w) => [w, {
+    blurb: cites.text(t(`impact.worlds.${w}.blurb`)),
+    more: cites.text(t(`impact.worlds.${w}.more`)),
+  }]));
   const section = h("section", { class: "imp-close", "aria-labelledby": "imp-close-title" },
-    h("div", { class: "imp-close-head" }, title, h("p", {}, prose(t, CLOSING))),
+    h("div", { class: "imp-close-head" }, title, h("p", {}, closing)),
     h("div", { class: "imp-worlds-stage" }, plane, panel),
-    polls(t),
-    h("div", { class: "imp-sources" }, sourcesFor(ctx, CLOSING, worldRows, POLLS.map((p) => [p.row, p.row]), POLL_NOTE, [["voidNote", "impact-owf-dead"]])));
+    polls(t, cites),
+    h("div", { class: "imp-sources" }, referencesFor(ctx, cites)));
 
   const pick = (world, focus) => {
     selected = world;
@@ -104,8 +112,8 @@ export const worldsSection = (ctx) => {
     panel.setAttribute("aria-labelledby", `imp-tab-${world}`);
     nameEl.textContent = t(`impact.worlds.${world}.name`);
     tagEl.textContent = t("ui.impact.worldNumber", { n: index + 1, total: WORLDS.length });
-    blurbEl.replaceChildren(claim(worldRow(world), t(`impact.worlds.${world}.blurb`)));
-    moreEl.replaceChildren(claim(worldRow(world), t(`impact.worlds.${world}.more`)));
+    blurbEl.replaceChildren(claim(worldRow(world), worldText[world].blurb));
+    moreEl.replaceChildren(claim(worldRow(world), worldText[world].more));
   };
   pick(selected, false);
   return { section, title };

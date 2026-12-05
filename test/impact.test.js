@@ -184,7 +184,7 @@ test("the views carry claim ids and per-scene sources, no draft notice, and stay
   const view = read("js/views/impact.js");
   const shared = read("js/views/impact-shared.js");
   assert.match(shared, /"data-claim": row/);
-  assert.match(view, /sourcesFor\(ctx/);
+  assert.match(view, /referencesFor\(ctx/);
   for (const n of ["impact", "impact-worlds", "impact-shared"]) {
     const src = read(`js/views/${n}.js`);
     assert.doesNotMatch(src, /draft/i, n);
@@ -237,7 +237,7 @@ test("each scene's Sources line lists exactly the sources its claims rest on", a
   const line = byClass(card, "sources")[0].textContent;
   const expected = resolveSources(sourcesOf(scenePairs("routes"))).map((s) => s.label);
   for (const label of expected) assert.ok(line.includes(label), label);
-  assert.equal(line.split(", ").length, expected.length);
+  assert.equal(byClass(card, "src-item").length, expected.length);
   assert.ok(!line.includes("Institute 2000") || line.includes("Clay Institute 2000"));
 });
 

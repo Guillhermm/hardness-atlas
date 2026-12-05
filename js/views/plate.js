@@ -1,5 +1,5 @@
 import { h } from "../dom.js";
-import { resolveSources } from "../panel.js";
+import { createCites, jumpTo } from "../cite.js";
 
 export const backLink = (ctx) => h("a", { class: "eyebrow back", href: "#map" }, ctx.t("ui.views.back"));
 
@@ -13,10 +13,17 @@ export const plateHead = (ctx, name, ...extra) => h("div", { class: "plate-head"
 export const plateFoot = (ctx) => h("p", { class: "plate-foot" }, backLink(ctx));
 
 export const sourceLink = (item) => (item.href
-  ? h("a", { href: item.href, target: "_blank", rel: "noopener noreferrer", title: item.title }, item.label)
-  : h("span", { title: item.title }, item.label));
+  ? h("a", { class: "src-ref", href: item.href, target: "_blank", rel: "noopener noreferrer", title: item.title }, item.label)
+  : h("span", { class: "src-ref", title: item.title }, item.label));
 
-// A compact "References  Garey & Johnson 1979, ..." line: mono label with the orange mark, links in ink.
-export const sourceLine = (ctx, ids) => h("div", { class: "sources line" },
-  h("span", { class: "src-label" }, ctx.t("ui.views.sources")),
-  h("span", { class: "src-items" }, resolveSources(ids).flatMap((item, i) => (i ? [", ", sourceLink(item)] : [sourceLink(item)]))));
+// "References" and one numbered line per source. `source` is the card's createCites() (render its text first, so the
+// numbers follow the markers), or a plain id list for a card whose text carries none.
+export const sourceLine = (ctx, source) => {
+  const cites = Array.isArray(source) ? createCites(ctx, source) : source;
+  return h("div", { class: "sources" },
+    h("span", { class: "src-label" }, ctx.t("ui.views.sources")),
+    h("ul", { class: "src-list" }, cites.entries().map((entry) => h("li", { class: "src-item", id: entry.refId, tabindex: "-1" },
+      h("sup", { class: "src-n" }, String(entry.n)),
+      sourceLink(entry),
+      entry.backId ? h("a", { class: "src-back", href: `#${entry.backId}`, "aria-label": ctx.t("ui.cite.back"), onclick: jumpTo(entry.backId) }, "\u21A9\uFE0E") : null))));
+};

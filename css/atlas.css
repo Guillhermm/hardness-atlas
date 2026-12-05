@@ -137,14 +137,22 @@ main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem
 .primary:hover { background: var(--witness-ink); border-color: var(--witness-ink); color: var(--paper); }
 :root[data-theme="dark"] .primary:hover { color: #050505; }
 .primary:disabled, .primary[aria-disabled="true"] { opacity: 0.5; cursor: default; }
-.sources { display: grid; gap: 0.4rem; padding-top: 0.5rem; border-top: var(--bw) solid var(--line); font-size: 0.85rem; color: var(--muted); }
-.sources.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.75rem; }
-.sources ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
-.sources .src-label, .sources .eyebrow { display: inline-flex; align-items: center; gap: 0.4rem; font: 600 0.68rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
-.sources .src-label::before, .sources .eyebrow::before { content: ""; flex: none; width: 0.4rem; height: 0.4rem; background: var(--witness); }
+.sources { display: grid; gap: 0.4rem; justify-self: stretch; width: 100%; text-align: left; padding-top: 0.5rem; border-top: var(--bw) solid var(--line); font-size: 0.85rem; color: var(--muted); }
+.sources .src-label, .sources .eyebrow { font: 600 0.68rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
 .sources a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: currentColor; text-underline-offset: 0.2em; }
 .sources a:hover { color: var(--witness-ink); }
-.sources .src-items { min-width: 0; }
+.src-ref { white-space: nowrap; }
+.src-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; font-size: 0.78rem; line-height: 1.4; }
+.src-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4rem; padding: 0.1rem 0.25rem; margin: 0 -0.25rem; }
+.src-n { flex: none; min-width: 0.8rem; font-size: 0.7rem; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sources .src-back { text-decoration: none; padding: 0.4rem 0.5rem; margin: -0.4rem -0.25rem; }
+.src-item:target, .src-item.is-hit { background: color-mix(in srgb, var(--witness) 22%, transparent); animation: src-hit 1.8s ease-out; }
+@keyframes src-hit { from { background-color: color-mix(in srgb, var(--witness) 30%, transparent); } to { background-color: transparent; } }
+.cite { font-size: 0.72em; line-height: 0; vertical-align: super; font-family: var(--f-mono); font-weight: 600; white-space: nowrap; }
+.cite a { color: var(--ink); text-decoration: none; padding: 0.55rem 0.6rem; margin: -0.55rem -0.6rem; }
+.cite a:hover { color: var(--witness-ink); text-decoration: underline; }
+.cite span { margin: 0 0.1em; }
+@media (prefers-reduced-motion: reduce) { .src-item.is-hit, .src-item:target { animation: none; } }
 .scale-note { font-size: 0.92rem; color: var(--muted); max-width: 52rem; }
 .scale-note b { color: var(--ink); }
 main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display: grid; gap: 0.5rem; }
@@ -513,8 +521,8 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .tl-knot { fill: var(--paper); stroke: var(--witness); stroke-width: 2; }
 .tl-knot.major { fill: var(--witness); stroke: var(--paper); stroke-width: 3; }
 .tl-knot-ring { fill: none; stroke: var(--witness); stroke-width: 1.5; }
-.tl li { position: relative; width: calc(50% - 2.25rem); }
-.tl li:nth-child(even) { margin-left: calc(50% + 2.25rem); margin-top: -2.25rem; }
+.tl > li { position: relative; width: calc(50% - 2.25rem); }
+.tl > li:nth-child(even) { margin-left: calc(50% + 2.25rem); margin-top: -2.25rem; }
 .tl-card { display: grid; gap: 0.3rem; padding: 0.8rem 1rem; background: var(--paper); border: var(--bw) solid var(--line); font-size: 0.92rem; }
 .tl li:nth-child(odd) .tl-card { text-align: right; justify-items: end; }
 .tl li.major .tl-card { border-color: var(--ink); }
@@ -535,7 +543,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .tl-next { color: var(--muted); }
 .tl-next a { color: var(--ink); font-weight: 600; text-underline-offset: 0.2em; }
 @media (max-width: 44rem) {
-  .tl li, .tl li:nth-child(even) { width: auto; margin-left: 2.25rem; margin-top: 0; }
+  .tl > li, .tl > li:nth-child(even) { width: auto; margin-left: 2.25rem; margin-top: 0; }
   .tl li:nth-child(odd) .tl-card { text-align: left; justify-items: start; }
   .tl-end { padding-left: 2.25rem; }
 }
