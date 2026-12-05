@@ -76,5 +76,5 @@ test("boot loads only the active language", () => {
   const main = read("js/main.js");
   assert.doesNotMatch(main, /LANGUAGES\.map\(\(code\) => loadLocale/);
   assert.match(main, /ensureLocale\(lang\)/);
-  assert.match(main, /await ensureLocale\(code\)/);
+  assert.match(main, /load: ensureLocale/);
 });

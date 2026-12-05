@@ -38,6 +38,24 @@ export const ensureLocale = (code) => {
   return LOADS.get(code);
 };
 
+// Loads can finish out of click order; only the latest request is applied.
+export const createLanguageSwitch = ({ load, current, apply }) => {
+  let wanted = null;
+  return async (code) => {
+    if (!LANGUAGES.includes(code)) return;
+    wanted = code;
+    if (code === current()) return;
+    try {
+      await load(code);
+    } catch (error) {
+      console.error(`Locale ${code} failed`, error);
+      return;
+    }
+    if (code !== wanted || code === current()) return;
+    apply(code);
+  };
+};
+
 export const languageName = (code) => NAMES[code] ?? code;
 
 const walk = (tree, key) => {

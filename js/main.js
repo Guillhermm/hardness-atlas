@@ -1,4 +1,4 @@
-import { FALLBACK_LANGUAGE, LANGUAGES, ensureLocale, languageName, pickLanguage, translateOr } from "./i18n.js";
+import { FALLBACK_LANGUAGE, LANGUAGES, createLanguageSwitch, ensureLocale, languageName, pickLanguage, translateOr } from "./i18n.js";
 import { createAbout } from "./about.js";
 import { enhanceDisclosures } from "./disclosure.js";
 import { createMenu } from "./menu.js";
@@ -74,21 +74,17 @@ const renderView = async ({ moved = true } = {}) => {
   }
 };
 
-const setLanguage = async (code) => {
-  if (!LANGUAGES.includes(code) || code === lang) return;
-  try {
-    await ensureLocale(code);
-  } catch (error) {
-    console.error(`Locale ${code} failed`, error);
-    return;
-  }
-  if (code === lang) return;
-  lang = code;
-  prefs.language = lang;
-  savePreferences(storage, prefs);
-  applyStatic();
-  renderView({ moved: false });
-};
+const setLanguage = createLanguageSwitch({
+  load: ensureLocale,
+  current: () => lang,
+  apply: (code) => {
+    lang = code;
+    prefs.language = lang;
+    savePreferences(storage, prefs);
+    applyStatic();
+    renderView({ moved: false });
+  },
+});
 
 enhanceDisclosures();
 
