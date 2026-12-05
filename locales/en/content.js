@@ -511,6 +511,7 @@ export default {
     title: "Will AI solve it?",
     text: "In 2026 AI systems were behind claimed proofs of two other Millennium Prize Problems: OpenAI announced a blow-up result for the Navier-Stokes equations in September, and in November Levent Alpöge released a proof of the Riemann hypothesis, made with Anthropic's Claude and checked in the Lean proof assistant. The Clay Institute lists both problems as active and P vs NP as unsolved. Whether an AI can settle P vs NP too is still an open question.",
     next: "If it is ever settled, what changes?",
+    nextLink: "See the possible impacts",
   },
   timeline: {
     'konigsberg-1735': { who: 'Euler', what: 'Presents his solution of the bridges of Königsberg (printed in 1741).' },

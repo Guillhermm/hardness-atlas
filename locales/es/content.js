@@ -511,6 +511,7 @@ export default {
     title: "¿La resolverá una IA?",
     text: "En 2026, sistemas de IA estuvieron detrás de pruebas anunciadas para otros dos Problemas del Milenio: en septiembre OpenAI anunció un resultado de explosión para las ecuaciones de Navier-Stokes, y en noviembre Levent Alpöge publicó una prueba de la hipótesis de Riemann, hecha con Claude, de Anthropic, y verificada en el asistente de pruebas Lean. El Clay Institute lista ambos problemas como activos y P vs NP como no resuelto. Si una IA también resolverá P vs NP sigue siendo una pregunta abierta.",
     next: "Si algún día se resuelve, ¿qué cambia?",
+    nextLink: "Mira los posibles impactos",
   },
   timeline: {
     "konigsberg-1735": { who: "Euler", what: "Presenta su solución de los puentes de Königsberg (impresa en 1741)." },
