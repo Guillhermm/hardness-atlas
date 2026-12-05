@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { resolvePath, isAllowedHost, PORT } from "../tools/serve.js";
+import { resolvePath, isAllowedHost, PORT, TYPES } from "../tools/serve.js";
 
 const ROOT = "/srv/atlas/";
 
@@ -34,4 +34,11 @@ test("accepts only loopback hosts on the fixed port", () => {
   assert.ok(!isAllowedHost("evil.example:8437"));
   assert.ok(!isAllowedHost("127.0.0.1:9999"));
   assert.ok(!isAllowedHost(undefined));
+});
+
+test("serves the PWA files with their own MIME types", () => {
+  assert.equal(TYPES[".webmanifest"], "application/manifest+json");
+  assert.equal(TYPES[".png"], "image/png");
+  assert.equal(TYPES[".ico"], "image/x-icon");
+  assert.equal(TYPES[".svg"], "image/svg+xml");
 });

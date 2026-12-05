@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<style>
+.bg{fill:#050505}.d{fill:#EDEDED;opacity:.85}.w{fill:#FF6A3D}
+@media (prefers-color-scheme: light){.bg{fill:#FAFAF7}.d{fill:#141414}.w{fill:#FF4B1F}}
+</style>
+<rect class="bg" width="32" height="32" rx="6"/>
+<circle class="d" cx="6" cy="6" r="2.6"/>
+<circle class="d" cx="12.67" cy="6" r="2.6"/>
+<circle class="d" cx="19.34" cy="6" r="2.6"/>
+<circle class="d" cx="26.01" cy="6" r="2.6"/>
+<circle class="d" cx="6" cy="12.67" r="2.6"/>
+<circle class="d" cx="12.67" cy="12.67" r="2.6"/>
+<circle class="w" cx="19.34" cy="12.67" r="2.6"/>
+<circle class="d" cx="26.01" cy="12.67" r="2.6"/>
+<circle class="d" cx="6" cy="19.34" r="2.6"/>
+<circle class="d" cx="12.67" cy="19.34" r="2.6"/>
+<circle class="d" cx="19.34" cy="19.34" r="2.6"/>
+<circle class="d" cx="26.01" cy="19.34" r="2.6"/>
+<circle class="d" cx="6" cy="26.01" r="2.6"/>
+<circle class="d" cx="12.67" cy="26.01" r="2.6"/>
+<circle class="d" cx="19.34" cy="26.01" r="2.6"/>
+<circle class="d" cx="26.01" cy="26.01" r="2.6"/>
+</svg>
