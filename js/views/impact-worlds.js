@@ -1,6 +1,6 @@
 import { h, svg } from "../dom.js";
 import { CLOSING, DOMAINS, GATES, POLLS, POLL_NOTE, STATES, WORLDS, worldRow, worldSpot } from "../../data/impact.js";
-import { claim, citesFor, learnMore, prose, referencesFor } from "./impact-shared.js";
+import { claim, learnMore, prose } from "./impact-shared.js";
 
 // The chosen world survives a language switch and a trip to another view.
 let selected = WORLDS[0];
@@ -33,7 +33,7 @@ const spotY = (i) => 250 - 100 * i;
 
 // The closing section: the five Impagliazzo worlds as stops on a plane, how hard it is to find answers against
 // which secrets can be kept. The path between them is the selector; every step adds one hardness assumption.
-export const worldsSection = (ctx) => {
+export const worldsSection = (ctx, cites) => {
   const { t } = ctx;
   const spots = WORLDS.map(worldSpot);
   let worldText = null;
@@ -84,8 +84,6 @@ export const worldsSection = (ctx) => {
     tagEl, nameEl, blurbEl, learnMore(t, moreEl));
 
   const title = h("h3", { id: "imp-close-title", tabindex: "-1" }, t("ui.impact.closeTitle"));
-  const worldRows = WORLDS.map((w) => [`world.${w}`, worldRow(w)]);
-  const cites = citesFor(ctx, CLOSING, worldRows, POLLS.map((p) => [p.row, p.row]), POLL_NOTE, [["voidNote", "impact-owf-dead"]]);
   // Numbered in reading order up front: the intro, then every world's text (only one shows at a time), then the polls.
   const closing = prose(t, CLOSING, cites);
   worldText = Object.fromEntries(WORLDS.map((w) => [w, {
@@ -95,8 +93,7 @@ export const worldsSection = (ctx) => {
   const section = h("section", { class: "imp-close", "aria-labelledby": "imp-close-title" },
     h("div", { class: "imp-close-head" }, title, h("p", {}, closing)),
     h("div", { class: "imp-worlds-stage" }, plane, panel),
-    polls(t, cites),
-    h("div", { class: "imp-sources" }, referencesFor(ctx, cites)));
+    polls(t, cites));
 
   const pick = (world, focus) => {
     selected = world;

@@ -139,3 +139,9 @@ export const GATES = Object.freeze(["neq", "average", "oneWay", "publicKey"]);
 export const worldRow = (world) => `impact-${world}`;
 
 export const sourcesOf = (pairs) => [...new Set(pairs.flatMap(([, row]) => CLAIMS[row]))];
+
+// Every sentence on the Impact page, the closing worlds and the polls included: what its one References list covers.
+export const pagePairs = () => [
+  ...TODAY, ...DOMAINS.flatMap(scenePairs), ...CATCH.main, ...CATCH.more, ...NEQ.main, ...NEQ.more,
+  ...CLOSING, ...WORLDS.map((w) => [`world.${w}`, worldRow(w)]), ...POLLS.map((p) => [p.row, p.row]), ...POLL_NOTE, ["voidNote", "impact-owf-dead"],
+];

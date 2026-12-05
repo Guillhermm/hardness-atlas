@@ -192,19 +192,58 @@ test("pt and es carry the same markers, in the same order, as English", async ()
   }
 });
 
-test("sources a card lists but its text never marks are reported, and the list only shrinks", (t) => {
-  const gaps = [];
-  for (const card of cards()) {
-    const marked = new Set([...card.strings.flatMap(([, text]) => idsIn(text)), ...(card.programmatic ?? [])]);
-    for (const id of new Set(card.sources)) if (!marked.has(id)) gaps.push(`${card.name}: ${id}`);
+// Where a References list is shown: one per view page (every card on it), or one per block in a dialog or a panel.
+const scopes = () => {
+  const all = cards();
+  const named = (prefix) => all.filter((c) => c.name.startsWith(prefix));
+  const merge = (name, group, sources = null) => ({
+    name,
+    sources: sources ?? [...new Set(group.flatMap((c) => c.sources))],
+    strings: group.flatMap((c) => c.strings),
+    programmatic: group.flatMap((c) => c.programmatic ?? []),
+  });
+  return [
+    ...all.filter((c) => c.name === "about" || c.name === "reductions" || c.name.startsWith("twin ")),
+    merge("history page", named("history")),
+    merge("impact page", named("impact"), impact.sourcesOf(impact.pagePairs())),
+    ...named("case "),
+  ];
+};
+
+test("every page and every dialog or panel block lists exactly the sources its text marks", () => {
+  for (const scope of scopes()) {
+    const marked = new Set([...scope.strings.flatMap(([, text]) => idsIn(text)), ...(scope.programmatic ?? [])]);
+    const listed = new Set(scope.sources);
+    assert.deepEqual([...listed].filter((id) => !marked.has(id)).sort(), [], `${scope.name}: listed but never marked`);
+    assert.deepEqual([...marked].filter((id) => !listed.has(id)).sort(), [], `${scope.name}: marked but not listed`);
   }
-  t.diagnostic(`${gaps.length} listed sources have no marker:\n${gaps.join("\n")}`);
-  assert.deepEqual(gaps, KNOWN_GAPS);
 });
 
-// Every listed source has a marker. A card whose text lacks one for a listed source goes here until it is closed;
-// the test fails when an entry is closed or a new one appears.
-const KNOWN_GAPS = [];
+test("a source cited in several cards keeps one number and one reference line on the page", () => {
+  const page = createCites(ctxFor(), ["cook1971", "karp1972"]);
+  const first = page.text("A{cite:cook1971}");
+  const second = page.text("B{cite:karp1972} C{cite:cook1971}");
+  const numbers = [first, second].flat().filter((n) => n instanceof El).map((sup) => sup.textContent);
+  assert.deepEqual(numbers, ["1", "2", "1"]);
+  assert.equal(page.entries().length, 2);
+});
+
+test("a jump opens the closed Learn more around its target before it focuses", () => {
+  const cites = createCites(ctxFor(), ["cook1971"]);
+  const [marker] = cites.text("x{cite:cook1971}").filter((n) => n instanceof El);
+  const item = byClass(sourceLine(ctxFor(), cites), "src-item")[0];
+  const back = byClass(item, "src-back")[0];
+  const target = marker.find((el) => el.tag === "a")[0];
+  const outer = { open: false, parentElement: null };
+  const inner = { open: false, parentElement: { closest: () => outer } };
+  target.closest = () => inner;
+  const real = globalThis.document.getElementById;
+  globalThis.document.getElementById = (id) => (id === target.attrs.id ? target : null);
+  back.click();
+  globalThis.document.getElementById = real;
+  assert.deepEqual([inner.open, outer.open], [true, true]);
+  assert.equal(globalThis.document.activeElement, target);
+});
 
 test("rendering the About body and the markers leaves no raw token on screen", () => {
   for (const lang of LANGUAGES) {
@@ -217,7 +256,7 @@ test("rendering the About body and the markers leaves no raw token on screen", (
 
 test("the stylesheet gives the marker a tap area of at least 1.5rem and keeps the reference list small and full width", () => {
   const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
-  const rule = css.match(/\.cite a \{([^}]*)\}/)[1];
+  const rule = css.match(/^\.cite a \{([^}]*)\}/m)[1];
   const padding = rule.match(/padding: ([\d.]+)rem ([\d.]+)rem/);
   assert.ok(Number(padding[1]) * 2 >= 0.5 && Number(padding[2]) * 2 >= 1.0, "padding grows the target");
   assert.match(rule, /margin: -/, "negative margin keeps the layout");

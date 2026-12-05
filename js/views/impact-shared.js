@@ -1,7 +1,6 @@
 import { h, svg } from "../dom.js";
-import { DOMAINS, sourcesOf } from "../../data/impact.js";
+import { DOMAINS, pagePairs, sourcesOf } from "../../data/impact.js";
 import { createCites } from "../cite.js";
-import { sourceLine } from "./plate.js";
 
 export const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -19,10 +18,9 @@ export const learnMore = (t, ...parts) => h("details", { class: "imp-more" },
   h("summary", {}, t("ui.impact.more")),
   h("div", { class: "imp-more-body" }, parts.flat(2)));
 
-// The footnotes of a card: every source the claims in its blocks rest on. Render the card's text through
-// cites.text() (prose does) before building its References line.
-export const citesFor = (ctx, ...blocks) => createCites(ctx, sourcesOf(blocks.flat()));
-export const referencesFor = (ctx, cites) => sourceLine(ctx, cites);
+// The footnotes of the whole page: one list, numbered through the cards, the disclosures and the worlds in reading
+// order. Render every text through cites.text() (prose does) before building the page's References.
+export const pageCites = (ctx) => createCites(ctx, sourcesOf(pagePairs()));
 
 const FIELD = Array.from({ length: 12 * 6 }, (_, i) => ({ x: 14 + (i % 12) * 19.5, y: 14 + Math.floor(i / 12) * 19 }));
 const KEY_AT = 44;

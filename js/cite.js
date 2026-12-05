@@ -23,12 +23,33 @@ export const parseCites = (text) => {
 
 const timers = new WeakMap();
 
-// The page address is the router's, so the link never changes it: it moves focus and lights the target for a moment.
+// What sticks to the top of the window and would hide the target: the header, and on a phone the Impact stage, which
+// is only stuck while the journey is on screen but will be by the time the scroll lands inside it.
+const stickyClearance = (target) => {
+  let bottom = 0;
+  const topbar = document.querySelector?.(".topbar");
+  if (topbar) bottom = topbar.getBoundingClientRect().bottom;
+  const stage = document.querySelector?.(".imp-stage");
+  if (stage && target.closest?.(".imp-journey") && stage.getBoundingClientRect().width > (globalThis.innerWidth ?? 0) * 0.6) {
+    bottom = Math.max(bottom, (parseFloat(getComputedStyle(stage).top) || 0) + stage.offsetHeight);
+  }
+  return bottom;
+};
+
+// The page address is the router's, so the link never changes it: it opens any closed "Learn more" around the target,
+// moves focus, scrolls clear of what sticks to the top, and lights the target for a moment.
 export const jumpTo = (id) => (event) => {
   event.preventDefault();
   const target = document.getElementById(id);
   if (!target) return;
-  target.focus();
+  for (let box = target.closest?.("details"); box; box = box.parentElement?.closest("details")) box.open = true;
+  target.focus({ preventScroll: true });
+  const top = target.getBoundingClientRect().top;
+  const clear = stickyClearance(target) + 16;
+  if (top < clear || top > (globalThis.innerHeight ?? Infinity) - 16) {
+    const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    globalThis.scrollBy?.({ top: top - clear - 8, behavior: calm ? "auto" : "smooth" });
+  }
   clearTimeout(timers.get(target));
   target.classList.add("is-hit");
   timers.set(target, setTimeout(() => target.classList.remove("is-hit"), 1800));
@@ -36,9 +57,10 @@ export const jumpTo = (id) => (event) => {
 
 let cards = 0;
 
-// One per card (the notes sit beside the card, so numbering restarts at 1). `ids` is the card's source list: a marker
-// for anything else is a mistake and throws. Render the card's text through text() in reading order, then ask for
-// entries(): numbers follow first appearance, and sources the text never marks come last.
+// One per scope that shows its own References: a view page (every card's text, numbers running through the page, a
+// source keeps one number however often it is cited) or a block in a dialog or panel. `ids` is that scope's source
+// list: a marker for anything else is a mistake and throws. Render the text through text() in reading order, then ask
+// for entries(): numbers follow first appearance, and sources the text never marks come last.
 export const createCites = (ctx, ids) => {
   const card = `cite-${++cards}`;
   const listed = [...new Set(ids)];
@@ -75,3 +97,5 @@ export const createCites = (ctx, ids) => {
 
   return { text, entries, marked: () => [...backs.keys()] };
 };
+
+export const unionIds = (...lists) => [...new Set(lists.flat())];

@@ -1,8 +1,8 @@
 import { h } from "../dom.js";
 import { END_EVENT } from "../disclosure.js";
-import { CATCH, DOMAINS, NEQ, SCENES, TODAY, scenePairs } from "../../data/impact.js";
-import { plateFoot, plateHead } from "./plate.js";
-import { clamp01, learnMore, prose, citesFor, reducedMotion, referencesFor, scene } from "./impact-shared.js";
+import { CATCH, DOMAINS, NEQ, SCENES, TODAY } from "../../data/impact.js";
+import { pageReferences, plateFoot, plateHead } from "./plate.js";
+import { clamp01, learnMore, pageCites, prose, reducedMotion, scene } from "./impact-shared.js";
 import { worldsSection } from "./impact-worlds.js";
 
 // The journey: today, one scene per domain, what the dream leaves out, then the world where P ≠ NP.
@@ -18,10 +18,10 @@ export const render = (root, ctx) => {
   const total = STEPS.length;
   const stepTitle = (id) => t(isDomain(id) ? `impact.domains.${id}.name` : `impact.${id}.title`);
 
+  const cites = pageCites(ctx);
   const cardFor = (id, i) => {
     if (isDomain(id)) {
       const { today, eq, neq, more } = SCENES[id];
-      const cites = citesFor(ctx, scenePairs(id));
       const para = (pair) => h("p", {}, prose(t, [pair], cites));
       const group = (tag, pairs) => (pairs.length ? [h("span", { class: "imp-tag" }, tag), ...pairs.map(para)] : []);
       return h("article", { class: "imp-card", "aria-labelledby": `imp-step-${id}` },
@@ -30,24 +30,19 @@ export const render = (root, ctx) => {
         h("p", {}, prose(t, today, cites)),
         h("div", { class: "imp-if eq" }, h("span", { class: "imp-tag" }, t("ui.impact.ifEq")), h("p", {}, prose(t, eq, cites))),
         h("div", { class: "imp-if" }, h("span", { class: "imp-tag" }, t("ui.impact.ifNeq")), h("p", {}, prose(t, neq, cites))),
-        learnMore(t, more.today.map(para), group(t("ui.impact.ifEq"), more.eq), group(t("ui.impact.ifNeq"), more.neq)),
-        referencesFor(ctx, cites));
+        learnMore(t, more.today.map(para), group(t("ui.impact.ifEq"), more.eq), group(t("ui.impact.ifNeq"), more.neq)));
     }
     if (id === "today") {
-      const cites = citesFor(ctx, TODAY);
       return h("article", { class: "imp-card", "aria-labelledby": "imp-step-today" },
         h("h3", { id: "imp-step-today" }, stepTitle(id)),
         h("p", {}, prose(t, TODAY, cites)),
-        h("p", { class: "imp-hint" }, t("ui.impact.scrollHint")),
-        referencesFor(ctx, cites));
+        h("p", { class: "imp-hint" }, t("ui.impact.scrollHint")));
     }
     const { main, more } = id === "catch" ? CATCH : NEQ;
-    const cites = citesFor(ctx, main, more);
     return h("article", { class: "imp-card", "aria-labelledby": `imp-step-${id}` },
       h("h3", { id: `imp-step-${id}` }, stepTitle(id)),
       main.map((pair) => h("p", {}, prose(t, [pair], cites))),
       learnMore(t, more.map((pair) => h("p", {}, prose(t, [pair], cites)))),
-      referencesFor(ctx, cites),
       id === "neq" ? h("div", { class: "imp-links imp-end" },
         h("button", { type: "button", class: "ghost", onclick: () => toWorlds() }, t("ui.impact.toWorlds")),
         h("a", { href: "#map" }, t("ui.impact.toMap"))) : null);
@@ -77,11 +72,12 @@ export const render = (root, ctx) => {
     h("div", { class: "imp-ctl" }, stateLabel, flipBtn, h("div", { class: "imp-dots", role: "group", "aria-label": t("ui.impact.steps") }, dots), h("div", { class: "imp-arrows" }, prevBtn, nextBtn)));
 
   const journey = h("div", { class: "imp-journey" }, h("ol", { class: "imp-steps" }, stepEls), stage);
-  const closing = worldsSection(ctx);
+  const closing = worldsSection(ctx, cites);
   root.append(h("div", { class: "plate" },
     plateHead(ctx, "impact"),
     journey,
     closing.section,
+    pageReferences(ctx, cites),
     plateFoot(ctx)), live);
 
   const goTo = (i) => stepEls[Math.min(total - 1, Math.max(0, i))].scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });

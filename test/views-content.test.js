@@ -294,7 +294,9 @@ test("history: the thread ends on the AI question, in every language, with its s
       assert.notEqual(text, `timelineEnd.${key}`, `${lang} ${key}`);
       for (const part of text.split(CITE_TOKEN).filter(Boolean)) assert.ok(ask[0].textContent.includes(part), `${lang} ${key}`);
     }
-    assert.equal(byClass(ask[0], "sources")[0].find((el) => el.tag === "a" && el.attrs.class === "src-ref").length, 5, lang);
+    assert.equal(byClass(ask[0], "sources").length, 0, lang);
+    assert.equal(byClass(ask[0], "cite").length, 5, lang);
+    assert.equal(byClass(root, "sources").length, 1, lang);
   }
 });
 

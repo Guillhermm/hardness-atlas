@@ -1,7 +1,7 @@
 import { h, svg } from "../dom.js";
 import timeline, { TIMELINE_END_SOURCES } from "../../data/timeline.js";
-import { createCites } from "../cite.js";
-import { plateFoot, plateHead, sourceLine } from "./plate.js";
+import { createCites, unionIds } from "../cite.js";
+import { pageReferences, plateFoot, plateHead } from "./plate.js";
 
 const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -28,17 +28,13 @@ export const render = (root, ctx) => {
   const { t } = ctx;
   observer?.disconnect();
   if (onScroll) removeEventListener("scroll", onScroll);
-  const items = timeline.map((e) => {
-    const cites = createCites(ctx, e.sources);
-    return h("li", { class: e.major ? "major" : null, "data-id": e.id },
+  const cites = createCites(ctx, unionIds(...timeline.map((e) => e.sources), TIMELINE_END_SOURCES));
+  const items = timeline.map((e) => h("li", { class: e.major ? "major" : null, "data-id": e.id },
     h("article", { class: "tl-card", tabindex: "0", "aria-labelledby": `tl-${e.id}-yr tl-${e.id}-who` },
       h("span", { class: "yr", id: `tl-${e.id}-yr` }, String(e.year)),
       e.major ? h("span", { class: "tag" }, t("ui.views.history.major")) : null,
       h("span", { class: "who", id: `tl-${e.id}-who` }, t(`timeline.${e.id}.who`)),
-      h("span", { class: "what" }, cites.text(t(`timeline.${e.id}.what`))),
-      sourceLine(ctx, cites)));
-  });
-  const endCites = createCites(ctx, TIMELINE_END_SOURCES);
+      h("span", { class: "what" }, cites.text(t(`timeline.${e.id}.what`))))));
   const layer = svg("svg", { class: "tl-thread", "aria-hidden": "true", focusable: "false" });
   const list = h("ol", { class: "tl", "aria-label": t("ui.views.history.rail") }, items, layer);
   const end = h("div", { class: "tl-end" },
@@ -46,10 +42,9 @@ export const render = (root, ctx) => {
     h("article", { class: "tl-ask", "aria-labelledby": "tl-ask-title" },
       h("span", { class: "eyebrow" }, t("timelineEnd.tag")),
       h("h3", { id: "tl-ask-title" }, t("timelineEnd.title")),
-      h("p", {}, endCites.text(t("timelineEnd.text"))),
-      sourceLine(ctx, endCites)),
+      h("p", {}, cites.text(t("timelineEnd.text")))),
     h("p", { class: "tl-next" }, `${t("timelineEnd.next")} `, h("a", { href: "#impact" }, `${t("timelineEnd.nextLink")} →`)));
-  root.append(h("div", { class: "plate" }, plateHead(ctx, "history"), list, end, plateFoot(ctx)));
+  root.append(h("div", { class: "plate" }, plateHead(ctx, "history"), list, end, pageReferences(ctx, cites), plateFoot(ctx)));
 
   let ghost = null;
   let path = null;

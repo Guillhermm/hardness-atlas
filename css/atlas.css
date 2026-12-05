@@ -144,6 +144,8 @@ main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem
 .sources a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: currentColor; text-underline-offset: 0.2em; }
 .sources a:hover { color: var(--witness-ink); }
 .src-ref { white-space: nowrap; }
+.page-refs { max-width: 46rem; margin-top: 1.5rem; }
+.src-item, .cite a { scroll-margin-top: 6rem; }
 .src-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; font-size: 0.78rem; line-height: 1.4; }
 .src-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.4rem; min-height: 1.75rem; padding: 0 0.25rem; margin: 0 -0.25rem; }
 .src-n { flex: none; min-width: 0.8rem; font-size: 0.7rem; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }

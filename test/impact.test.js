@@ -7,7 +7,7 @@ import { parseHash } from "../js/router.js";
 import sources from "../data/sources.js";
 import {
   CATCH, CLAIMS, CLOSING, DOMAINS, MATRIX, NEQ, POLLS, POLL_NOTE, SCENES, STATES, TODAY, WORLDS,
-  scenePairs, sourcesOf, worldRow, worldSpot, GATES,
+  pagePairs, scenePairs, sourcesOf, worldRow, worldSpot, GATES,
 } from "../data/impact.js";
 import { resolveSources } from "../js/panel.js";
 import { El, byClass, installDom } from "./fake-dom.js";
@@ -184,7 +184,7 @@ test("the views carry claim ids and per-scene sources, no draft notice, and stay
   const view = read("js/views/impact.js");
   const shared = read("js/views/impact-shared.js");
   assert.match(shared, /"data-claim": row/);
-  assert.match(view, /referencesFor\(ctx/);
+  assert.match(view, /pageReferences\(ctx, cites\)/);
   for (const n of ["impact", "impact-worlds", "impact-shared"]) {
     const src = read(`js/views/${n}.js`);
     assert.doesNotMatch(src, /draft/i, n);
@@ -217,7 +217,7 @@ const mount = async (code) => {
   return root;
 };
 
-test("the view renders in every language with a Sources line on every scene card, and only known claim ids", async () => {
+test("the view renders in every language with one References list for the page, and only known claim ids", async () => {
   for (const code of LANGUAGES) {
     const root = await mount(code);
     const claims = root.find((el) => "data-claim" in el.attrs).map((el) => el.attrs["data-claim"]);
@@ -225,20 +225,24 @@ test("the view renders in every language with a Sources line on every scene card
     for (const id of claims) assert.ok(id in CLAIMS, `${code}: ${id}`);
     const cards = root.find((el) => el.tag === "article" && (el.attrs.class ?? "") === "imp-card");
     assert.equal(cards.length, 7, code);
-    for (const card of cards) assert.ok(byClass(card, "sources").length === 1, code);
+    for (const card of cards) assert.equal(byClass(card, "sources").length, 0, code);
+    assert.equal(byClass(root, "sources").length, 1, code);
+    assert.ok(root.find((el) => el.attrs.class === "sources page-refs").length === 1, code);
     assert.ok(byClass(root, "imp-close").length === 1, code);
     assert.ok(root.find((el) => (el.attrs.class ?? "") === "imp-poll").length === POLLS.length, code);
   }
 });
 
-test("each scene's Sources line lists exactly the sources its claims rest on", async () => {
+test("the page's References list every source its claims rest on, once each, numbered 1 to n", async () => {
   const root = await mount("en");
-  const card = root.find((el) => el.attrs["aria-labelledby"] === "imp-step-routes")[0];
-  const line = byClass(card, "sources")[0].textContent;
-  const expected = resolveSources(sourcesOf(scenePairs("routes"))).map((s) => s.label);
-  for (const label of expected) assert.ok(line.includes(label), label);
-  assert.equal(byClass(card, "src-item").length, expected.length);
-  assert.ok(!line.includes("Institute 2000") || line.includes("Clay Institute 2000"));
+  const list = byClass(root, "sources")[0];
+  const expected = resolveSources(sourcesOf(pagePairs())).map((s) => s.label);
+  const items = byClass(list, "src-item");
+  assert.equal(items.length, expected.length);
+  for (const label of expected) assert.ok(list.textContent.includes(label), label);
+  assert.deepEqual(items.map((li) => byClass(li, "src-n")[0].textContent), items.map((_, i) => String(i + 1)));
+  const plate = root.children[0];
+  assert.ok(plate.children.at(-2) === list, "the list sits right before the plate foot");
 });
 
 test("the arrows step the scenes, the last one leads to the worlds, and the first has no previous", async () => {
@@ -290,7 +294,7 @@ test("the main If P = NP and If P ≠ NP blocks stay short in English", () => {
   assert.ok(average <= 32, `average ${average}`);
 });
 
-test("every card with qualifications has a native Learn more, and the Sources line stays outside it", async () => {
+test("every card with qualifications has a native Learn more, and the References stay outside it", async () => {
   for (const code of LANGUAGES) {
     const root = await mount(code);
     const cards = root.find((el) => el.tag === "article" && (el.attrs.class ?? "") === "imp-card");
@@ -301,7 +305,7 @@ test("every card with qualifications has a native Learn more, and the Sources li
       const summary = details.children.find((c) => c.tag === "summary");
       assert.equal(summary.textContent, tr(code)("ui.impact.more"), code);
       assert.equal(details.find((el) => (el.attrs.class ?? "") === "sources").length, 0, code);
-      assert.equal(byClass(card, "sources").length, 1, code);
+      assert.equal(byClass(card, "sources").length, 0, code);
     }
     assert.equal(root.find((el) => el.tag === "details").length, 6 + 1, code);
   }

@@ -8,7 +8,7 @@ import { createStage } from "../stage.js";
 import { formatNumber } from "../format.js";
 import { createCites } from "../cite.js";
 import { drawGraph } from "./check-graph.js";
-import { plateFoot, plateHead, sourceLine } from "./plate.js";
+import { pageReferences, plateFoot, plateHead } from "./plate.js";
 
 // The chosen problem and each problem's certificate survive a language change; a running search does not.
 const state = { caseId: DEFAULT_CASE, certs: {} };
@@ -364,7 +364,7 @@ export const render = (root, ctx) => {
           h("div", { class: "demo-row half-stats" }, stat(t("ui.views.check.candidatesLabel"), h("b", {}, nf(candidates))), stat(t(c.solve ? "ui.views.check.solveStepsLabel" : "ui.views.check.testedLabel"), testedEl)))),
       st.el,
       h("p", { class: "scale-note" }, cites.text(copy(c, "note"))),
-      sourceLine(ctx, cites));
+      pageReferences(ctx, cites));
   };
 
   const haltingCard = (c) => {
@@ -415,7 +415,7 @@ export const render = (root, ctx) => {
       h("section", { class: "hay hay-none", "aria-label": t("ui.hay.label") },
         h("p", { class: "eyebrow" }, t("ui.hay.eyebrow")), row, h("p", { class: "hay-status" }, t("ui.hay.noField"))),
       h("p", { class: "scale-note" }, cites.text(copy(c, "note"))),
-      sourceLine(ctx, cites));
+      pageReferences(ctx, cites));
   };
 
   show();
