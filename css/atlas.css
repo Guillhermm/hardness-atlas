@@ -148,13 +148,14 @@ main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem
 .src-item, .cite a { scroll-margin-top: 6rem; }
 .src-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; font-size: 0.78rem; line-height: 1.4; }
 .src-item { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.4rem; min-height: 1.75rem; padding: 0 0.25rem; margin: 0 -0.25rem; }
-.src-n { flex: none; min-width: 0.8rem; font-size: 0.7rem; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.src-n { flex: none; width: 1.1rem; text-align: end; font-size: 0.7rem; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sources .src-back { display: inline-flex; align-self: stretch; align-items: center; text-decoration: none; padding: 0 0.5rem; margin: 0 -0.25rem; }
 .src-item:target, .src-item.is-hit { background: color-mix(in srgb, var(--witness) 22%, transparent); animation: src-hit 1.8s ease-out; }
 @keyframes src-hit { from { background-color: color-mix(in srgb, var(--witness) 30%, transparent); } to { background-color: transparent; } }
 .cite { font-size: 0.72em; line-height: 0; vertical-align: super; font-family: var(--f-mono); font-weight: 600; white-space: nowrap; }
 .cite a { color: var(--ink); text-decoration: none; padding: 0.3rem 0.6rem; margin: -0.3rem -0.6rem; }
 .cite a:not(:only-child) { padding-inline: 0.3rem; margin-inline: 0; }
+.cite a:not(:only-child):first-child { padding-inline-start: 0; }
 .cite a:focus-visible { outline: var(--bw-strong) solid var(--witness-ink); outline-offset: -2px; background: color-mix(in srgb, var(--witness) 22%, transparent); }
 .cite a:hover { color: var(--witness-ink); text-decoration: underline; }
 .cite span { font-family: var(--f-body); font-weight: 400; padding: 0 0.15rem; }
