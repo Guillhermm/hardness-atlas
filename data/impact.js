@@ -20,7 +20,7 @@ export const CLAIMS = Object.freeze({
   "impact-protein": ["berger1998", "lathrop1994", "fortnow2009"],
   "impact-proofs": ["hartmanis1989", "cook2000", "fortnow2009", "aaronson2016"],
   "impact-godel": ["hartmanis1989", "aaronson2016"],
-  "impact-learning": ["fortnow2009", "impagliazzo1995", "pitt1988", "aaronson2016"],
+  "impact-learning": ["fortnow2009", "pitt1988", "aaronson2016"],
   "impact-creativity": ["aaronson2006", "aaronson2016", "cook2000"],
   "impact-galactic": ["lipton2010", "aaronson2016"],
   "impact-not-practical": ["fortnow2009", "aaronson2016", "cook2000"],
