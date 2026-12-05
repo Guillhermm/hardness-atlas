@@ -508,6 +508,8 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .tl-ask h3 { margin: 0; font: 700 clamp(1.6rem, 3.5vw, 2.25rem)/1.05 var(--f-display); font-stretch: 75%; }
 .tl-ask p { width: auto; margin: 0; color: var(--muted); }
 .tl-ask .sources { font-size: 0.85rem; color: var(--muted); }
+.tl-next { color: var(--muted); }
+.tl-next a { color: var(--ink); font-weight: 600; text-underline-offset: 0.2em; }
 @media (max-width: 44rem) {
   .tl li, .tl li:nth-child(even) { width: auto; margin-left: 2.25rem; margin-top: 0; }
   .tl li:nth-child(odd) .tl-card { text-align: left; justify-items: start; }

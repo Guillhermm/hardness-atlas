@@ -269,6 +269,19 @@ test("history: the page adds the thread layer and the open-ended note", () => {
   assert.match(root.textContent, /P vs NP is still open/);
 });
 
+test("history: after the AI question, one short line links to the impact view, in every language", () => {
+  for (const lang of LANGUAGES) {
+    const root = mount(history, ctxFor(lang));
+    const [line] = byClass(root, "tl-next");
+    const [link] = line.find((el) => el.tag === "a");
+    assert.equal(link.attrs.href, "#impact", lang);
+    assert.ok(link.textContent.includes(translate(lang, "ui.views.impact.title")), lang);
+    assert.notEqual(translate(lang, "timelineEnd.next"), "timelineEnd.next", lang);
+    const end = byClass(root, "tl-end")[0].children;
+    assert.ok(end.indexOf(byClass(root, "tl-ask")[0]) < end.indexOf(line), lang);
+  }
+});
+
 test("history: the thread ends on the AI question, in every language, with its sources", () => {
   for (const lang of LANGUAGES) {
     const root = mount(history, ctxFor(lang));

@@ -42,7 +42,8 @@ export const render = (root, ctx) => {
       h("span", { class: "eyebrow" }, t("timelineEnd.tag")),
       h("h3", { id: "tl-ask-title" }, t("timelineEnd.title")),
       h("p", {}, t("timelineEnd.text")),
-      sourceLine(ctx, TIMELINE_END_SOURCES)));
+      sourceLine(ctx, TIMELINE_END_SOURCES)),
+    h("p", { class: "tl-next" }, `${t("timelineEnd.next")} `, h("a", { href: "#impact" }, `${t("ui.views.impact.title")} →`)));
   root.append(h("div", { class: "plate" }, plateHead(ctx, "history"), list, end, plateFoot(ctx)));
 
   let ghost = null;
