@@ -19,6 +19,6 @@ const timeline = [
 ];
 
 // The open end of the thread: a question, not an event. Sources for its text.
-export const TIMELINE_END_SOURCES = ['conover2026', 'leanfro2026', 'claymath2026'];
+export const TIMELINE_END_SOURCES = ['conover2026', 'leanfro2026', 'alpoge2026', 'openai2026', 'claymath2026'];
 
 export default timeline;

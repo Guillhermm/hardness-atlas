@@ -213,6 +213,7 @@ export const createStage = ({ t, lang }) => {
 
   return {
     el,
+    box,
     backend: () => field.backend,
     // spec: { total, bitsTotal, exactCount, solutionDots, sentence }
     setSpec(next, { animate = true } = {}) {

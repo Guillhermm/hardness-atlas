@@ -16,6 +16,7 @@ export const sourceLink = (item) => (item.href
   ? h("a", { href: item.href, target: "_blank", rel: "noopener noreferrer", title: item.title }, item.label)
   : h("span", { title: item.title }, item.label));
 
-// A quiet "Sources: Garey & Johnson 1979, ..." line, in the short form the map panel uses.
-export const sourceLine = (ctx, ids) => h("div", { class: "sources" },
-  h("span", {}, `${ctx.t("ui.views.sources")}: `, resolveSources(ids).flatMap((item, i) => (i ? [", ", sourceLink(item)] : [sourceLink(item)]))));
+// A compact "References  Garey & Johnson 1979, ..." line: mono label with the orange mark, links in ink.
+export const sourceLine = (ctx, ids) => h("div", { class: "sources line" },
+  h("span", { class: "src-label" }, ctx.t("ui.views.sources")),
+  h("span", { class: "src-items" }, resolveSources(ids).flatMap((item, i) => (i ? [", ", sourceLink(item)] : [sourceLink(item)]))));

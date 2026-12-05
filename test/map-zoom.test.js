@@ -309,3 +309,33 @@ test("every language names the zoom controls and none keeps the swipe hint", asy
     assert.equal(translateOr(code, "ui.map.swipeHint", "gone"), "gone");
   }
 });
+
+test("every problem has an invisible hit circle under the icons, at least 44px across on a phone, and the drawing is unchanged", () => {
+  const m = mount(358);
+  const hits = byClass(m.root, "ic-hit");
+  assert.equal(hits.length, problems.length);
+  const [, , boxWidth] = m.box();
+  const pxPerUnit = 400 / boxWidth;
+  for (const hit of hits) {
+    assert.ok(Number(hit.attrs.r) * 2 * pxPerUnit >= 44 - 0.5, `r=${hit.attrs.r}`);
+    assert.equal(hit.attrs["data-id"] !== undefined, true);
+  }
+  const order = m.svg.children;
+  const layerIndex = order.findIndex((el) => el.children?.includes(hits[0]));
+  assert.ok(layerIndex >= 0 && layerIndex < order.indexOf(m.icon(problems[0].id)), "hit layer is drawn before the icons");
+  assert.equal(m.icon(problems[0].id).children.filter((el) => el.attrs.class === "disc")[0].attrs.r, "22");
+});
+
+test("tapping a hit circle selects its problem", () => {
+  reset();
+  const m = mount(358);
+  const hit = byClass(m.root, "ic-hit")[0];
+  hit.click();
+  assert.equal(selection.getSelected(), hit.attrs["data-id"]);
+});
+
+test("the zoom buttons are 2.75rem and the tool row keeps its buttons at least that tall", () => {
+  const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
+  assert.match(css, /\.zoom-controls \.zoom-btn \{ width: 2\.75rem; height: 2\.75rem;/);
+  assert.match(css, /\.toolbar \.tools \.ghost \{[^}]*min-height: 2\.75rem/);
+});

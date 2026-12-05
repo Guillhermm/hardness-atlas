@@ -293,7 +293,7 @@ test("history: the thread ends on the AI question, in every language, with its s
       assert.notEqual(text, `timelineEnd.${key}`, `${lang} ${key}`);
       assert.ok(ask[0].textContent.includes(text), `${lang} ${key}`);
     }
-    assert.equal(byClass(ask[0], "sources")[0].find((el) => el.tag === "a").length, 3, lang);
+    assert.equal(byClass(ask[0], "sources")[0].find((el) => el.tag === "a").length, 5, lang);
   }
 });
 
@@ -424,4 +424,36 @@ test("check: the status line says plainly that the efficient method skips the se
   byText(root, "Solve with the efficient method").click();
   assert.match(byClass(root, "hay-status")[0].textContent, /^Solved in \d+ steps, without trying the other answers\.$/);
   byClass(root, "case-chip")[0].click();
+});
+
+test("the references line is labeled References in each language, in the panel and under every card", async () => {
+  const { sourceLine } = await import("../js/views/plate.js");
+  const words = { en: "References", pt: "Referências", es: "Referencias" };
+  for (const lang of LANGUAGES) {
+    assert.equal(translate(lang, "ui.views.sources"), words[lang]);
+    assert.equal(translate(lang, "ui.panel.sources"), words[lang]);
+    const line = sourceLine(ctxFor(lang), ["cook1971"]);
+    assert.ok(line.classList.contains("sources"));
+    assert.equal(byClass(line, "src-label")[0].textContent, words[lang]);
+    assert.match(line.textContent, /Cook 1971/);
+  }
+});
+
+test("the references style is one rule set: mono eyebrow in ink with an orange mark, ink links with an underline, a hairline above", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
+  assert.match(css, /\.sources \{[^}]*border-top: var\(--bw\) solid var\(--line\)/);
+  assert.match(css, /\.sources \.src-label, \.sources \.eyebrow \{[^}]*color: var\(--ink\)/);
+  assert.match(css, /\.sources \.src-label::before[^{]*\{[^}]*background: var\(--witness\)/);
+  assert.match(css, /\.sources a \{[^}]*text-decoration: underline/);
+});
+
+test("on phones the impact worlds plane has 2.75rem nodes and its horizontal gates sit above the line", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../css/impact.css", import.meta.url), "utf8");
+  const phone = css.slice(css.indexOf("@media (max-width: 44rem) {\n  .imp-plane"));
+  assert.match(phone, /\.imp-world-dot \{ width: 2\.75rem; height: 2\.75rem; \}/);
+  assert.match(phone, /\.imp-gate\.g-0, \.imp-gate\.g-1 \{ transform: translate\(-50%, -100%\)/);
+  assert.match(css, /\.imp-arrow \{[^}]*min-width: 2\.75rem; min-height: 2\.75rem/);
+  assert.match(css, /\.imp-arrows \{ display: none; gap: 0\.5rem; \}/);
 });

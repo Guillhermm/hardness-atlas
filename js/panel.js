@@ -38,13 +38,14 @@ const CLAIMS = ["cls", "bound", "fact"];
 export const panelModel = (id, { collapsed = false } = {}) => {
   const problem = byId(id);
   const { from, to, twinOf } = related(id);
-  const inNP = problem.cls !== "nph";
+  const inNP = problem.cls !== "nph" || Boolean(problem.collapsesIfPEqNP);
   const classKey = problem.undecidable ? "undecidable" : problem.cls;
   return {
     id,
     classKey,
     badgeClass: collapsed && inNP ? "p" : problem.cls,
     inPHere: collapsed && inNP && problem.cls !== "p",
+    inPHereKey: problem.collapsesIfPEqNP ? "solvableHere" : "inPHere",
     boundText: problem.bound ?? null,
     boundKey: problem.boundKey ?? null,
     boundStatus: problem.boundStatus === "best-known" || problem.boundStatus === "classical" ? problem.boundStatus : null,

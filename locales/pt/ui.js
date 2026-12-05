@@ -2,7 +2,7 @@ export default {
   meta: { name: "Português" },
   ui: {
     title: "Hardness Atlas · P vs NP",
-    description: "Um atlas ilustrado de P vs NP: quais problemas os computadores resolvem rápido, quais só conferem rápido, e por que ninguém sabe se as duas coisas são iguais.",
+    description: "Um atlas ilustrado de P vs NP: quais problemas os computadores resolvem rápido, quais conferem rápido mas ninguém sabe resolver rápido, e por que ninguém sabe se as duas coisas são iguais.",
     brand: "Hardness Atlas",
     nav: {
       label: "Visualizações",
@@ -28,10 +28,10 @@ export default {
       done: "Fechar",
       title: { a: "Encontrar a resposta é tão fácil quanto", em: "conferir", b: "a resposta?" },
       lede: "Algumas respostas são rápidas de conferir, mas parecem lentas de encontrar. P vs NP pergunta se essa diferença é real.",
-      p: { title: "P: rápido de resolver", text: "P é a classe dos problemas de sim ou não que um computador resolve em tempo polinomial: o trabalho cresce como n², n³ ou outra potência fixa do tamanho n da entrada. Ordenar uma lista e encontrar o caminho mais curto estão em P." },
-      np: { title: "NP: rápido de conferir", text: "NP é a classe dos problemas de sim ou não em que todo sim vem com um certificado que um computador confere em tempo polinomial. Com um Sudoku preenchido na mão, você confere cada linha, coluna e bloco rapidamente; preencher a grade sozinho é outra história. Todo problema em P também está em NP." },
+      p: { title: "P: rápido de resolver", text: "P é a classe dos problemas de sim ou não que um computador resolve em tempo polinomial: o trabalho cresce no máximo como n², n³ ou outra potência fixa do tamanho n da entrada. Ordenar uma lista e encontrar o caminho mais curto levam tempo polinomial." },
+      np: { title: "NP: rápido de conferir", text: "NP é a classe dos problemas de sim ou não em que todo sim vem com um certificado que um computador confere em tempo polinomial; para uma resposta não, nenhum certificado passa na conferência. Com um Sudoku preenchido na mão, você confere cada linha, coluna e bloco rapidamente; preencher a grade sozinho é outra história. Todo problema em P também está em NP." },
       question: { title: "A questão", text: "P é igual a NP? Em palavras simples: todo problema cuja resposta é rápida de conferir também pode ser resolvido rapidamente? Stephen Cook e, de forma independente, Leonid Levin formularam a pergunta no início dos anos 1970. Ela continua em aberto, e em 2000 o Clay Mathematics Institute a incluiu entre os sete Problemas do Milênio, cada um com um prêmio de um milhão de dólares." },
-      stakes: { title: "Por que importa", text: "Se P = NP, todos esses problemas de busca poderiam ser resolvidos em tempo polinomial, como a conferência: agendamento, rotas, empacotamento, até a busca por demonstrações. A criptografia de chave pública se apoia em problemas fáceis de conferir e considerados difíceis de resolver, e perderia essa base. A maioria dos pesquisadores espera P ≠ NP, e então alguns problemas continuariam difíceis por mais esperto que seja o algoritmo." },
+      stakes: { title: "Por que importa", text: "Se P = NP, todo problema cuja resposta é rápida de conferir também poderia ser resolvido em tempo polinomial: agendamento, rotas, empacotamento, até a busca por demonstrações. A criptografia de chave pública se apoia em problemas fáceis de conferir e considerados difíceis de resolver, e perderia essa base. A maioria dos pesquisadores espera P ≠ NP, e então alguns problemas cuja resposta é rápida de conferir não poderiam ser resolvidos em tempo polinomial, por mais esperto que seja o algoritmo." },
       atlas: { title: "Como ler este atlas", text: "O mapa coloca problemas reais nessas classes e mostra como uns se reduzem aos outros. Crescimento mostra por que trabalho polinomial e exponencial ficam tão distantes. Conferir vs encontrar deixa você fazer os dois na mão. História acompanha a pergunta da primeira formulação até hoje." },
     },
     footer: {
@@ -53,13 +53,14 @@ export default {
       svgLabel: "Diagrama das classes P, NP, NP-completo e NP-difícil com problemas posicionados",
       selected: "Selecionado: {name}, {class}",
       inPHere: "em P neste mundo",
+      solvableHere: "resolvível em tempo polinomial neste mundo",
       panelLabel: "Detalhes do problema",
       closePanel: "Fechar detalhes",
       info: { button: "Detalhes do problema", emptyTitle: "Escolha um problema no mapa", emptyText: "Clique ou toque em qualquer ícone do mapa para ver o que ele pergunta e quanto custa." },
       reductions: {
         title: "O que é uma redução?",
         lede: "Uma redução é uma tradução rápida de um problema em outro, de modo que um método rápido para o segundo também resolveria o primeiro.",
-        direction: "As setas apontam para o problema mais difícil. Se A se reduz a B, resolver B rapidamente resolveria A rapidamente, então B é pelo menos tão difícil quanto A.",
+        direction: "As setas apontam para o problema que é pelo menos tão difícil. Se A se reduz a B, resolver B rapidamente resolveria A rapidamente, então B é pelo menos tão difícil quanto A.",
         chain: "As reduções se encadeiam: se A se reduz a B e B se reduz a C, então A se reduz a C. Cook (1971) mostrou que todo problema em NP se reduz à satisfatibilidade (SAT), e Karp (1972) encadeou reduções a partir de SAT para mostrar que 21 problemas ao todo são NP-completos. Esses são os problemas mais difíceis de NP: um método rápido para qualquer um deles daria um método rápido para todo problema em NP.",
         legend: {
           title: "Como ler as setas",
@@ -69,7 +70,7 @@ export default {
         more: {
           poly: "A própria tradução precisa ser rápida (tempo polinomial). Caso contrário ela poderia esconder o trabalho difícil, e a redução não mostraria nada.",
           pass: "Uma redução repassa a dificuldade; não a cria. O teorema de Cook forneceu o primeiro problema difícil, SAT, e cada redução de um problema difícil conhecido para um novo mostra que o novo também é difícil.",
-          nph: "Os problemas NP-completos estão em NP e são tão difíceis quanto qualquer problema em NP. Os problemas NP-difíceis, em magenta no mapa, são pelo menos tão difíceis, mas não precisam estar em NP.",
+          nph: "Os problemas NP-completos estão em NP e são tão difíceis quanto qualquer problema em NP. Os problemas NP-difíceis, em magenta no mapa, são pelo menos tão difíceis, mas não precisam estar em NP. Ser NP-difícil não prova que não existe método rápido. Significa que um método rápido resolveria todo NP.",
           collapse: "Se alguém encontrasse um método rápido para qualquer problema NP-completo, todo problema em NP teria um, e P seria igual a NP.",
         },
       },
@@ -102,7 +103,7 @@ export default {
           label: "P = NP",
           hint: "e se?",
           title: "Mundo P = NP.",
-          text: "Conferir e encontrar custariam o mesmo: todo problema de NP, inclusive os NP-completos, teria algoritmo polinomial, e esquemas de chave pública como o RSA estariam em risco. Xadrez, Go e o problema da parada continuariam fora de alcance.",
+          text: "Encontrar seria rápido sempre que conferir for: todo problema de NP, inclusive os NP-completos, teria algoritmo polinomial, e esquemas de chave pública como o RSA estariam em risco. As versões de otimização do caixeiro-viajante e do roteamento de veículos também passariam a ser polinomiais. Xadrez, Go e o problema da parada continuariam fora de alcance.",
         },
       },
       legend: {
@@ -113,7 +114,7 @@ export default {
         nph: { title: "NP-difícil", text: "tão difícil quanto todo NP, ou mais. Pode nem estar em NP." },
       },
       notes: {
-        decision: "Cada problema aparece na versão de decisão (resposta sim ou não), exceto onde o nome diz ótima ou otimização. Os custos são de pior caso. Um custo marcado como Algoritmo clássico é um algoritmo padrão ou marcante que trabalhos posteriores podem ter superado. A zona cinzenta só existe se P ≠ NP: Ladner (1975) provou que, nesse caso, há problemas em NP que não estão em P nem são NP-completos.",
+        decision: "Cada problema é classificado pela sua versão de sim ou não, exceto onde o nome diz ótima ou otimização; a pergunta mostrada pode ser a forma do dia a dia. Os custos são de pior caso, e alguns são de algoritmos randomizados, que usam escolhas aleatórias e são rápidos em expectativa ou com alta probabilidade. Um custo marcado como Algoritmo clássico é um algoritmo padrão ou marcante que trabalhos posteriores podem ter superado. A zona cinzenta reúne problemas dos quais não se sabe se estão em P ou se são NP-completos. Os problemas desenhados ali são só candidatos: Ladner (1975) provou que, se P ≠ NP, existem problemas intermediários assim.",
         arrows: "As setas mostram só algumas das reduções conhecidas, cada uma com fonte. Um problema sem seta não é necessariamente alheio aos outros.",
         dot: "Um ponto azul no ícone marca um problema que mudou de região no mapa quando surgiu um algoritmo melhor ou uma prova.",
       },
@@ -146,11 +147,11 @@ export default {
       reducesTo: "Ele se reduz a",
       twin: "Gêmeo do outro lado da fronteira",
       arrowNote: "Uma seta A → B é uma redução: um algoritmo rápido para B daria um algoritmo rápido para A.",
-      sources: "Fontes",
+      sources: "Referências",
       claim: { cls: "Classe", bound: "Custo", fact: "Fato" },
     },
     views: {
-      sources: "Fontes",
+      sources: "Referências",
       back: "← Voltar ao mapa",
       map: { title: "O mapa da dificuldade" },
       growth: {
@@ -196,7 +197,7 @@ export default {
       },
       check: {
         title: "Conferir vs encontrar",
-        intro: "Escolha um problema. Conferir uma resposta que alguém lhe entrega é rápido. Encontrar uma sozinho é onde está a dificuldade.",
+        intro: "Escolha um problema. Em muitos problemas, conferir uma resposta é rápido, enquanto encontrá-la pode ser muito mais difícil.",
         cases: "Escolha um problema",
         edges: "Estradas",
         distances: "Distâncias",
@@ -212,6 +213,7 @@ export default {
         stepsLabel: "Passos para conferir",
         candidatesLabel: "Candidatos a testar",
         testedLabel: "Testados",
+        solveStepsLabel: "Passos",
         bruteForce: "Buscar por força bruta",
         solve: "Resolver com o método eficiente",
         unchecked: "Ainda não conferido.",
@@ -255,7 +257,7 @@ export default {
       findTypical: "Fácil nos casos típicos",
       findHard: "Difícil até nos casos típicos",
       gates: { neq: "P ≠ NP", average: "Casos típicos difíceis", oneWay: "Funções de mão única", publicKey: "Chave pública" },
-      voidNote: "Nenhum mundo aqui: guardar um segredo exige um problema difícil de resolver.",
+      voidNote: "Nenhum mundo aqui: um código com chave curta exige problemas difíceis mesmo nos casos típicos.",
       pathNote: "Cada passo ao longo da linha acrescenta mais uma coisa que precisa ser difícil.",
       pollsTitle: "O que os teóricos consultados esperam",
       pollRow: "{neq} de {total} disseram P ≠ NP, {eq} disseram P = NP",
@@ -272,7 +274,7 @@ export default {
     np: "NP",
     gray: "Zona cinzenta de NP",
     npc: "NP-completo",
-    nph: "NP-difícil, fora de NP",
+    nph: "NP-difícil, sem prova de estar em NP",
     undecidable: "Indecidível",
   },
 };

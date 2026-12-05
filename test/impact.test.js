@@ -119,6 +119,21 @@ test("the copy never touches a do-not-claim topic, in any language", () => {
   }
 });
 
+test("quotes are verbatim and the corrected claims are in the English copy", () => {
+  const t = en;
+  assert.ok(t("impact.worlds.heuristica.blurb").includes("“for all practical purposes this world is indistinguishable from Algorithmica”"));
+  assert.ok(t("impact.worlds.algorithmica.more").includes("“P = NP or some moral equivalent, e.g., NP ⊆ BPP”"));
+  assert.ok(!t("impact.worlds.algorithmica.more").includes("Occam's razor”"));
+  assert.ok(t("impact.text.catchPractical").includes("“Technically we could have P = NP but not have practical algorithms for most NP-complete problems.”"));
+  assert.match(t("impact.worlds.algorithmica.blurb"), /every code that relies on a hard problem can be broken/);
+  assert.match(t("impact.states.crypto.broken.text"), /one-time pad/);
+  assert.match(t("impact.text.learningPitt"), /rule of that same kind/);
+  assert.match(t("impact.text.neqConfirms"), /far faster than exponential/);
+  assert.match(t("impact.text.routesUpsMore"), /expects to save/);
+  assert.match(t("impact.text.pollCaveat"), /did not really allow other answers/);
+  assert.match(t("timelineEnd.text"), /not been independently verified/);
+});
+
 test("the caveats the research table asks for are in the English copy", () => {
   const t = en;
   const all = (...slotNames) => slotNames.map((s) => t(`impact.text.${s}`)).join(" ");

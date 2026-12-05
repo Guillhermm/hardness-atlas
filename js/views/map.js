@@ -5,7 +5,7 @@ import { h, svg } from "../dom.js";
 import { byId, edgeEnds, related } from "../graph.js";
 import { ICONS, closeIcon, drawIcon } from "../icons.js";
 import { miniIcon } from "../mini-icon.js";
-import { CONTENT, FIT, ZOOM_MS, ZOOM_STEP, canZoomIn, canZoomOut, clampView, easeOut, isDoubleTap, isDrag, isFit, layoutMode, lerpView, panBy, revealPoints, viewBoxOf, viewSize, zoomTo } from "../map-view.js";
+import { CONTENT, FIT, ZOOM_MS, hitRadius, ZOOM_STEP, canZoomIn, canZoomOut, clampView, easeOut, isDoubleTap, isDrag, isFit, layoutMode, lerpView, panBy, revealPoints, viewBoxOf, viewSize, zoomTo } from "../map-view.js";
 import { lockPageScroll, trapTab } from "../modal.js";
 import { infoState, panelModel } from "../panel.js";
 import { clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, openReductions, openTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin } from "../selection.js";
@@ -136,13 +136,14 @@ export const render = (root, ctx) => {
 
   const edgeLayer = svg("g", { "aria-hidden": "true" });
   const twinLayer = svg("g", { "aria-hidden": "true" });
-  map.append(edgeLayer, twinLayer);
+  const hitLayer = svg("g", { "aria-hidden": "true" });
+  map.append(edgeLayer, twinLayer, hitLayer);
 
   for (const p of problems) {
     const classKey = p.undecidable ? "undecidable" : p.cls;
     const name = t(`problems.${p.id}.name`);
     const g = svg("g", {
-      class: `ic ${p.cls}`,
+      class: p.collapsesIfPEqNP ? `ic ${p.cls} collapses` : `ic ${p.cls}`,
       transform: `translate(${p.x} ${p.y})`,
       tabindex: 0,
       role: "button",
@@ -155,6 +156,7 @@ export const render = (root, ctx) => {
         select(p.id, "keyboard");
       },
     }, svg("circle", { r: 27, class: "halo" }), svg("circle", { r: 22, class: "disc" }));
+    hitLayer.append(svg("circle", { cx: p.x, cy: p.y, r: 22, class: "ic-hit", "data-id": p.id, onclick: () => select(p.id, "mouse") }));
     drawIcon(ICONS[p.icon], g);
     if (p.moved) g.append(svg("circle", { cx: 16, cy: -16, r: 4.5, class: "moved-dot" }));
     g.append(svg("text", { y: 39, class: "ilabel" }, t(`problems.${p.id}.short`, {}, name)));
@@ -246,7 +248,7 @@ export const render = (root, ctx) => {
     if (!selected) return;
     const m = panelModel(selected, { collapsed: state.collapsed });
     const name = t(`problems.${m.id}.name`);
-    const badgeText = t(`classes.${m.classKey}`) + (m.inPHere ? ` · ${t("ui.map.inPHere")}` : "");
+    const badgeText = t(`classes.${m.classKey}`) + (m.inPHere ? ` · ${t(`ui.map.${m.inPHereKey}`)}` : "");
     const bound = m.boundText ?? t(`bounds.${m.boundKey}`);
     panelBody.replaceChildren(...[
       h("span", { class: `badge ${m.badgeClass}` }, badgeText),
@@ -291,9 +293,19 @@ export const render = (root, ctx) => {
     mapArea.toggleAttribute("data-zoomed", zoomMode && !isFit(view));
   };
 
+  // The hit circles sit under the icons (so an icon's own disc always wins) and grow as the drawing shrinks, to stay
+  // 44px across on a phone. Nothing visible changes.
+  const syncHits = () => {
+    const width = map.getBoundingClientRect?.().width;
+    const box = Number(map.getAttribute("viewBox")?.split(" ")[2]);
+    const r = hitRadius(width / box);
+    for (const circle of hitLayer.children) circle.setAttribute("r", String(Math.round(r * 10) / 10));
+  };
+
   const applyView = () => {
     map.setAttribute("viewBox", viewBoxOf(view));
     syncZoomControls();
+    syncHits();
   };
 
   // Buttons, double tap and the pan to a selection animate with the site easing; a drag or a pinch follows the finger.
@@ -340,6 +352,7 @@ export const render = (root, ctx) => {
     else {
       map.setAttribute("viewBox", mode.stacked ? fitViewBox(0, 0) : fitViewBox(mapArea.clientWidth, mapArea.clientHeight));
       syncZoomControls();
+      syncHits();
     }
     syncSheet();
   };
@@ -774,7 +787,7 @@ export const render = (root, ctx) => {
     event.stopImmediatePropagation();
     event.preventDefault();
   }, true);
-  map.addEventListener("click", (event) => { if (!event.target.closest(".ic")) deselect(); });
+  map.addEventListener("click", (event) => { if (!event.target.closest(".ic, .ic-hit")) deselect(); });
 
   const mapArea = h("div", { class: "map-area" }, map, zoomControls);
   const dock = h("div", { class: "dock" }, h("div", { class: "stage" }, mapArea), panel);

@@ -32,7 +32,7 @@
 
 /* shared bits */
 .imp-sources { max-width: 46rem; }
-.imp-card .sources { padding-top: 0.5rem; border-top: var(--bw) solid var(--line); }
+.imp-card .sources { margin-top: 0.25rem; }
 .imp-tag { font: 600 0.68rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .imp-if { display: grid; gap: 0.15rem; padding-left: 0.75rem; border-left: var(--bw-strong) solid var(--line); }
 .imp-if.eq { border-left-color: var(--witness); }
@@ -62,17 +62,17 @@
 .imp-stage[data-view="learning"] .imp-layer[data-layer="learning"],
 .imp-stage[data-view="overview"] .imp-layer[data-layer="overview"] { opacity: 1; }
 .imp-layer .imp-scene { max-height: 100%; }
-.imp-minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; height: 100%; align-content: center; }
-.imp-mini { display: grid; gap: 0.2rem; justify-items: center; min-height: 0; }
-.imp-mini .imp-scene { height: auto; max-height: 7rem; }
-.imp-mini span { font: 600 0.66rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.imp-minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; height: 100%; min-height: 0; }
+.imp-mini { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.2rem; justify-items: center; min-height: 0; min-width: 0; }
+.imp-mini .imp-scene { width: auto; max-width: 100%; height: 100%; max-height: 7rem; min-height: 0; }
+.imp-mini span { padding-bottom: 0.1rem; font: 600 0.66rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .imp-ctl { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: center; justify-content: space-between; padding: 0.4rem 0.6rem; border-top: var(--bw) solid var(--line); }
 .imp-ctl .ghost { min-height: 2.25rem; padding-block: 0.2rem; }
 .imp-state { font: 600 0.72rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); min-width: 6.5rem; }
 .imp-state.on { color: var(--witness-ink); }
 .imp-dots { display: flex; gap: 0.25rem; }
-.imp-arrows { display: none; gap: 0.25rem; }
-.imp-arrow { width: 2.75rem; height: 2.75rem; padding: 0; border: var(--bw) solid var(--ink); background: var(--paper); font: 500 1.4rem/1 var(--f-mono); }
+.imp-arrows { display: none; gap: 0.5rem; }
+.imp-arrow { box-sizing: border-box; width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0; border: var(--bw) solid var(--ink); background: var(--paper); font: 500 1.4rem/1 var(--f-mono); }
 .imp-arrow:disabled { opacity: 0.35; }
 .imp-dot { width: 2.25rem; height: 2.25rem; padding: 0; border: var(--bw) solid var(--line); background: var(--paper); font: 500 0.7rem var(--f-mono); }
 .imp-dot:hover { border-color: var(--ink); }
@@ -151,10 +151,13 @@
 .imp-panel h4 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; }
 @media (max-width: 62rem) { .imp-worlds-stage { grid-template-columns: minmax(0, 1fr); } .imp-panel { padding-top: 0; } }
 @media (max-width: 44rem) {
-  .imp-plane { grid-template-columns: 4.75rem repeat(3, minmax(0, 1fr)); grid-template-rows: auto repeat(3, 6.5rem) auto auto auto; }
+  .imp-plane { grid-template-columns: 4.75rem repeat(3, minmax(0, 1fr)); grid-template-rows: auto repeat(3, 7.5rem) auto auto auto; }
   .imp-tick { font-size: 0.56rem; }
-  .imp-gate { max-width: 4.5rem; font-size: 0.5rem; padding: 0.1rem 0.2rem; }
-  .imp-world-dot { width: 2.25rem; height: 2.25rem; }
+  .imp-gate { width: max-content; max-width: 6rem; font-size: 0.6rem; padding: 0.1rem 0.25rem; }
+  /* the two horizontal gates sit above the circles they join, clear of them, and may take two lines */
+  .imp-gate.g-0, .imp-gate.g-1 { transform: translate(-50%, -100%); top: calc(83.333% - 1.625rem); }
+  .imp-gate.g-2 { top: 63%; }
+  .imp-world-dot { width: 2.75rem; height: 2.75rem; }
   .imp-world-name { font-size: 0.7rem; }
   .imp-void p { font-size: 0.72rem; padding: 0.35rem; }
 }

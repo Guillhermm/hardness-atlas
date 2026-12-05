@@ -94,3 +94,9 @@ export const easeOut = (p) => {
 };
 
 export const lerpView = (a, b, e) => ({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, z: a.z + (b.z - a.z) * e });
+
+// Touch targets: the drawn disc has radius 22 drawing units; the invisible hit circle behind it keeps at least HIT_MIN_PX
+// across on screen, whatever the scale (the radius is in drawing units, so it grows as the drawing shrinks).
+export const DISC_R = 22;
+export const HIT_MIN_PX = 44;
+export const hitRadius = (pxPerUnit) => (pxPerUnit > 0 ? Math.max(DISC_R, HIT_MIN_PX / 2 / pxPerUnit) : DISC_R);

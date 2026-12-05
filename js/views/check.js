@@ -3,6 +3,7 @@ import problems from "../../data/problems.js";
 import { CASES, DEFAULT_CASE, caseById } from "../check-cases/index.js";
 import { DEFAULT_STEPS, STEP_CAP, parseSteps, resultKey, runCountdown, runGoldbachSearch } from "../check-cases/halting.js";
 import { chunkFor, factorial, newSearch, runSearch, stepSearch } from "../check-cases/util.js";
+import { revealField } from "../reveal.js";
 import { createStage } from "../stage.js";
 import { formatNumber } from "../format.js";
 import { drawGraph } from "./check-graph.js";
@@ -251,6 +252,7 @@ export const render = (root, ctx) => {
         statusEl.textContent = copy(c, `result.${r.key}`, r.params);
         stepsEl.textContent = nf(r.steps);
         throwThread(indexOfCertificate(c, input), r.steps, r.ok);
+        revealField(st.box);
       },
     }, t("ui.views.check.verify"));
     const fillBtn = h("button", {
@@ -265,6 +267,7 @@ export const render = (root, ctx) => {
           inputs.forEach((label, i) => { label.querySelector("input").value = cert[i]; });
           resetResult();
         } else setCert(next);
+        revealField(st.box);
       },
     }, t("ui.views.check.fill"));
     const clearBtn = h("button", {
@@ -302,6 +305,7 @@ export const render = (root, ctx) => {
     findBtn.addEventListener("click", () => {
       if (findBtn.getAttribute("aria-disabled") === "true") return;
       findStatus.textContent = "";
+      revealField(st.box);
       st.clearThread();
       st.setSweep(0, 0);
       if (c.solve) {
@@ -355,7 +359,7 @@ export const render = (root, ctx) => {
           h("div", { class: "half-gap" }),
           h("div", { class: "demo-row btn-row" }, findBtn),
           findStatus,
-          h("div", { class: "demo-row half-stats" }, stat(t("ui.views.check.candidatesLabel"), h("b", {}, nf(candidates))), stat(t("ui.views.check.testedLabel"), testedEl)))),
+          h("div", { class: "demo-row half-stats" }, stat(t("ui.views.check.candidatesLabel"), h("b", {}, nf(candidates))), stat(t(c.solve ? "ui.views.check.solveStepsLabel" : "ui.views.check.testedLabel"), testedEl)))),
       st.el,
       h("p", { class: "scale-note" }, copy(c, "note")),
       sourceLine(ctx, c.sources));

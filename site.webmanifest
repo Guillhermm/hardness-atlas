@@ -2,7 +2,7 @@
   "id": "/hardness-atlas/",
   "name": "Hardness Atlas · P vs NP",
   "short_name": "Hardness Atlas",
-  "description": "An illustrated atlas of P vs NP: which problems computers solve fast, which they can only check fast, and why nobody knows if the two are the same.",
+  "description": "An illustrated atlas of P vs NP: which problems computers solve fast, which they can check fast but nobody knows how to solve fast, and why nobody knows if the two are the same.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

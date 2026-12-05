@@ -52,10 +52,22 @@ test("in the P = NP world every problem in NP shows as P, and only the others sa
   const eq = (id) => panelModel(id, { collapsed: true });
   assert.equal(eq("sat").badgeClass, "p");
   assert.equal(eq("sat").inPHere, true);
+  assert.equal(eq("sat").inPHereKey, "inPHere");
+  assert.equal(eq("tsp-optimal").inPHereKey, "solvableHere");
   assert.equal(eq("sorting").inPHere, false);
   assert.equal(eq("chess").badgeClass, "nph");
   assert.equal(eq("chess").inPHere, false);
   assert.equal(panelModel("sat").badgeClass, "npc");
+});
+
+test("P = NP makes the optimization versions polynomial; chess, Go and halting stay out of reach", () => {
+  for (const id of ["tsp-optimal", "vrp"]) {
+    assert.equal(panelModel(id).badgeClass, "nph", id);
+    assert.equal(panelModel(id, { collapsed: true }).badgeClass, "p", id);
+    assert.equal(panelModel(id, { collapsed: true }).inPHere, true, id);
+  }
+  for (const id of ["chess", "go", "halting"]) assert.equal(panelModel(id, { collapsed: true }).badgeClass, "nph", id);
+  assert.deepEqual(problems.filter((p) => p.collapsesIfPEqNP).map((p) => p.id), ["tsp-optimal", "vrp"]);
 });
 
 test("document title names the view first, for every view", () => {

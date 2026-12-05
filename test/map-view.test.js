@@ -116,3 +116,13 @@ test("the camera eases with the site curve: starts at 0, ends at 1, front-loaded
   }
   assert.deepEqual(lerpView({ x: 0, y: 0, z: 1 }, { x: 100, y: 40, z: 3 }, 0.5), { x: 50, y: 20, z: 2 });
 });
+
+test("the hit radius keeps 44px across at any scale and never drops below the drawn disc", async () => {
+  const { DISC_R, hitRadius } = await import("../js/map-view.js");
+  assert.equal(hitRadius(1), DISC_R);
+  assert.equal(hitRadius(2), DISC_R);
+  near(hitRadius(0.33), 22 / 0.33, 1e-9);
+  near(hitRadius(0.1) * 2 * 0.1, 44, 1e-9);
+  assert.equal(hitRadius(0), DISC_R);
+  assert.equal(hitRadius(Number.NaN), DISC_R);
+});

@@ -1,5 +1,7 @@
 // cls: p | gray | npc | nph.
 // bound: a language-free formula (`bound`) or a keyed phrase the locale translates (`boundKey`).
+// collapsesIfPEqNP: an optimization problem that becomes polynomial if P = NP (binary search on the bound plus self-reduction).
+// Chess, Go and halting stay out of reach and do not carry it.
 // boundStatus: 'best-known' only where the research notes confirm the bound is the best known
 // worst case; 'classical' for a standard or landmark algorithm that may have been beaten;
 // 'none' when no specific bound is claimed.
@@ -36,8 +38,8 @@ const problems = [
   { id: 'max-cut', cls: 'npc', x: 655, y: 350, icon: 'maxcut', boundKey: 'maxcut-approx', boundStatus: 'classical', sources: { cls: ['karp1972', 'garey1976'], bound: ['goemans1995'], fact: ['goemans1995', 'garey1976'] } },
   { id: 'tetris', cls: 'npc', x: 655, y: 430, icon: 'tetris', boundKey: 'no-polynomial-known', boundStatus: 'none', sources: { cls: ['demaine2003'], bound: ['demaine2003'], fact: ['demaine2003'] } },
 
-  { id: 'tsp-optimal', cls: 'nph', x: 830, y: 110, icon: 'routeopt', boundKey: 'no-polynomial-known', boundStatus: 'none', sources: { cls: ['krentel1986', 'garey1979'], bound: ['applegate2006'], fact: ['papadimitriou1984', 'krentel1986'] } },
-  { id: 'vrp', cls: 'nph', x: 930, y: 110, icon: 'vrp', boundKey: 'no-polynomial-known', boundStatus: 'none', sources: { cls: ['lenstra1981'], bound: ['uchoa2017'], fact: ['dantzig1959', 'uchoa2017'] } },
+  { id: 'tsp-optimal', cls: 'nph', collapsesIfPEqNP: true, x: 830, y: 110, icon: 'routeopt', boundKey: 'no-polynomial-known', boundStatus: 'none', sources: { cls: ['krentel1986', 'garey1979'], bound: ['applegate2006'], fact: ['papadimitriou1984', 'krentel1986'] } },
+  { id: 'vrp', cls: 'nph', collapsesIfPEqNP: true, x: 930, y: 110, icon: 'vrp', boundKey: 'no-polynomial-known', boundStatus: 'none', sources: { cls: ['lenstra1981'], bound: ['uchoa2017'], fact: ['dantzig1959', 'uchoa2017'] } },
   { id: 'chess', cls: 'nph', x: 830, y: 260, icon: 'chess', boundKey: 'exptime-complete', boundStatus: 'none', sources: { cls: ['fraenkel1981'], bound: ['fraenkel1981'], fact: ['fraenkel1981', 'hartmanis1965'] } },
   { id: 'go', cls: 'nph', x: 930, y: 260, icon: 'go', boundKey: 'exptime-complete', boundStatus: 'none', sources: { cls: ['robson1983'], bound: ['robson1983'], fact: ['robson1983', 'demaine2001', 'hartmanis1965'] } },
   { id: 'halting', cls: 'nph', undecidable: true, x: 880, y: 520, icon: 'halt', boundKey: 'undecidable', boundStatus: 'none', sources: { cls: ['turing1936'], bound: ['turing1936'], fact: ['turing1936'] } },

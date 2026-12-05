@@ -2,7 +2,7 @@ export default {
   meta: { name: "English" },
   ui: {
     title: "Hardness Atlas · P vs NP",
-    description: "An illustrated atlas of P vs NP: which problems computers solve fast, which they can only check fast, and why nobody knows if the two are the same.",
+    description: "An illustrated atlas of P vs NP: which problems computers solve fast, which they can check fast but nobody knows how to solve fast, and why nobody knows if the two are the same.",
     brand: "Hardness Atlas",
     nav: {
       label: "Views",
@@ -28,10 +28,10 @@ export default {
       done: "Close",
       title: { a: "Is finding an answer as easy as", em: "checking", b: "one?" },
       lede: "Some answers are quick to check but seem slow to find. P vs NP asks whether that gap is real.",
-      p: { title: "P: quick to solve", text: "P is the class of yes-or-no problems a computer can solve in polynomial time: the work grows like n², n³ or another fixed power of the input size n. Sorting a list and finding a shortest path are in P." },
-      np: { title: "NP: quick to check", text: "NP is the class of yes-or-no problems where every yes comes with a certificate that a computer can check in polynomial time. Handed a filled-in Sudoku, you can check each row, column and box quickly; filling the grid yourself is another matter. Every problem in P is also in NP." },
+      p: { title: "P: quick to solve", text: "P is the class of yes-or-no problems a computer can solve in polynomial time: the work grows no faster than n², n³ or some other fixed power of the input size n. Sorting a list and finding a shortest path take polynomial time." },
+      np: { title: "NP: quick to check", text: "NP is the class of yes-or-no problems where every yes comes with a certificate that a computer can check in polynomial time; for a no answer, no certificate passes the check. Handed a filled-in Sudoku, you can check each row, column and box quickly; filling the grid yourself is another matter. Every problem in P is also in NP." },
       question: { title: "The question", text: "Is P equal to NP? Put plainly: can every problem whose answers are quick to check also be solved quickly? Stephen Cook and, independently, Leonid Levin posed it in the early 1970s. It is still open, and in 2000 the Clay Mathematics Institute named it one of its seven Millennium Prize Problems, each carrying a prize of one million US dollars." },
-      stakes: { title: "Why it matters", text: "If P = NP, every one of these search problems could be solved in polynomial time, like checking: scheduling, routing, packing, even finding proofs. Public-key cryptography rests on problems that are easy to check and believed hard to solve, so it would lose that footing. Most researchers expect P ≠ NP, which would mean some problems stay hard however clever the algorithm." },
+      stakes: { title: "Why it matters", text: "If P = NP, every problem whose answers are quick to check could also be solved in polynomial time: scheduling, routing, packing, even finding proofs. Public-key cryptography rests on problems that are easy to check and believed hard to solve, so it would lose that footing. Most researchers expect P ≠ NP, which would mean some problems whose answers are quick to check cannot be solved in polynomial time, however clever the algorithm." },
       atlas: { title: "Reading this atlas", text: "The map places real problems in these classes and shows how they reduce to one another. Growth shows why polynomial and exponential work end up so far apart. Check vs find lets you do both by hand. History follows the question from its first statement to today." },
     },
     footer: {
@@ -53,13 +53,14 @@ export default {
       svgLabel: "Diagram of the classes P, NP, NP-complete and NP-hard with problems placed on it",
       selected: "Selected: {name}, {class}",
       inPHere: "in P in this world",
+      solvableHere: "solvable in polynomial time in this world",
       panelLabel: "Problem details",
       closePanel: "Close details",
       info: { button: "Problem details", emptyTitle: "Pick a problem on the map", emptyText: "Click or tap any icon on the map to see what it asks and what it costs." },
       reductions: {
         title: "What is a reduction?",
         lede: "A reduction is a fast translation of one problem into another, so that a fast method for the second would also solve the first.",
-        direction: "Arrows point toward the harder problem. If A reduces to B, solving B quickly would solve A quickly, so B is at least as hard as A.",
+        direction: "Arrows point toward the problem that is at least as hard. If A reduces to B, solving B quickly would solve A quickly, so B is at least as hard as A.",
         chain: "Reductions chain: if A reduces to B and B reduces to C, then A reduces to C. Cook (1971) showed that every problem in NP reduces to satisfiability (SAT), and Karp (1972) chained reductions from SAT to show that 21 problems in all are NP-complete. These are the hardest problems in NP: a fast method for any one of them would give a fast method for every problem in NP.",
         legend: {
           title: "Reading the arrows",
@@ -69,7 +70,7 @@ export default {
         more: {
           poly: "The translation itself must be fast (polynomial time). Otherwise it could hide the hard work, and the reduction would show nothing.",
           pass: "A reduction passes hardness along; it does not create it. Cook's theorem supplied the first hard problem, SAT, and each reduction from a known hard problem to a new one shows that the new one is hard too.",
-          nph: "NP-complete problems are in NP and as hard as any problem in NP. NP-hard problems, in magenta on the map, are at least as hard but need not be in NP.",
+          nph: "NP-complete problems are in NP and as hard as any problem in NP. NP-hard problems, in magenta on the map, are at least as hard but need not be in NP. NP-hard is not a proof that no fast method exists. It means a fast method would solve all of NP.",
           collapse: "If a fast method were found for any NP-complete problem, every problem in NP would have one, and P would equal NP.",
         },
       },
@@ -102,7 +103,7 @@ export default {
           label: "P = NP",
           hint: "what if?",
           title: "P = NP world.",
-          text: "Checking and finding would cost the same: every problem in NP, the NP-complete ones included, would have a polynomial-time algorithm, and public-key schemes such as RSA would be at risk. Chess, Go and the halting problem would stay out of reach.",
+          text: "Finding would be fast whenever checking is: every problem in NP, the NP-complete ones included, would have a polynomial-time algorithm, and public-key schemes such as RSA would be at risk. The optimization versions of the traveling salesman and vehicle routing would become polynomial too. Chess, Go and the halting problem would stay out of reach.",
         },
       },
       legend: {
@@ -113,7 +114,7 @@ export default {
         nph: { title: "NP-hard", text: "at least as hard as all of NP. May not even be in NP." },
       },
       notes: {
-        decision: "Each problem appears in its decision version (a yes or no answer) unless its name says optimal or optimization. Costs are for the worst case. A cost marked Classical is a standard or landmark algorithm that later work may have beaten. The gray zone exists only if P ≠ NP: Ladner (1975) proved that in that case NP contains problems that are neither in P nor NP-complete.",
+        decision: "Each problem is placed by its yes-or-no version, unless its name says optimal or optimization; the question shown may be the everyday form. Costs are for the worst case, and a few belong to randomized algorithms, which use random choices and are fast in expectation or with high probability. A cost marked Classical is a standard or landmark algorithm that later work may have beaten. The gray zone holds problems not known to be in P or NP-complete. The problems drawn there are only candidates: Ladner (1975) proved that if P ≠ NP, such in-between problems exist.",
         arrows: "The arrows show only some of the known reductions, each one cited. A problem with no arrow is not necessarily unrelated to the others.",
         dot: "A blue dot on an icon marks a problem that moved to another region of the map when a better algorithm or a proof appeared.",
       },
@@ -146,11 +147,11 @@ export default {
       reducesTo: "It reduces to",
       twin: "Twin across the border",
       arrowNote: "An arrow A → B is a reduction: a fast algorithm for B would give a fast algorithm for A.",
-      sources: "Sources",
+      sources: "References",
       claim: { cls: "Class", bound: "Cost", fact: "Fact" },
     },
     views: {
-      sources: "Sources",
+      sources: "References",
       back: "← Back to the map",
       map: { title: "The map of hardness" },
       growth: {
@@ -196,7 +197,7 @@ export default {
       },
       check: {
         title: "Checking versus finding",
-        intro: "Pick a problem. Checking an answer someone hands you is quick. Finding one yourself is where the difficulty sits.",
+        intro: "Pick a problem. For many problems, checking an answer is quick while finding one can be far harder.",
         cases: "Choose a problem",
         edges: "Roads",
         distances: "Distances",
@@ -212,6 +213,7 @@ export default {
         stepsLabel: "Steps to check",
         candidatesLabel: "Candidates to try",
         testedLabel: "Tested",
+        solveStepsLabel: "Steps",
         bruteForce: "Search by brute force",
         solve: "Solve with the efficient method",
         unchecked: "Not checked yet.",
@@ -255,7 +257,7 @@ export default {
       findTypical: "Easy on typical cases",
       findHard: "Hard even on typical cases",
       gates: { neq: "P ≠ NP", average: "Hard typical cases", oneWay: "One-way functions", publicKey: "Public key" },
-      voidNote: "No world here: keeping a secret takes a problem that is hard to solve.",
+      voidNote: "No world here: a code with a short key needs problems that are hard even on typical cases.",
       pathNote: "Each step along the line adds one more thing that has to be hard.",
       pollsTitle: "What theorists polled expect",
       pollRow: "{neq} of {total} said P ≠ NP, {eq} said P = NP",
@@ -272,7 +274,7 @@ export default {
     np: "NP",
     gray: "Gray zone of NP",
     npc: "NP-complete",
-    nph: "NP-hard, outside NP",
+    nph: "NP-hard, not known to be in NP",
     undecidable: "Undecidable",
   },
 };

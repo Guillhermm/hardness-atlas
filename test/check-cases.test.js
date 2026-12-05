@@ -262,7 +262,7 @@ test("every result key a case can emit has copy in every language", () => {
 test("numbers written into the English copy are the ones the code backs", () => {
   const allowed = new Map([
     ["subset-sum", ["1.15", "36"]],
-    ["factoring", ["2", "3", "4", "1"]],
+    ["factoring", ["2", "3", "4", "1", "10", "3.16"]],
     ["two-coloring", ["1", "2"]],
     ["halting", ["0", "1", "4", "6", "8", "2", "1936"]],
   ]);
@@ -273,6 +273,7 @@ test("numbers written into the English copy are the ones the code backs", () => 
     }
   }
   assert.equal(TextForCheck.halting.includes("4, 6, 8"), true);
+  assert.equal(Math.sqrt(10).toFixed(2), "3.16");
   assert.equal(runGoldbachSearch(3).lastTested, 8);
   assert.ok(translate("en", "cases.halting.note").includes("1936"));
   assert.ok(translate("en", "cases.two-coloring.certificate").includes("color 1") && translate("en", "cases.two-coloring.certificate").includes("color 2"));
