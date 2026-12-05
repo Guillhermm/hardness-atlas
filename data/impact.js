@@ -15,7 +15,7 @@ export const CLAIMS = Object.freeze({
   "impact-crypto-break": ["aaronson2016", "cook2000", "fortnow2009"],
   "impact-owf-dead": ["aaronson2016", "impagliazzo1995"],
   "impact-otp": ["aaronson2016"],
-  "impact-optimization": ["fortnow2009", "impagliazzo1995", "aaronson2016", "cook2000", "holland2017"],
+  "impact-optimization": ["fortnow2009", "aaronson2016", "cook2000", "holland2017"],
   "impact-vrp": ["fortnow2009", "lenstra1981", "dantzig1959"],
   "impact-protein": ["berger1998", "lathrop1994", "fortnow2009"],
   "impact-proofs": ["hartmanis1989", "cook2000", "fortnow2009", "aaronson2016"],
@@ -23,7 +23,7 @@ export const CLAIMS = Object.freeze({
   "impact-learning": ["fortnow2009", "impagliazzo1995", "pitt1988", "aaronson2016"],
   "impact-creativity": ["aaronson2006", "aaronson2016", "cook2000"],
   "impact-galactic": ["lipton2010", "aaronson2016"],
-  "impact-not-practical": ["fortnow2009", "impagliazzo1995", "aaronson2016", "cook2000"],
+  "impact-not-practical": ["fortnow2009", "aaronson2016", "cook2000"],
   "impact-nonconstructive": ["aaronson2016", "cook2000", "knuth2014"],
   "impact-knuth": ["knuth2014", "aaronson2016"],
   "impact-pne-practice": ["aaronson2016", "fortnow2009", "holland2017"],
@@ -33,7 +33,7 @@ export const CLAIMS = Object.freeze({
   "impact-poll-2002": ["gasarch2002", "gasarch2012"],
   "impact-poll-2012": ["gasarch2012"],
   "impact-poll-2019": ["gasarch2019"],
-  "impact-poll-caveat": ["gasarch2002", "gasarch2012"],
+  "impact-poll-caveat": ["gasarch2002", "gasarch2012", "gasarch2019"],
   "impact-num-ups": ["holland2017"],
   "impact-num-https": ["thompson2025", "aaronson2016"],
   "impact-num-cook": ["cook2000"],
@@ -47,7 +47,7 @@ export const TODAY = Object.freeze([["introGap", "about-stakes"], ["introClay", 
 
 export const SCENES = Object.freeze({
   crypto: {
-    today: [["cryptoToday", "about-stakes"]],
+    today: [["cryptoToday", "impact-crypto-break"]],
     eq: [["cryptoBreak", "impact-crypto-break"]],
     neq: [["cryptoNeq", "impact-pne-crypto"]],
     more: {
@@ -79,7 +79,7 @@ export const SCENES = Object.freeze({
   learning: {
     today: [["learningPitt", "impact-learning"]],
     eq: [["learningEq", "impact-learning"]],
-    neq: [["learningNeq", "impact-pne-practice"]],
+    neq: [["learningNeq", "impact-learning"]],
     more: {
       today: [["learningPittMore", "impact-learning"]],
       eq: [["learningEmpirical", "impact-learning"]],

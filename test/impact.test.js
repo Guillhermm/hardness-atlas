@@ -35,7 +35,7 @@ test("Impact is one route with a section, a renderer and a nav item; the two dra
   assert.match(html, /<section id="view-impact"/);
   assert.match(html, /href="#impact" data-nav="impact"><i aria-hidden="true">05<\/i>/);
   assert.doesNotMatch(html, /impact-[ab]/);
-  assert.match(read("js/main.js"), /impact }/);
+  assert.match(read("js/main.js"), /impact: \(\) => import\("\.\/views\/impact\.js"\)/);
   assert.doesNotMatch(read("js/main.js"), /impact-[ab]|NAV_OF/);
   for (const code of LANGUAGES) {
     assert.ok(translate(code, "ui.nav.impact"));

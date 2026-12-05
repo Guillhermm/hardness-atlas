@@ -2,7 +2,7 @@
 const timeline = [
   { id: 'konigsberg-1735', year: 1735, sources: ['euler1741'] },
   { id: 'halting-1936', year: 1936, sources: ['turing1936'] },
-  { id: 'spanning-tree-flow-1956', year: 1956, sources: ['kruskal1956', 'ford1956', 'edmonds1972'] },
+  { id: 'spanning-tree-flow-1956', year: 1956, sources: ['kruskal1956', 'ford1956'] },
   { id: 'dijkstra-1959', year: 1959, sources: ['dijkstra1959'] },
   { id: 'held-karp-1962', year: 1962, sources: ['held1962', 'bellman1962', 'stoian2024'] },
   { id: 'cobham-edmonds-1965', year: 1965, major: true, sources: ['cobham1965', 'edmonds1965'] },

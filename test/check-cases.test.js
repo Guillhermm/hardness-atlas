@@ -261,7 +261,9 @@ test("every result key a case can emit has copy in every language", () => {
 
 test("numbers written into the English copy are the ones the code backs", () => {
   const allowed = new Map([
-    ["subset-sum", ["1.15", "36"]],
+    ["subset-sum", ["1.15", "36", "1972"]],
+    ["three-sat", ["1971", "1972"]],
+    ["hamiltonian-cycle", ["1972"]],
     ["factoring", ["2", "3", "4", "1", "10", "3.16"]],
     ["two-coloring", ["1", "2"]],
     ["halting", ["0", "1", "4", "6", "8", "2", "1936"]],

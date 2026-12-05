@@ -102,8 +102,8 @@ export const createSettings = (options) => {
         h("span", { class: "opt-code" }, b.label),
         h("span", {}, options.nameOf(b.code)),
       ], (code) => {
-        options.setLanguage(code);
-        redraw(`[data-group="language"] [aria-checked="true"]`);
+        // setLanguage may be async (the catalog loads on first use); redraw once the new language is in.
+        Promise.resolve(options.setLanguage(code)).then(() => redraw(`[data-group="language"] [aria-checked="true"]`));
       }))),
       group("set-theme", t("ui.settings.theme"), "theme", THEMES.map((value) => radio(value, value === theme, t(`ui.settings.themes.${value}`), (picked) => options.setTheme(picked), null)), true),
     ];

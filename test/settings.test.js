@@ -89,13 +89,13 @@ test("the gear is a dialog trigger and the stacked language buttons are gone", (
   assert.match(html, /id="settings"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"/);
   assert.match(html, /id="settings"[^>]*aria-label=/);
   assert.doesNotMatch(html, /id="languages"/);
-  assert.doesNotMatch(html, /twins/);
+  assert.doesNotMatch(html.replace(/<link rel="modulepreload"[^>]*>/g, ""), /twins/);
 });
 
 test("main applies the theme before anything else runs", () => {
   const main = read("js/main.js");
   const body = main.slice(main.lastIndexOf("\nimport"));
-  const statements = body.split("\n").filter((line) => line && !line.startsWith("import") && !line.startsWith("const RENDERERS") && !/^const (\$|storage|prefs) /.test(line));
+  const statements = body.split("\n").filter((line) => line && !line.startsWith("import") && !line.startsWith("//") && !line.startsWith("const RENDERERS") && !/^( |\};)/.test(line) && !/^const (\$|storage|prefs) /.test(line));
   assert.match(statements[0], /^applyTheme\(document, prefs\.theme\)/);
 });
 

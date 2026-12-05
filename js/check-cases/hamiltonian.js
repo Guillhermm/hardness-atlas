@@ -15,7 +15,7 @@ const solved = runSearch(search);
 export default {
   id: "hamiltonian-cycle",
   problemId: "hamiltonian-cycle",
-  sources: ["karp1972", "hamilton1857"],
+  sources: ["karp1972"],
   display: { type: "graph", nodes, edges: EDGES },
   input: { mode: "order", items: nodes.map((n) => ({ label: n.label })) },
   facts: { vertices: N, edges: EDGES.length, orderings: search.total, cycles: solved.found / 2 },

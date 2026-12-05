@@ -1,4 +1,4 @@
-import { FALLBACK_LANGUAGE, LANGUAGES, languageName, loadLocale, pickLanguage, translateOr } from "./i18n.js";
+import { FALLBACK_LANGUAGE, LANGUAGES, ensureLocale, languageName, pickLanguage, translateOr } from "./i18n.js";
 import { createAbout } from "./about.js";
 import { enhanceDisclosures } from "./disclosure.js";
 import { createMenu } from "./menu.js";
@@ -7,13 +7,15 @@ import { START_VIEW, VIEWS, parseHash } from "./router.js";
 import { requestTwins } from "./selection.js";
 import { DARK_QUERY, applyTheme, createSettings, watchSystemTheme } from "./settings.js";
 import { documentTitle } from "./shell.js";
-import * as check from "./views/check.js";
-import * as growth from "./views/growth.js";
-import * as historyView from "./views/history.js";
-import * as impact from "./views/impact.js";
-import * as map from "./views/map.js";
 
-const RENDERERS = { map, growth, check, history: historyView, impact };
+// Views load on demand: the start view's modules are preloaded from index.html, the rest arrive when visited.
+const RENDERERS = {
+  map: () => import("./views/map.js"),
+  growth: () => import("./views/growth.js"),
+  check: () => import("./views/check.js"),
+  history: () => import("./views/history.js"),
+  impact: () => import("./views/impact.js"),
+};
 
 const $ = (id) => document.getElementById(id);
 const storage = browserStorage();
@@ -32,10 +34,20 @@ const applyStatic = () => {
 };
 
 // `moved` is true when the view changed, so a language switch re-renders in place without jumping to the top.
-const renderView = ({ moved = true } = {}) => {
+let renderSeq = 0;
+const renderView = async ({ moved = true } = {}) => {
   const { view, known, twins } = parseHash(location.hash);
   if (twins) requestTwins();
   if (twins || (!known && location.hash && location.hash !== "#")) globalThis.history.replaceState(null, "", `#${START_VIEW}`);
+  const seq = ++renderSeq;
+  let renderer;
+  try {
+    renderer = await RENDERERS[view]();
+  } catch (error) {
+    console.error(`View ${view} failed to load`, error);
+    return;
+  }
+  if (seq !== renderSeq) return;
   const changed = view !== currentView;
   currentView = view;
   for (const name of VIEWS) {
@@ -43,7 +55,7 @@ const renderView = ({ moved = true } = {}) => {
     section.hidden = name !== view;
     if (name !== view) continue;
     section.replaceChildren();
-    RENDERERS[name].render(section, { lang, t, prefs, savePrefs: () => savePreferences(storage, prefs) });
+    renderer.render(section, { lang, t, prefs, savePrefs: () => savePreferences(storage, prefs) });
   }
   document.title = documentTitle(view, t);
   for (const link of document.querySelectorAll("[data-nav]")) {
@@ -62,8 +74,15 @@ const renderView = ({ moved = true } = {}) => {
   }
 };
 
-const setLanguage = (code) => {
+const setLanguage = async (code) => {
   if (!LANGUAGES.includes(code) || code === lang) return;
+  try {
+    await ensureLocale(code);
+  } catch (error) {
+    console.error(`Locale ${code} failed`, error);
+    return;
+  }
+  if (code === lang) return;
   lang = code;
   prefs.language = lang;
   savePreferences(storage, prefs);
@@ -95,11 +114,17 @@ createSettings({
 watchSystemTheme(globalThis.matchMedia?.(DARK_QUERY), () => prefs.theme ?? "system", (dark) => applyTheme(document, prefs.theme, dark));
 
 const boot = async () => {
-  await Promise.all(LANGUAGES.map((code) => loadLocale(code).catch((error) => console.error(`Locale ${code} failed`, error))));
   lang = pickLanguage({
     stored: prefs.language,
     navigatorLanguages: navigator.languages?.length ? navigator.languages : [navigator.language],
   });
+  try {
+    await ensureLocale(lang);
+  } catch (error) {
+    console.error(`Locale ${lang} failed`, error);
+    lang = FALLBACK_LANGUAGE;
+    await ensureLocale(lang).catch((e) => console.error(`Locale ${lang} failed`, e));
+  }
   applyStatic();
   addEventListener("hashchange", () => renderView());
   renderView({ moved: false });

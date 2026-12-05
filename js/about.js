@@ -4,7 +4,7 @@ import { createCites } from "./cite.js";
 import { sourceLine } from "./views/plate.js";
 
 export const ABOUT_SECTIONS = ["p", "np", "question", "stakes", "atlas"];
-export const ABOUT_SOURCES = ["cook1971", "levin1973", "clay2000", "diffie1976"];
+export const ABOUT_SOURCES = ["cook1971", "levin1973", "clay2000", "cook2000", "gasarch2019"];
 
 // The question the whole atlas is about, behind the info button next to the gear.
 export const aboutBody = (t) => {

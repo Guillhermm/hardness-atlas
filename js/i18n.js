@@ -9,20 +9,36 @@ export const registerLocale = (code, part) => {
   CATALOGS[code] = { ...CATALOGS[code], ...part };
 };
 
+// Native names, so the language list can show every option before its catalog is loaded.
+const NAMES = Object.freeze({ en: "English", pt: "Português", es: "Español" });
+
 export const loadLocale = async (code) => {
   if (!LANGUAGES.includes(code)) throw new Error(`Unknown language: ${code}`);
-  const ui = await import(`../locales/${code}/ui.js`);
-  registerLocale(code, ui.default);
-  try {
-    const content = await import(`../locales/${code}/content.js`);
-    registerLocale(code, content.default);
-  } catch (error) {
+  const [ui, content] = await Promise.all([
+    import(`../locales/${code}/ui.js`),
     // A missing content file must not stop the page; those keys fall back to English.
-    console.warn(`No content for ${code}`, error);
-  }
+    import(`../locales/${code}/content.js`).catch((error) => {
+      console.warn(`No content for ${code}`, error);
+      return null;
+    }),
+  ]);
+  registerLocale(code, ui.default);
+  if (content) registerLocale(code, content.default);
 };
 
-export const languageName = (code) => CATALOGS[code]?.meta?.name ?? code;
+const LOADS = new Map();
+
+// Loads a language once; a failed load is forgotten so a later switch can retry.
+export const ensureLocale = (code) => {
+  if (!LOADS.has(code)) {
+    const load = loadLocale(code);
+    LOADS.set(code, load);
+    load.catch(() => LOADS.delete(code));
+  }
+  return LOADS.get(code);
+};
+
+export const languageName = (code) => NAMES[code] ?? code;
 
 const walk = (tree, key) => {
   let node = tree;
