@@ -8,7 +8,7 @@ const search = { total: LIMIT - 1, score: (i) => (N % (i + 2) === 0 ? 0 : null) 
 export default {
   id: "factoring",
   problemId: "factoring",
-  sources: ["lenstra1993", "pratt1975"],
+  sources: ["lenstra1993", "pratt1975", "aaronson2016"],
   display: { type: "number", value: N },
   input: { mode: "fields", fields: [{ min: 2, max: N }, { min: 2, max: N }] },
   facts: { n: N, limit: LIMIT, candidates: search.total, p: P, q: Q },

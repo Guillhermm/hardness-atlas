@@ -382,7 +382,7 @@ export default {
       findIntro: 'The plain method divides by 2, 3, 4 and so on up to the square root of {n}: {candidates} divisors to try. The input size is the number of digits of {n}, and each extra digit multiplies that count by about 3 (the square root of 10 is about 3.16).',
       found: 'Trial division tested {tests} divisors and found {factor}. So {n} = {factor} × {other}.',
       field: 'All {candidates} numbers you could try as a divisor of {n}, one dot each.',
-      note: 'Factoring sits in the gray zone. Checking an answer is fast, so it is in NP, but whether it is in P is unresolved.{cite:pratt1975} No polynomial-time algorithm is known on an ordinary computer,{cite:lenstra1993} and it has not been shown to be NP-complete either.',
+      note: 'Factoring sits in the gray zone. Checking an answer is fast, so it is in NP, but whether it is in P is unresolved.{cite:pratt1975} No polynomial-time algorithm is known on an ordinary computer,{cite:lenstra1993} and it has not been shown to be NP-complete either.{cite:aaronson2016}',
     },
     'tsp-optimal': {
       chip: 'Shortest tour',

@@ -382,7 +382,7 @@ export default {
       findIntro: 'O método simples divide por 2, 3, 4 e assim por diante até a raiz quadrada de {n}: {candidates} divisores a tentar. O tamanho da entrada é o número de dígitos de {n}, e cada dígito a mais multiplica essa contagem por cerca de 3 (a raiz quadrada de 10 é cerca de 3,16).',
       found: 'A divisão por tentativa testou {tests} divisores e encontrou {factor}. Logo {n} = {factor} × {other}.',
       field: 'Todos os {candidates} números que você poderia testar como divisor de {n}, um ponto cada.',
-      note: 'A fatoração fica na zona cinzenta. Conferir uma resposta é rápido, então está em NP, mas se está em P é uma questão em aberto.{cite:pratt1975} Não se conhece algoritmo polinomial num computador comum,{cite:lenstra1993} e também não se mostrou que seja NP-completo.',
+      note: 'A fatoração fica na zona cinzenta. Conferir uma resposta é rápido, então está em NP, mas se está em P é uma questão em aberto.{cite:pratt1975} Não se conhece algoritmo polinomial num computador comum,{cite:lenstra1993} e também não se mostrou que seja NP-completo.{cite:aaronson2016}',
     },
     'tsp-optimal': {
       chip: 'Rota mais curta',

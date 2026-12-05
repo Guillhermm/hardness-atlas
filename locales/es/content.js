@@ -382,7 +382,7 @@ export default {
       findIntro: 'El método simple divide entre 2, 3, 4 y así hasta la raíz cuadrada de {n}: {candidates} divisores que probar. El tamaño de la entrada es el número de dígitos de {n}, y cada dígito más multiplica esa cuenta por cerca de 3 (la raíz cuadrada de 10 es cerca de 3,16).',
       found: 'La división por tanteo probó {tests} divisores y encontró {factor}. Por tanto {n} = {factor} × {other}.',
       field: 'Todos los {candidates} números que podrías probar como divisor de {n}, un punto cada uno.',
-      note: 'La factorización está en la zona gris. Comprobar una respuesta es rápido, así que está en NP, pero si está en P es una cuestión abierta.{cite:pratt1975} No se conoce un algoritmo polinomial en una computadora común,{cite:lenstra1993} y tampoco se ha demostrado que sea NP-completo.',
+      note: 'La factorización está en la zona gris. Comprobar una respuesta es rápido, así que está en NP, pero si está en P es una cuestión abierta.{cite:pratt1975} No se conoce un algoritmo polinomial en una computadora común,{cite:lenstra1993} y tampoco se ha demostrado que sea NP-completo.{cite:aaronson2016}',
     },
     'tsp-optimal': {
       chip: 'Ruta más corta',
