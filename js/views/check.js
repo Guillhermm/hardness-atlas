@@ -91,9 +91,21 @@ export const render = (root, ctx) => {
     host.replaceChildren(c.kind === "demo" ? haltingCard(c) : verifyCard(c));
   };
 
-  const heading = (c) => h("header", { class: "case-head" },
-    h("h3", { id: "case-title" }, t(`problems.${c.problemId}.name`)),
-    h("span", { class: `class-tag ${classKeyOf(c)}` }, c.kind === "demo" ? `${t(`classes.${classKeyOf(c)}`)} · ${t("ui.views.check.demoTag")}` : t(`classes.${classKeyOf(c)}`)));
+  // The chip already names the problem; its formal name only adds something when the chip says it differently.
+  // A drawing goes in `side`, beside the text on wide screens, so the two halves stay near the top.
+  const brief = (c, text = [], side = null) => {
+    const name = t(`problems.${c.problemId}.name`);
+    const chip = t(`cases.${c.id}.chip`);
+    const cls = classKeyOf(c);
+    return h("header", { class: side ? "brief has-side" : "brief" },
+      h("div", { class: "brief-text" },
+        h("p", { class: "brief-tags" },
+          h("span", { class: `class-tag ${cls}` }, c.kind === "demo" ? `${t(`classes.${cls}`)} · ${t("ui.views.check.demoTag")}` : t(`classes.${cls}`)),
+          name.toLowerCase().includes(chip.toLowerCase()) ? null : h("span", { class: "brief-name" }, name)),
+        h("p", { class: "q-line" }, copy(c, "question")),
+        ...text),
+      side);
+  };
 
   const stat = (label, value) => h("div", { class: "stat" }, h("span", {}, label), value);
 
@@ -101,9 +113,8 @@ export const render = (root, ctx) => {
     const d = c.display;
     const label = copy(c, "instance");
     let visual = null;
-    if (d.type === "numbers") visual = stat(t("ui.views.check.target"), h("b", {}, nf(d.target)));
+    let side = null;
     if (d.type === "clauses") visual = h("ul", { class: "clauses mono" }, d.clauses.map((text) => h("li", {}, text)));
-    if (d.type === "number") visual = h("b", { class: "big-number" }, nf(d.value));
     if (d.type === "graph") {
       const edgeText = d.edges.map(([a, b]) => `${d.nodes[a].label}-${d.nodes[b].label}`).join(", ");
       const mode = c.input.mode;
@@ -117,7 +128,7 @@ export const render = (root, ctx) => {
       }));
       draw();
       certificate.watch(draw);
-      visual = h("div", { class: "g-wrap" }, svgHost, h("p", { class: "edge-list" }, `${t("ui.views.check.edges")}: ${edgeText}`));
+      side = h("div", { class: "g-wrap" }, svgHost);
     }
     if (d.type === "cities") {
       const svgHost = h("div", { class: "g-host" });
@@ -128,12 +139,9 @@ export const render = (root, ctx) => {
       const table = h("table", { class: "dist-table" },
         h("thead", {}, h("tr", {}, h("td", {}), letters.map((l) => h("th", { scope: "col" }, l)))),
         h("tbody", {}, d.nodes.map((n, i) => h("tr", {}, h("th", { scope: "row" }, n.label), d.nodes.map((_, j) => h("td", {}, i === j ? "" : String(d.distance(i, j))))))));
-      visual = h("div", { class: "g-wrap" }, svgHost, h("details", { class: "dist" }, h("summary", {}, t("ui.views.check.distances")), table));
+      side = h("div", { class: "g-wrap" }, svgHost, h("details", { class: "dist" }, h("summary", {}, t("ui.views.check.distances")), table));
     }
-    return h("div", { class: "instance" },
-      h("p", { class: "eyebrow" }, t("ui.views.check.instance")),
-      h("p", {}, label),
-      visual);
+    return [[h("p", { class: "brief-instance" }, label), visual], side];
   };
 
   const verifyCard = (c) => {
@@ -328,10 +336,9 @@ export const render = (root, ctx) => {
       if (stage === st) st.setSpec(spec, { animate: !prefersReducedMotion() });
     });
 
-    return h("section", { class: "case-card", "aria-labelledby": "case-title" },
-      heading(c),
-      instanceBlock(c, certificate),
-      h("div", { class: "question" }, h("p", { class: "eyebrow" }, t("ui.views.check.questionLabel")), h("p", { class: "q-line" }, copy(c, "question"))),
+    // Both halves fill the same seven rows (title, hint, lead, work, buttons, status, counts) so they line up.
+    return h("section", { class: "case-card", "aria-label": t(`problems.${c.problemId}.name`) },
+      brief(c, ...instanceBlock(c, certificate)),
       h("div", { class: "halves" },
         h("div", { class: "half" },
           h("h4", {}, t("ui.views.check.checkTitle")),
@@ -340,14 +347,15 @@ export const render = (root, ctx) => {
           controls,
           h("div", { class: "demo-row btn-row" }, verifyBtn, fillBtn, clearBtn),
           statusEl,
-          stat(t("ui.views.check.stepsLabel"), stepsEl)),
+          h("div", { class: "demo-row half-stats" }, stat(t("ui.views.check.stepsLabel"), stepsEl))),
         h("div", { class: "half" },
           h("h4", {}, t("ui.views.check.findTitle")),
           h("p", { class: "case-hint" }, t("ui.views.check.findHint")),
           h("p", {}, copy(c, "findIntro")),
-          h("div", { class: "demo-row" }, stat(t("ui.views.check.candidatesLabel"), h("b", {}, nf(candidates))), stat(t("ui.views.check.testedLabel"), testedEl)),
+          h("div", { class: "half-gap" }),
           h("div", { class: "demo-row btn-row" }, findBtn),
-          findStatus)),
+          findStatus,
+          h("div", { class: "demo-row half-stats" }, stat(t("ui.views.check.candidatesLabel"), h("b", {}, nf(candidates))), stat(t("ui.views.check.testedLabel"), testedEl)))),
       st.el,
       h("p", { class: "scale-note" }, copy(c, "note")),
       sourceLine(ctx, c.sources));
@@ -385,19 +393,16 @@ export const render = (root, ctx) => {
       return h("div", { class: "half" },
         h("h4", {}, copy(c, `program${key}`)),
         h("code", { class: "case-code" }, copy(c, `code${key}`)),
-        key === "B" ? h("p", { class: "case-hint" }, copy(c, "aboutB")) : null,
-        h("label", { class: "case-field", for: `steps-${key}` }, h("span", {}, t("ui.views.check.stepsField")), input),
-        problem,
+        key === "B" ? h("p", { class: "case-hint" }, copy(c, "aboutB")) : h("div", { class: "half-gap" }),
+        h("div", { class: "case-field-wrap" }, h("label", { class: "case-field", for: `steps-${key}` }, h("span", {}, t("ui.views.check.stepsField")), input), problem),
         h("div", { class: "demo-row btn-row" }, go),
         status);
     };
     const row = svg("svg", { class: "hay-row", viewBox: "0 0 600 24", "aria-hidden": "true" },
       Array.from({ length: 40 }, (_, i) => svg("circle", { cx: 8 + i * 15, cy: 12, r: 2.6, class: "hay-row-dot", opacity: i < 24 ? 1 : Math.max(0.08, 1 - (i - 23) * 0.06) })));
-    return h("section", { class: "case-card", "aria-labelledby": "case-title" },
-      heading(c),
-      h("div", { class: "question" }, h("p", { class: "eyebrow" }, t("ui.views.check.questionLabel")), h("p", { class: "q-line" }, copy(c, "question"))),
-      h("p", {}, copy(c, "intro")),
-      h("div", { class: "halves" },
+    return h("section", { class: "case-card", "aria-label": t(`problems.${c.problemId}.name`) },
+      brief(c, [h("p", { class: "brief-instance" }, copy(c, "intro"))]),
+      h("div", { class: "halves programs" },
         program({ key: "A", run: runCountdown, resultKey: "resultA" }),
         program({ key: "B", run: runGoldbachSearch, resultKey: "resultB" })),
       h("section", { class: "hay hay-none", "aria-label": t("ui.hay.label") },

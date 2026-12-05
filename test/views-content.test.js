@@ -301,9 +301,8 @@ test("check: the field comes after the challenge and before the scale note and s
   const card = byClass(root, "case-card")[0];
   const order = card.children.map((el) => (el.attrs.class ?? "").split(" ")[0]);
   const at = (name) => order.indexOf(name);
-  assert.ok(at("case-head") < at("instance"));
-  assert.ok(at("instance") < at("question"));
-  assert.ok(at("question") < at("halves"));
+  assert.ok(at("brief") === 0);
+  assert.ok(at("brief") < at("halves"));
   assert.ok(at("halves") < at("hay"));
   assert.ok(at("hay") < at("scale-note"));
   assert.ok(at("scale-note") < at("sources"));
@@ -311,6 +310,44 @@ test("check: the field comes after the challenge and before the scale note and s
   const halting = byClass(root, "case-card")[0].children.map((el) => (el.attrs.class ?? "").split(" ")[0]);
   assert.ok(halting.indexOf("halves") < halting.indexOf("hay"), "the static row follows the challenge");
   byClass(root, "case-chip")[0].click();
+});
+
+test("check: the brief leads with the question and repeats neither the chip nor the instance", () => {
+  for (const lang of LANGUAGES) {
+    const root = mount(check, ctxFor(lang));
+    const chips = byClass(root, "case-chip");
+    for (let i = 0; i < chips.length; i++) {
+      chips[i].click();
+      const [brief] = byClass(root, "brief");
+      assert.equal(byClass(brief, "brief-text")[0].children[1].attrs.class, "q-line", `${lang} case ${i}`);
+      assert.equal(brief.find((el) => /^h\d$/.test(el.tag)).length, 0, `${lang} case ${i}: no title repeating the chip`);
+      const name = byClass(brief, "brief-name");
+      const chip = chips[i].textContent.toLowerCase();
+      if (name.length) assert.ok(!name[0].textContent.toLowerCase().includes(chip), `${lang} case ${i}`);
+      assert.equal(byClass(brief, "stat").length + byClass(brief, "big-number").length, 0, `${lang} case ${i}: no second copy of the target`);
+    }
+    chips[0].click();
+  }
+  const root = mount(check, ctxFor());
+  byClass(root, "case-chip")[5].click();
+  assert.equal(byClass(root, "brief-name")[0].textContent, "Traveling salesman (optimal tour)");
+  byClass(root, "case-chip")[6].click();
+  assert.equal(byClass(root, "brief-name").length, 0, "Halting problem adds nothing to the Halting chip");
+  byClass(root, "case-chip")[0].click();
+});
+
+test("check: both halves have the same number of rows, so the subgrid lines them up", () => {
+  const root = mount(check, ctxFor());
+  const chips = byClass(root, "case-chip");
+  for (let i = 0; i < chips.length; i++) {
+    chips[i].click();
+    const [halves] = byClass(root, "halves");
+    const [a, b] = halves.children;
+    const rows = halves.attrs.class.includes("programs") ? 6 : 7;
+    assert.equal(a.children.length, rows, `case ${i} left`);
+    assert.equal(b.children.length, rows, `case ${i} right`);
+  }
+  chips[0].click();
 });
 
 test("check: the field is a plain illustration with no controls and one sentence naming the case's candidates", () => {
