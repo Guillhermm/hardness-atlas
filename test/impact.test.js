@@ -7,7 +7,7 @@ import { parseHash } from "../js/router.js";
 import sources from "../data/sources.js";
 import {
   CATCH, CLAIMS, CLOSING, DOMAINS, MATRIX, NEQ, POLLS, POLL_NOTE, SCENES, STATES, TODAY, WORLDS,
-  scenePairs, sourcesOf, stateArt, worldRow,
+  scenePairs, sourcesOf, worldRow, worldSpot, GATES,
 } from "../data/impact.js";
 import { resolveSources } from "../js/panel.js";
 import { El, byClass, installDom } from "./fake-dom.js";
@@ -50,10 +50,20 @@ test("every world fixes a valid state for every domain, and the worlds step from
     assert.deepEqual(Object.keys(MATRIX[world]), [...DOMAINS], world);
     for (const d of DOMAINS) assert.ok(STATES[d].includes(MATRIX[world][d]), `${world}.${d}`);
   }
-  assert.ok(DOMAINS.every((d) => stateArt(d, MATRIX.algorithmica[d]) === "easy"));
-  assert.ok(DOMAINS.every((d) => stateArt(d, MATRIX.cryptomania[d]) === "hard"));
-  assert.equal(stateArt("crypto", "secret"), "hard");
-  assert.throws(() => stateArt("crypto", "nope"), /unknown state/);
+  for (const world of WORLDS) {
+    const index = (d) => STATES[d].indexOf(MATRIX[world][d]);
+    assert.ok(index("routes") === index("proofs") && index("proofs") === index("learning"), `${world}: finding moves as one axis`);
+  }
+});
+
+test("on the plane the worlds make one path, one step per hardness assumption, and the secret-without-hardness corner stays empty", () => {
+  const spots = WORLDS.map(worldSpot);
+  assert.deepEqual(spots, [{ find: 0, hide: 0 }, { find: 1, hide: 0 }, { find: 2, hide: 0 }, { find: 2, hide: 1 }, { find: 2, hide: 2 }]);
+  for (let i = 1; i < spots.length; i++) {
+    assert.equal(Math.abs(spots[i].find - spots[i - 1].find) + Math.abs(spots[i].hide - spots[i - 1].hide), 1, WORLDS[i]);
+  }
+  assert.equal(GATES.length, WORLDS.length - 1);
+  assert.ok(spots.every((s) => s.hide === 0 || s.find === 2), "a secret only where finding is hard");
 });
 
 test("every claim row resolves to real sources, and none is a do-not-claim row", () => {
@@ -246,10 +256,12 @@ test("the world selector is a tablist: arrows move and select, Home and End jump
   assert.equal(selected(), 4);
   tabs[2].click();
   assert.equal(selected(), 2);
-  const tiles = root.find((el) => el.tag === "article" && (el.attrs.class ?? "") === "imp-tile");
-  assert.deepEqual(tiles.map((t) => t.attrs["data-state"]), ["broken", "hard", "hard", "hard"]);
-  const claimIds = new Set(tiles.flatMap((t) => t.find((el) => "data-claim" in el.attrs).map((el) => el.attrs["data-claim"])));
-  assert.deepEqual([...claimIds], ["impact-pessiland"]);
+  const on = (cls) => byClass(root, cls).map((el) => el.classList.contains("on"));
+  assert.deepEqual(on("imp-leg"), [true, true, false, false], "the path is lit up to Pessiland");
+  assert.deepEqual(on("imp-gate"), [true, true, false, false], "P ≠ NP and hard typical cases hold there, nothing more");
+  const panelClaims = new Set(panel().find((el) => "data-claim" in el.attrs).map((el) => el.attrs["data-claim"]));
+  assert.deepEqual([...panelClaims], ["impact-pessiland"]);
+  assert.equal(root.find((el) => (el.attrs.class ?? "").split(" ").includes("imp-tile")).length, 0, "no second copy of the scene drawings");
 });
 
 const words = (text) => text.trim().split(/\s+/).length;

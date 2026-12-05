@@ -131,11 +131,10 @@ export const STATES = Object.freeze({
   learning: ["smallest", "typical", "hard"],
 });
 
-export const stateArt = (domain, state) => {
-  if (["secret", "public", "hard"].includes(state)) return "hard";
-  if (!STATES[domain].includes(state)) throw new Error(`unknown state ${state} for ${domain}`);
-  return "easy";
-};
+// Where a world sits on the worlds plane: how hard finding answers is (routes, proofs and learning move together)
+// and which secrets can be kept (locks). Each step from one world to the next adds one hardness assumption.
+export const worldSpot = (world) => ({ find: STATES.routes.indexOf(MATRIX[world].routes), hide: STATES.crypto.indexOf(MATRIX[world].crypto) });
+export const GATES = Object.freeze(["neq", "average", "oneWay", "publicKey"]);
 
 export const worldRow = (world) => `impact-${world}`;
 
