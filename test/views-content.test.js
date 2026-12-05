@@ -132,15 +132,15 @@ test("check: the chip row lists every case and picking one swaps the card", () =
   chips[0].click();
 });
 
-test("check: fill an answer, verify, and the result is announced with its step count", () => {
+test("check: fill an answer, check it, and the result is announced with its step count", () => {
   const root = mount(check, ctxFor());
   byText(root, "Fill in an answer").click();
-  byText(root, "Verify").click();
+  byText(root, "Check answer").click();
   const status = byClass(root, "status")[0];
   assert.match(status.textContent, /^Correct\. 3 numbers took 2 additions to check\.$/);
   byText(root, "Clear").click();
-  assert.equal(status.textContent, "Not verified yet.");
-  byText(root, "Verify").click();
+  assert.equal(status.textContent, "Not checked yet.");
+  byText(root, "Check answer").click();
   assert.equal(status.textContent, "Tap numbers to build a group first.");
 });
 
@@ -178,7 +178,7 @@ test("check: the Shortest tour result never celebrates and says it is not proof 
   const root = mount(check, ctxFor());
   byClass(root, "case-chip")[5].click();
   byText(root, "Fill in an answer").click();
-  byText(root, "Verify").click();
+  byText(root, "Check answer").click();
   const status = byClass(root, "status")[0];
   assert.match(status.textContent, /does not show that it is the shortest/);
   assert.equal(status.attrs.class, "status");
@@ -389,30 +389,30 @@ test("check: every case with a field names its own candidates in each language",
   assert.ok(Object.keys(sentences).length === 6);
 });
 
-test("check: the field does not fill or verify anything on load", () => {
+test("check: the field does not fill or check anything on load", () => {
   byText(mount(check, ctxFor()), "Clear").click();
   const root = mount(check, ctxFor());
-  assert.equal(byClass(root, "status")[0].textContent, "Not verified yet.");
+  assert.equal(byClass(root, "status")[0].textContent, "Not checked yet.");
   assert.equal(byClass(root, "hay-status")[0].textContent, "Check an answer or start the search above.");
   assert.equal(root.find((el) => el.attrs["aria-pressed"] === "true" && el.attrs.class === "num").length, 0);
   assert.equal(byClass(root, "hay-plate").filter((el) => !el.hidden).length, 0);
 });
 
-test("check: the status line follows verify, a rejected answer, the search and clear", () => {
+test("check: the status line follows a check, a rejected answer, the search and clear", () => {
   const root = mount(check, ctxFor());
   const status = () => byClass(root, "hay-status")[0].textContent;
   byText(root, "Clear").click();
-  byText(root, "Verify").click();
+  byText(root, "Check answer").click();
   assert.equal(status(), "Check an answer or start the search above.", "nothing picked touches no dot");
   byText(root, "Fill in an answer").click();
   assert.equal(status(), "Check an answer or start the search above.", "filling alone does not check");
-  byText(root, "Verify").click();
+  byText(root, "Check answer").click();
   assert.match(status(), /^Checking touched 1 (dot of 4,096|of 4,096 answers)\.$/);
   byText(root, "Clear").click();
   const [first, second] = root.find((el) => el.tag === "button" && el.attrs.class === "num");
   first.click();
   second.click();
-  byText(root, "Verify").click();
+  byText(root, "Check answer").click();
   assert.match(status(), /^Checking touched 1 (dot of 4,096|of 4,096 answers) and rejected it\.$/);
   byText(root, "Search by brute force").click();
   assert.match(status(), /^Searched 4,096 of 4,096 (dots|answers)\. The lit dots are answers\.$/);

@@ -5,14 +5,10 @@ export const documentTitle = (view, t) => `${t(`ui.views.${view}.title`)} | ${t(
 // but not after "Got it" or on later visits. The caller marks introSeen when it first renders.
 export const introVisible = (prefs, state) => !state.dismissed && (!prefs.introSeen || state.shown);
 
-export const languageButtons = ({ languages, current, reviewed, nameOf, suffix }) =>
-  languages.map((code) => {
-    const isReviewed = reviewed(code);
-    return {
-      code,
-      label: code.toUpperCase(),
-      pressed: code === current,
-      reviewed: isReviewed,
-      name: isReviewed ? `${code.toUpperCase()}, ${nameOf(code)}` : `${code.toUpperCase()}, ${nameOf(code)} (${suffix})`,
-    };
-  });
+export const languageButtons = ({ languages, current, nameOf }) =>
+  languages.map((code) => ({
+    code,
+    label: code.toUpperCase(),
+    pressed: code === current,
+    name: `${code.toUpperCase()}, ${nameOf(code)}`,
+  }));

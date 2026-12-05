@@ -1,5 +1,5 @@
 export default {
-  meta: { name: "English", reviewed: true },
+  meta: { name: "English" },
   ui: {
     title: "Hardness Atlas · P vs NP",
     description: "An illustrated atlas of P vs NP: which problems computers solve fast, which they can only check fast, and why nobody knows if the two are the same.",
@@ -13,7 +13,6 @@ export default {
       impact: "Impact",
     },
     menu: { open: "Open menu", title: "Menu", close: "Close menu" },
-    language: { unreviewedSuffix: "translation not reviewed" },
     settings: {
       open: "Settings",
       title: "Settings",
@@ -207,7 +206,7 @@ export default {
         findTitle: "Find",
         findHint: "Nobody hands you anything. How much work is it to find an answer?",
         certificate: "Your certificate",
-        verify: "Verify",
+        verify: "Check answer",
         fill: "Fill in an answer",
         clear: "Clear",
         stepsLabel: "Steps to check",
@@ -215,7 +214,7 @@ export default {
         testedLabel: "Tested",
         bruteForce: "Search by brute force",
         solve: "Solve with the efficient method",
-        unchecked: "Not verified yet.",
+        unchecked: "Not checked yet.",
         position: "{label}, position {n}",
         colored: "{label}, color {n}",
         uncolored: "{label}, no color",

@@ -538,7 +538,6 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .opt[aria-checked="true"] { border-color: var(--ink); }
 .opt[aria-checked="true"]::before { background: var(--witness); border-color: var(--witness); }
 .opt-code { font: 600 0.78rem var(--f-mono); letter-spacing: 0.06em; min-width: 1.6rem; }
-.opt-draft { margin-left: auto; opacity: 0.8; font: 400 0.68rem var(--f-mono); }
 @media (max-width: 44rem) {
   .scrim { align-items: end; padding: 0; }
   .modal { width: 100%; padding-bottom: max(1.1rem, env(safe-area-inset-bottom, 0px)); }

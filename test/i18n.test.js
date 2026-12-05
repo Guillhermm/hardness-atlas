@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { VIEWS } from "../js/router.js";
-import { LANGUAGES, isReviewed, languageName, pickLanguage, registerLocale, translate, translateOr } from "../js/i18n.js";
+import { LANGUAGES, languageName, pickLanguage, registerLocale, translate, translateOr } from "../js/i18n.js";
 
 const catalogs = {};
 for (const code of LANGUAGES) {
@@ -20,11 +20,8 @@ const get = (tree, path) => path.split(".").reduce((node, part) => node[part], t
 const englishKeys = leaves(catalogs.en).sort();
 const englishContent = (await import("../locales/en/content.js")).default;
 
-test("English is first and reviewed; pt and es are marked unreviewed", () => {
+test("English is first; language names are native", () => {
   assert.deepEqual([...LANGUAGES], ["en", "pt", "es"]);
-  assert.equal(isReviewed("en"), true);
-  assert.equal(isReviewed("pt"), false);
-  assert.equal(isReviewed("es"), false);
   assert.equal(languageName("pt"), "Português");
 });
 

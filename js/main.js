@@ -1,4 +1,4 @@
-import { FALLBACK_LANGUAGE, LANGUAGES, isReviewed, languageName, loadLocale, pickLanguage, translateOr } from "./i18n.js";
+import { FALLBACK_LANGUAGE, LANGUAGES, languageName, loadLocale, pickLanguage, translateOr } from "./i18n.js";
 import { createAbout } from "./about.js";
 import { enhanceDisclosures } from "./disclosure.js";
 import { createMenu } from "./menu.js";
@@ -84,7 +84,6 @@ createSettings({
   getLanguage: () => lang,
   setLanguage: (code) => setLanguage(code),
   nameOf: languageName,
-  isReviewed,
   getTheme: () => prefs.theme ?? "system",
   setTheme: (theme) => {
     setTheme(prefs, theme);

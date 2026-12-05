@@ -73,20 +73,16 @@ test("intro: shown on a first visit and through re-renders, gone after Got it or
   assert.equal(introVisible({}, { shown: false, dismissed: true }), false);
 });
 
-test("language buttons: pressed follows the language, unreviewed ones carry the suffix", () => {
+test("language buttons: pressed follows the language", () => {
   const buttons = languageButtons({
     languages: ["en", "pt", "es"],
     current: "pt",
-    reviewed: (code) => code === "en",
     nameOf: (code) => ({ en: "English", pt: "Português", es: "Español" })[code],
-    suffix: "translation not reviewed",
   });
   assert.deepEqual(buttons.map((b) => b.label), ["EN", "PT", "ES"]);
   assert.deepEqual(buttons.map((b) => b.pressed), [false, true, false]);
   assert.equal(buttons[0].name, "EN, English");
-  assert.equal(buttons[1].name, "PT, Português (translation not reviewed)");
-  assert.equal(buttons[0].reviewed, true);
-  assert.equal(buttons[2].reviewed, false);
+  assert.equal(buttons[1].name, "PT, Português");
 });
 
 test("every language keeps the product name and puts P vs NP in the title", async () => {

@@ -517,7 +517,7 @@ export default {
     'konigsberg-1735': { who: 'Euler', what: 'Presents his solution of the bridges of Königsberg (printed in 1741).' },
     'halting-1936': { who: 'Turing', what: 'Proves the Entscheidungsproblem unsolvable; the undecidability of the halting problem follows.' },
     'spanning-tree-flow-1956': { who: 'Kruskal; Ford and Fulkerson', what: 'Kruskal publishes a minimum spanning tree algorithm. Ford and Fulkerson prove the max-flow min-cut theorem.' },
-    'dijkstra-1959': { who: 'Dijkstra', what: 'Shortest path.' },
+    'dijkstra-1959': { who: 'Dijkstra', what: 'Publishes his shortest-path algorithm.' },
     'held-karp-1962': { who: 'Held and Karp; Bellman', what: 'Traveling salesman in O(n² · 2ⁿ), still the best exponential base for general costs.' },
     'cobham-edmonds-1965': { who: 'Cobham and Edmonds', what: 'Efficient comes to mean polynomial time.' },
     'cook-1971': { who: 'Cook', what: 'SAT is NP-complete. The P vs NP question takes shape.' },

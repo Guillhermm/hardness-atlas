@@ -48,7 +48,7 @@ export const radioTarget = (key, index, count) => {
   return null;
 };
 
-// options: gear (the button that opens it), t, languages, getLanguage, setLanguage, nameOf, isReviewed, getTheme, setTheme.
+// options: gear (the button that opens it), t, languages, getLanguage, setLanguage, nameOf, getTheme, setTheme.
 // A language switch re-renders the whole page behind the dialog; the dialog redraws in place and keeps focus on the choice.
 export const createSettings = (options) => {
   const { gear } = options;
@@ -94,16 +94,13 @@ export const createSettings = (options) => {
     const buttons = languageButtons({
       languages: options.languages,
       current,
-      reviewed: options.isReviewed,
       nameOf: options.nameOf,
-      suffix: t("ui.language.unreviewedSuffix"),
     });
     const theme = options.getTheme();
     return [
       group("set-lang", t("ui.settings.language"), "language", buttons.map((b) => radio(b.code, b.pressed, [
         h("span", { class: "opt-code" }, b.label),
         h("span", {}, options.nameOf(b.code)),
-        b.reviewed ? null : h("small", { class: "opt-draft" }, t("ui.language.unreviewedSuffix")),
       ], (code) => {
         options.setLanguage(code);
         redraw(`[data-group="language"] [aria-checked="true"]`);

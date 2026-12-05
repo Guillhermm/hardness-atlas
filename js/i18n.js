@@ -23,7 +23,6 @@ export const loadLocale = async (code) => {
 };
 
 export const languageName = (code) => CATALOGS[code]?.meta?.name ?? code;
-export const isReviewed = (code) => CATALOGS[code]?.meta?.reviewed === true;
 
 const walk = (tree, key) => {
   let node = tree;
