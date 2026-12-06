@@ -72,10 +72,12 @@ test("self-evident bounds carry no marker, and a bound note sits under the runni
   m.pick("sat");
   const dd = byClass(m.pane, "mono")[0];
   assert.equal(byClass(dd, "cite").length, 0);
+  assert.equal(byClass(m.pane, "bound-note")[0].textContent, "each extra variable doubles the work; n · m is the cost of checking one setting");
+  m.pick("sorting");
   assert.equal(byClass(m.pane, "bound-note").length, 0);
   m.pick("vertex-cover");
   const note = byClass(m.pane, "bound-note")[0];
-  assert.equal(note.textContent, "times a polynomial in n");
+  assert.equal(note.textContent, "each extra camera multiplies the work by about 1.25; the result is then multiplied by a polynomial in n");
   assert.ok(byClass(m.pane, "bound-status").length >= 2);
   selection.setSelected(null);
 });

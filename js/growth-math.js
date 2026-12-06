@@ -13,6 +13,20 @@ export const log10Fact = (n) => {
   return s;
 };
 
+// ln Γ(x) by the Lanczos approximation (g = 7, nine terms), good to about 1e-15 for x >= 0.5.
+const LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+  12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+const lnGamma = (x) => {
+  const z = x - 1;
+  let a = LANCZOS[0];
+  const t = z + 7.5;
+  for (let i = 1; i < 9; i++) a += LANCZOS[i] / (z + i);
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(a);
+};
+
+// log10 of x! for any real x >= 0, through Γ(x + 1). Equal to log10Fact at the integers; between them the curve is smooth.
+export const log10Gamma1p = (x) => lnGamma(x + 1) / Math.LN10;
+
 // log10 of the operation count for input size n. One operation takes one nanosecond.
 export const GROWTH = [
   { id: 'log-n', label: 'log n', cls: 'p', log10: (n) => Math.log10(Math.log2(n)) },
@@ -87,8 +101,11 @@ export const CLASS_CURVES = [
   { id: 'o-n-log-n', label: 'O(n log n)', log10: (n) => Math.max(0, Math.log10(n * Math.log2(n))) },
   { id: 'o-n-squared', label: 'O(n²)', log10: (n) => 2 * Math.log10(n) },
   { id: 'o-two-to-n', label: 'O(2ⁿ)', log10: (n) => n * Math.log10(2) },
-  { id: 'o-n-factorial', label: 'O(n!)', log10: log10Fact },
+  { id: 'o-n-factorial', label: 'O(n!)', log10: log10Fact, real: log10Gamma1p },
 ];
+
+// The formula at a non-integer n, for the real scale: the same as log10 everywhere but n!, which needs Γ.
+export const curveLog10 = (curve, x) => (curve.real ?? curve.log10)(x);
 
 // 10 ** log10 drifts in the last digits (2^10 comes out as 1019.99...), so snap to a whole number when it is one.
 export const classSteps = (curve, n) => {
@@ -206,21 +223,49 @@ export const linearTickText = (lang, value) => {
   return stepsText(lang, Math.round(value), 1e6);
 };
 
-// The curve as drawn: points (n, position) up to where it leaves the chart at `cap`, cut exactly where it crosses so a
-// curve that shoots off the top does not change slope. Curves only rise, so the first crossing ends the line.
-export const clipRising = (points, cap) => {
+// Where a curve sits on the chart at input size x (0 at the bottom, 1 at the top). The log part follows the straight
+// segments between whole n that the log chart has always drawn; the real part is the formula itself at any x, so 2ⁿ bends
+// and n! follows Γ. The two blend with view.mix, so a scale switch morphs one into the other.
+const interpLog10 = (curve, x) => {
+  const lo = Math.floor(x);
+  if (lo === x || lo >= CLASS_N_MAX) return curve.log10(Math.min(x, CLASS_N_MAX));
+  const a = curve.log10(lo);
+  return a + (curve.log10(lo + 1) - a) * (x - lo);
+};
+export const curveFrac = (view, curve, x) => {
+  let frac = 0;
+  if (view.mix < 1) {
+    const lg = interpLog10(curve, x);
+    frac += (1 - view.mix) * (lg > 0 ? lg / CLASS_AXIS_MAX : 0);
+  }
+  if (view.mix > 0) frac += view.mix * (10 ** (curveLog10(curve, x) - view.lt));
+  return frac;
+};
+
+// The curve as drawn: `count` + 1 evenly spaced points (n, position) from n = 1 to nx, cut where it crosses `cap`. Curves
+// only rise, so the first crossing ends the line, and it is found by bisection on the formula itself: a curve that shoots
+// off the top leaves at the true x with no straight chord across the take-off.
+export const curveSamples = (frac, nx, cap, count) => {
   const out = [];
-  for (let i = 0; i < points.length; i++) {
-    const p = points[i];
-    if (p.f <= cap) {
-      out.push(p);
+  for (let i = 0; i <= count; i++) {
+    const n = i === count ? nx : CLASS_N_MIN + ((nx - CLASS_N_MIN) * i) / count;
+    const f = frac(n);
+    if (f <= cap) {
+      out.push({ n, f });
       continue;
     }
-    if (i > 0) {
-      const q = points[i - 1];
-      const at = (cap - q.f) / (p.f - q.f);
-      out.push({ n: q.n + (p.n - q.n) * at, f: cap });
+    if (!out.length) {
+      out.push({ n, f: cap });
+      break;
     }
+    let lo = out[out.length - 1].n;
+    let hi = n;
+    for (let k = 0; k < 48; k++) {
+      const mid = (lo + hi) / 2;
+      if (frac(mid) <= cap) lo = mid;
+      else hi = mid;
+    }
+    out.push({ n: hi, f: cap });
     break;
   }
   return out;

@@ -450,9 +450,12 @@ math { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math; 
   .cls-ctl { grid-column: 1; grid-row: 1; }
   .cg-frame { grid-column: 1; grid-row: 2; }
   .cls-cap { grid-column: 1; grid-row: 3; }
-  .cls-table { grid-column: 2; grid-row: 1 / span 3; max-width: 26rem; }
+  .cls-side { grid-column: 2; grid-row: 1 / span 3; max-width: 26rem; }
   .cls > .scale-note { grid-column: 1 / -1; }
 }
+.cls-side { display: grid; gap: 0.75rem; justify-items: end; align-content: start; }
+.cls-side .cls-table { justify-self: stretch; }
+.gl-open { font: 500 0.85rem var(--f-label); min-height: 2.75rem; padding-inline: 0.25rem; cursor: pointer; }
 .cls-table { border-collapse: collapse; font-size: 0.9rem; width: 100%; max-width: 36rem; }
 .cls-table caption { caption-side: bottom; text-align: center; font: 500 0.8rem/1.4 var(--f-mono); color: var(--muted); padding-top: 0.6rem; border-top: var(--bw) solid var(--line); }
 .cls-table th, .cls-table td { padding: 0.35rem 0.6rem; border-top: var(--bw) solid var(--line); text-align: left; font-weight: 400; }
@@ -584,6 +587,20 @@ math { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math; 
   .scrim { align-items: end; padding: 0; }
   .modal { width: 100%; padding-bottom: max(1.1rem, env(safe-area-inset-bottom, 0px)); }
 }
+
+/* glossary dialog */
+.modal.glossary { width: min(100%, 40rem); }
+.glossary .modal-head h2 { font-size: clamp(1.6rem, 4vw, 2.25rem); line-height: 1.05; }
+.gl-list { display: grid; gap: 0; margin: 0; }
+.gl-item { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 0.25rem 1rem; padding: 0.8rem 0; border-top: var(--bw) solid var(--line); }
+.gl-item dt { display: grid; gap: 0.2rem; align-content: start; font-size: 1.1rem; }
+.gl-item dt math { justify-self: start; }
+.gl-name { font: 500 0.78rem var(--f-label); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.gl-item dd { margin: 0; display: grid; gap: 0.35rem; }
+.gl-item dd p { margin: 0; }
+.gl-eg { color: var(--muted); font-size: 0.92rem; }
+.gl-tag { font: 500 0.72rem var(--f-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--witness-ink); }
+@media (max-width: 36rem) { .gl-item { grid-template-columns: minmax(0, 1fr); } }
 
 /* about dialog */
 .modal.about { width: min(100%, 40rem); }

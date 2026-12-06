@@ -1,10 +1,12 @@
 import { h, svg } from "../dom.js";
 import {
   AXIS_TICKS, CLASS_CURVES, CLASS_N_MAX, CLASS_N_MIN, CLASS_SCALES, GROWTH, classAxisMax, classFrac, classGridExponents, classSteps, classView,
-  DAY_OF_STEPS, DOT_COUNT, CLASS_N_DEFAULT, clampZoom, clipRising, dodge, gridLabel, humanize, infeasible, isHot, lerpClassView, linearTickText,
+  DAY_OF_STEPS, DOT_COUNT, CLASS_N_DEFAULT, clampZoom, curveFrac, curveSamples, dodge, gridLabel, humanize, infeasible, isHot, lerpClassView, linearTickText,
   litDots, logSeconds, maxZoom, nTicks, niceTicks, outOfScale, pos, stepsText,
 } from "../growth-math.js";
 import { createMotion } from "../motion.js";
+import { createGlossary } from "../glossary.js";
+import { mathText } from "../math.js";
 import { durationText, formatNumber } from "../format.js";
 import { GROWTH_TABS, setClassN, setGrowthTab } from "../preferences.js";
 import { bindTabs, selectTab, syncSwitch } from "../switch.js";
@@ -146,7 +148,8 @@ export const drawClassChart = (host, ctx, n = classN, opts = {}) => {
   const bottom = m.top + plotH;
   const st = { n, scale: opts.scale ?? "log", zoom: 0 };
   st.zoom = clampZoom(st.n, opts.zoom ?? 0);
-  const steps = CLASS_CURVES.map((c) => Array.from({ length: CLASS_N_MAX - CLASS_N_MIN + 1 }, (_, k) => classSteps(c, CLASS_N_MIN + k)));
+  // About one point every two pixels: enough for n! to bend through its take-off.
+  const samples = Math.ceil(plotW / 2);
   const words = { poly: t("ui.views.growth.cls.poly"), hot: t("ui.views.growth.cls.expo") };
   const spec = labelSpec(layout.narrow);
 
@@ -221,23 +224,6 @@ export const drawClassChart = (host, ctx, n = classN, opts = {}) => {
 
   const label = () => svgNode.setAttribute("aria-label", t(st.scale === "linear" ? "ui.views.growth.cls.chartLabelLinear" : "ui.views.growth.cls.chartLabel"));
 
-  // The curve up to the right edge nx, ending exactly on it (between two sampled sizes the curve is straight).
-  const upTo = (list, nx) => {
-    const out = [];
-    for (let i = 0; i < list.length; i++) {
-      if (list[i].n <= nx) {
-        out.push(list[i]);
-        continue;
-      }
-      if (out.length && out[out.length - 1].n < nx) {
-        const q = list[i - 1];
-        out.push({ n: nx, f: q.f + ((list[i].f - q.f) * (nx - q.n)) / (list[i].n - q.n) });
-      }
-      break;
-    }
-    return out;
-  };
-
   const paint = (view, e = progress) => {
     progress = e;
     const xOf = (at) => layout.xAt(at, view.nx);
@@ -253,14 +239,15 @@ export const drawClassChart = (host, ctx, n = classN, opts = {}) => {
     }
     if (e >= 1) prune();
 
-    const shown = steps.map((list) => upTo(list.map((s, k) => ({ n: CLASS_N_MIN + k, f: classFrac(view, s) })), view.nx));
-    const ends = shown.map((list, i) => layout.yf(Math.max(0, Math.min(1, list[list.length - 1].f))) - i * 1e-3);
+    const endFs = CLASS_CURVES.map((c) => curveFrac(view, c, view.nx));
+    const ends = endFs.map((f, i) => layout.yf(Math.max(0, Math.min(1, f))) - i * 1e-3);
     const placed = placeLabels(layout, words, ends);
-    shown.forEach((list, i) => {
+    CLASS_CURVES.forEach((curve, i) => {
       const it = placed.items[i];
       const part = parts[i];
-      const endF = list[list.length - 1].f;
-      part.path.setAttribute("points", clipRising(list, CAP).map((p) => `${xOf(p.n).toFixed(1)},${layout.yf(p.f).toFixed(1)}`).join(" "));
+      const endF = endFs[i];
+      const list = curveSamples((x) => curveFrac(view, curve, x), view.nx, CAP, samples);
+      part.path.setAttribute("points", list.map((p) => `${xOf(p.n).toFixed(1)},${layout.yf(p.f).toFixed(1)}`).join(" "));
       part.dot.setAttribute("cy", layout.yf(Math.min(endF, CAP)).toFixed(1));
       part.text.setAttribute("x", it.x);
       part.text.setAttribute("y", it.y.toFixed(1));
@@ -357,6 +344,8 @@ const classPanel = (ctx) => {
   const host = h("div", { class: "cg-host" });
   let chart = drawClassChart(host, ctx, classN, { scale: classScale, zoom: classZoom });
   const { table, show } = classTable(ctx);
+  const glossaryButton = h("button", { type: "button", class: "textlink gl-open", "aria-haspopup": "dialog", "aria-expanded": "false" }, t("ui.glossary.title"));
+  createGlossary({ trigger: glossaryButton, t, lang });
 
   const out = h("output", { for: "cls-n-slider" });
   const slider = h("input", {
@@ -458,8 +447,8 @@ const classPanel = (ctx) => {
     // The scale switch and zoom sit inside the chart frame, above the drawing.
     h("div", { class: "cg-frame" }, h("div", { class: "cg-tools" }, scaleSwitch, zoomGroup), host),
     caption,
-    table,
-    h("p", { class: "scale-note" }, t("ui.views.growth.cls.note")));
+    h("div", { class: "cls-side" }, table, glossaryButton),
+    h("p", { class: "scale-note" }, mathText(t("ui.views.growth.cls.note"), lang)));
 };
 
 // A `.switch` tablist: the shared sliding block, roving tabindex, arrows wrap, Home and End jump.
@@ -532,7 +521,7 @@ export const render = (root, ctx) => {
     h("div", { class: "clock-ctl" }, h("label", { for: "n-slider" }, t("ui.views.growth.n")), out, slider, h("small", {}, t("ui.views.growth.rate"))),
     axis,
     rowsBox,
-    h("p", { class: "scale-note" }, t("ui.views.growth.rawNote")));
+    h("p", { class: "scale-note" }, mathText(t("ui.views.growth.rawNote"), lang)));
 
   update();
   const panels = [

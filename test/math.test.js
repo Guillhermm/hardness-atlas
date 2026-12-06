@@ -44,6 +44,21 @@ test("sqrt, absolute value, star, decimals and Greek words", () => {
   assert.deepEqual(shape(parseMath("n^(1-ε)")), ["n^[1 − ε]"]);
 });
 
+test("Otilde and Õ draw an O with a tilde accent; the factorial sign is a postfix operator", () => {
+  for (const source of ["Otilde(n)", "Õ(n)"]) {
+    const math = renderMath(source);
+    const over = math.find((el) => el.tag === "mover")[0];
+    assert.equal(over.attrs.accent, "true");
+    assert.deepEqual(over.children.map((c) => c.textContent), ["O", "~"]);
+    assert.equal(math.attrs["aria-label"], "soft O (n)");
+  }
+  assert.deepEqual(shape(parseMath("(n - 1)!/2")), ["(n − 1)", "!", "/", "2"]);
+  const bang = renderMath("n!").find((el) => el.tag === "mo")[0];
+  assert.equal(bang.textContent, "!");
+  assert.equal(bang.attrs.form, "postfix");
+  assert.equal(spokenMath("n!"), "n factorial");
+});
+
 test("a hyphen is drawn as a minus, juxtaposed letters are separate identifiers", () => {
   assert.deepEqual(shape(parseMath("O(nm)")), ["O", "(n m)"]);
 });

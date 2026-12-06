@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CLASS_AXIS_MAX, CLASS_CURVES, LINEAR_FLOOR, classFrac, classPeak, classSteps, classView, clampZoom, clipRising, lerpClassView, linearFit,
+  CLASS_AXIS_MAX, CLASS_CURVES, LINEAR_FLOOR, classFrac, classPeak, classSteps, classView, clampZoom, curveFrac, curveSamples, lerpClassView, log10Fact, log10Gamma1p, linearFit,
   linearTickText, linearTopExp, maxZoom, nTicks, niceStep, niceTicks,
 } from "../js/growth-math.js";
 import { createMotion } from "../js/motion.js";
@@ -102,12 +102,66 @@ test("gridline labels: plain up to a million, then powers of ten", () => {
   assert.equal(linearTickText("en", 2.5e18), "2.5 × 10¹⁸");
 });
 
-test("clipRising ends a curve exactly on the cap, on the true segment, and leaves a curve that fits alone", () => {
-  const pts = [{ n: 1, f: 0.2 }, { n: 2, f: 0.6 }, { n: 3, f: 5 }, { n: 4, f: 9 }];
-  const out = clipRising(pts, 1);
-  assert.equal(out.length, 3);
-  assert.deepEqual(out[2], { n: 2 + (1 - 0.6) / (5 - 0.6), f: 1 });
-  assert.deepEqual(clipRising(pts.slice(0, 2), 1), pts.slice(0, 2));
+test("log10Gamma1p is log10 of x! at the integers, smooth and increasing between them", () => {
+  for (const n of [0, 1, 2, 5, 10, 19, 20, 50]) assert.ok(Math.abs(log10Gamma1p(n) - log10Fact(n)) < 1e-10, `n = ${n}`);
+  assert.ok(Math.abs(log10Gamma1p(0.5) - Math.log10(Math.sqrt(Math.PI) / 2)) < 1e-10, "0.5! is sqrt(pi)/2");
+  let prev = log10Gamma1p(1);
+  for (let x = 1.05; x <= 20; x += 0.05) {
+    const v = log10Gamma1p(x);
+    assert.ok(v > prev, `rising at ${x}`);
+    prev = v;
+  }
+});
+
+test("curveFrac on the log scale rides the integer segments exactly, so the log chart is unchanged", () => {
+  const view = classView("log", 10, 0);
+  for (const curve of CLASS_CURVES) {
+    for (let n = 1; n <= 20; n++) assert.ok(Math.abs(curveFrac(view, curve, n) - classFrac(view, classSteps(curve, n))) < 1e-9, `${curve.id} ${n}`);
+    const mid = (curveFrac(view, curve, 7) + curveFrac(view, curve, 8)) / 2;
+    assert.ok(Math.abs(curveFrac(view, curve, 7.5) - mid) < 1e-12, `${curve.id} is straight between 7 and 8`);
+  }
+});
+
+test("curveFrac on the real scale is the formula itself between whole n: 2ⁿ is exponential, n! follows Γ", () => {
+  const view = classView("linear", 20, 0);
+  const two = CLASS_CURVES.find((c) => c.id === "o-two-to-n");
+  const fact = CLASS_CURVES.find((c) => c.id === "o-n-factorial");
+  const top = 10 ** view.lt;
+  assert.ok(Math.abs(curveFrac(view, two, 12.5) - 2 ** 12.5 / top) < 1e-12);
+  assert.ok(curveFrac(view, two, 12.5) < (curveFrac(view, two, 12) + curveFrac(view, two, 13)) / 2, "convex between samples");
+  assert.ok(curveFrac(view, fact, 19.5) < (curveFrac(view, fact, 19) + curveFrac(view, fact, 20)) / 2, "n! is convex too");
+});
+
+test("curveSamples ends exactly where the formula crosses the cap, with no chord across the take-off", () => {
+  const two = CLASS_CURVES.find((c) => c.id === "o-two-to-n");
+  const view = classView("linear", 20, 13);
+  const frac = (x) => curveFrac(view, two, x);
+  const out = curveSamples(frac, view.nx, 1.03, 320);
+  const last = out[out.length - 1];
+  assert.equal(last.f, 1.03);
+  assert.ok(Math.abs(frac(last.n) - 1.03) < 1e-9, "the exit is on the curve");
+  assert.ok(Math.abs(last.n - Math.log2(1.03 * 10 ** view.lt)) < 1e-6, "and at the x where 2^n reaches the cap");
+  assert.ok(out.every((p) => p.f <= 1.03));
+  const bend = out.filter((p) => p.f > 0.05 && p.f < 0.95);
+  assert.ok(bend.length >= 6, `the take-off is sampled (${bend.length} points between 5% and 95%)`);
+});
+
+test("n! on the real scale at n = 20 bends through its take-off instead of one chord from 19 to 20", () => {
+  const fact = CLASS_CURVES.find((c) => c.id === "o-n-factorial");
+  const view = classView("linear", 20, 0);
+  const out = curveSamples((x) => curveFrac(view, fact, x), view.nx, 1.03, 400);
+  assert.equal(out[out.length - 1].n, 20, "it fits, so it runs to the right edge");
+  const rising = out.filter((p) => p.n > 18 && p.f > 0.02);
+  assert.ok(rising.length >= 10, `${rising.length} points on the steep part`);
+  const slopes = out.slice(1).map((p, i) => (p.f - out[i].f) / (p.n - out[i].n));
+  for (let i = 1; i < slopes.length; i++) assert.ok(slopes[i] >= slopes[i - 1] - 1e-9, "convex: slopes never fall");
+});
+
+test("a curve that fits is kept whole, and one that starts above the cap is a single point on it", () => {
+  const out = curveSamples((x) => x / 10, 5, 1.03, 8);
+  assert.equal(out.length, 9);
+  assert.equal(out[8].n, 5);
+  assert.deepEqual(curveSamples(() => 2, 5, 1.03, 8), [{ n: 1, f: 1.03 }]);
 });
 
 const fakeEnv = (reduced = false) => {

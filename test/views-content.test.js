@@ -200,8 +200,10 @@ test("growth: the n! row says what it counts and a line under the chart gives th
     const row = byClass(root, "crow").at(-1);
     assert.ok(row.textContent.includes(translate(lang, "growth.n-factorial")), lang);
     assert.doesNotMatch(row.textContent, /brute|fuerza|força/i, lang);
-    assert.ok(root.textContent.includes(translate(lang, "ui.views.growth.rawNote")), lang);
-    assert.ok(translate(lang, "ui.views.growth.rawNote").includes("(n − 1)!/2"), lang);
+    const note = byClass(root, "scale-note")[0];
+    assert.match(note.textContent, /^(Example|Exemplo|Ejemplo):/, lang);
+    const formulas = note.find((el) => el.tag === "annotation").map((el) => el.textContent);
+    assert.deepEqual(formulas, ["n", "(n - 1)!/2", "n!", "2n"], lang);
   }
 });
 

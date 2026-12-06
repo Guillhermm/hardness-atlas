@@ -1,13 +1,16 @@
 // Formulas are written in a plain ASCII-friendly notation and drawn as native MathML (no library, nothing parsed as HTML).
-//   numbers 12 1.308 | letters n m k W | words log exp poly sqrt O o | Õ α ε | operators + - · / ,
+//   numbers 12 1.308 | letters n m k W | words log exp poly sqrt O o | Otilde (drawn Õ, O with a tilde over it) α ε | operators + - · / , !
 //   parentheses, |x|, x^y and x_y (y is a (group), a number, a letter, or a word with its (call)), O* for the star.
 // Whitespace is meaningful: "n log n" is spaced, "nm" is not. Anything else throws, so a typo in the data fails a test.
 
 const MATHML = "http://www.w3.org/1998/Math/MathML";
 
 // Longest first, so "poly" is never read as p-o-l-y.
-const WORDS = ["poly", "sqrt", "log", "exp", "Õ", "O", "o", "α"];
-const OPERATORS = { "+": "+", "-": "−", "−": "−", "·": "·", "/": "/", ",": "," };
+const WORDS = ["Otilde", "poly", "sqrt", "log", "exp", "Õ", "O", "o", "α"];
+const OPERATORS = { "+": "+", "-": "−", "−": "−", "·": "·", "/": "/", ",": ",", "!": "!" };
+// A slash between two operands is a division, so it takes no infix padding.
+const OP_ATTRS = { "!": { form: "postfix" }, "/": { form: "infix", lspace: "0", rspace: "0" } };
+const SOFT_O = ["Otilde", "Õ"];
 
 // The braces hold a colon, which the \w+ placeholders of i18n.js never match, so the token survives t().
 export const MATH_PATTERN = "\\{math:([^{}]+)\\}";
@@ -167,8 +170,10 @@ const draw = (n, lang) => {
   switch (n.k) {
     case "num": return text("mn", localNumber(n.v, lang));
     case "id": return text("mi", n.v);
-    case "fn": return text("mi", n.v, { mathvariant: "normal" });
-    case "op": return text("mo", n.v);
+    case "fn":
+      if (SOFT_O.includes(n.v)) return node("mover", { accent: "true" }, text("mi", "O", { mathvariant: "normal" }), text("mo", "~"));
+      return text("mi", n.v, { mathvariant: "normal" });
+    case "op": return text("mo", n.v, OP_ATTRS[n.v] ?? {});
     case "group": return node("mrow", {}, fence("("), ...build(n.body, lang), fence(")"));
     case "abs": return node("mrow", {}, fence("|"), ...build(n.body, lang), fence("|"));
     case "sqrt": return node("msqrt", {}, ...build(n.body, lang));
@@ -179,14 +184,15 @@ const draw = (n, lang) => {
 };
 
 // What a screen reader gets in aria-label, since support for MathML itself is uneven.
-const SPOKEN_OPS = { "+": "plus", "−": "minus", "·": "times", "/": "over", ",": "comma", "∗": "star" };
+const SPOKEN_OPS = { "+": "plus", "−": "minus", "·": "times", "/": "over", ",": "comma", "∗": "star", "!": "factorial" };
 
 const sayScript = (exp, lang) => (exp.length > 1 ? `(${say(exp, lang)})` : say(exp, lang));
 
 const say = (items, lang) => items.map((n) => {
   switch (n.k) {
     case "num": return localNumber(n.v, lang);
-    case "id": case "fn": return n.v;
+    case "id": return n.v;
+    case "fn": return SOFT_O.includes(n.v) ? "soft O" : n.v;
     case "op": return SPOKEN_OPS[n.v] ?? n.v;
     case "group": return `(${say(n.body, lang)})`;
     case "abs": return `absolute value of ${say(n.body, lang)}`;

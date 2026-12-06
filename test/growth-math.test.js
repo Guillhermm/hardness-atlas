@@ -142,10 +142,15 @@ test('dodge keeps order, enforces the gap and stays inside the bounds', () => {
 test('the by-class text keeps the n! row and the salesman count, and has no slider hint', async () => {
   for (const code of LANGUAGES) await loadLocale(code);
   assert.equal(translate('en', 'growth.n-factorial'), 'every ordering of n cities');
-  assert.ok(translate('en', 'ui.views.growth.rawNote').includes('(n − 1)!/2'));
+  const EXAMPLE = { en: /^Example:/, pt: /^Exemplo:/, es: /^Ejemplo:/ };
+  for (const code of LANGUAGES) {
+    assert.ok(translate(code, 'ui.views.growth.rawNote').includes('{math:(n - 1)!/2}'), `${code} rawNote carries the route count as a formula`);
+    assert.match(translate(code, 'ui.views.growth.rawNote'), EXAMPLE[code], `${code} rawNote is marked as an example`);
+  }
   for (const code of LANGUAGES) {
     assert.throws(() => translate(code, 'ui.views.growth.cls.sliderHint'), /Missing translation key/, `${code} sliderHint is gone`);
-    assert.ok(translate(code, 'ui.views.growth.cls.note').includes('(n − 1)!/2'), `${code} note`);
+    assert.ok(translate(code, 'ui.views.growth.cls.note').includes('{math:(n - 1)!/2}'), `${code} note`);
+    assert.match(translate(code, 'ui.views.growth.cls.note'), /^(Examples|Exemplos|Ejemplos):/, `${code} note is marked as examples`);
     assert.doesNotMatch(translate(code, 'ui.views.growth.cls.note'), /O\(n \+ m\)/, `${code} note drops the undefined m`);
   }
   assert.match(translate('en', 'ui.views.growth.cls.caption'), /each gridline is a million times the one below it/);

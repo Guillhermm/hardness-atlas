@@ -168,7 +168,7 @@ test('a boundNote flag matches a boundNote line in every language', async () => 
     }
   }
   assert.deepEqual(problems.filter((p) => p.boundNote).map((p) => p.id).sort(),
-    ['graph-isomorphism', 'integer-programming', 'linear-programming', 'min-cut', 'minimum-spanning-tree', 'vertex-cover']);
+    ['3-coloring', '3-sat', 'clique', 'graph-isomorphism', 'hamiltonian-cycle', 'integer-programming', 'knapsack', 'linear-programming', 'longest-path', 'max-cut', 'min-cut', 'minimum-spanning-tree', 'sat', 'subset-sum', 'tsp-decision', 'vertex-cover']);
 });
 
 test('no panel bound uses O*, a tilde, o(1), poly() or exp()', () => {

@@ -119,7 +119,11 @@ test("on the log scale every curve is drawn whole: no arrow, an end dot on each 
   assert.equal(byClass(root, "cg-dot").length, 7);
   const bounds = growth.classLayout(640, 400);
   for (const dot of byClass(root, "cg-dot")) assert.ok(Number(dot.attrs.cy) >= bounds.m.top && Number(dot.attrs.cy) <= bounds.m.top + bounds.plotH + 0.05);
-  for (const path of byClass(root, "cg-path")) assert.equal(path.attrs.points.split(" ").length, CLASS_N_MAX - CLASS_N_MIN + 1);
+  for (const path of byClass(root, "cg-path")) {
+    const xs = path.attrs.points.split(" ").map((pt) => Number(pt.split(",")[0]));
+    assert.equal(xs[0], bounds.x(CLASS_N_MIN));
+    assert.ok(Math.abs(xs.at(-1) - bounds.x(CLASS_N_MAX)) < 0.06, "every curve runs to n = 20 on the log scale");
+  }
   const layout = growth.classLayout(640, 400);
   assert.ok(layout.y(CLASS_CURVES[6].log10(CLASS_N_MAX)) >= layout.m.top, "20! fits under the top of the axis");
 });

@@ -70,7 +70,9 @@ test("on the real scale both axes follow the slider: every curve ends at the rig
   const paths = byClass(root, "cg-path");
   const last = (path) => path.attrs.points.split(" ").at(-1).split(",").map(Number);
   paths.forEach((path, i) => {
-    assert.equal(path.attrs.points.split(" ").length, 10, `curve ${i} runs to n = 10 and no further`);
+    const xs = path.attrs.points.split(" ").map((pt) => Number(pt.split(",")[0]));
+    assert.ok(xs.length > 100, `curve ${i} is sampled densely`);
+    assert.ok(Math.max(...xs) <= right + 0.05, `curve ${i} runs to n = 10 and no further`);
     const [x, y] = last(path);
     assert.equal(x, right);
     assert.ok(y >= layout.m.top && y <= bottom + 0.1, `curve ${i} ends inside the plot`);
@@ -79,7 +81,7 @@ test("on the real scale both axes follow the slider: every curve ends at the rig
   assert.ok(Math.abs(last(paths[6])[1] - Number(dots[6].attrs.cy)) < 0.1, "the marker sits on the end of n!");
   slider(root).value = "20";
   slider(root).dispatch("input");
-  assert.equal(paths[5].attrs.points.split(" ").length, 20);
+  assert.ok(paths[5].attrs.points.split(" ").length > 100);
   assert.ok(bottom - last(paths[5])[1] < 1, "2ⁿ at n = 20 is flat against the bottom");
   assert.ok(last(paths[6])[1] - layout.m.top < 0.15 * layout.plotH, "n! reaches the top");
 });
