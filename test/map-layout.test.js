@@ -67,3 +67,8 @@ test("the map toolbar's P = NP switch is as tall as the buttons beside it, and t
   assert.match(css, /\.toolbar \{ padding-block: 0\.765rem; \}/);
   assert.match(css, /\.dock-host:fullscreen \.toolbar \{ zoom: var\(--fs-zoom, 1\); \}/);
 });
+
+test("main reserves a full viewport so the footer never starts on screen and then shifts out (CLS)", () => {
+  const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
+  assert.match(css, /\nmain \{ display: block; min-height: 100svh; \}/);
+});

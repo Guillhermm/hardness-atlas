@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
-import { byClass, installDom } from "./fake-dom.js";
+import { byClass, iconLabelOf, installDom } from "./fake-dom.js";
 
 installDom();
 for (const code of LANGUAGES) await loadLocale(code);
@@ -16,7 +16,7 @@ const ctx = { lang: "en", t: (key, params, fallback) => (fallback === undefined 
 const mount = () => {
   const root = h("section");
   map.render(root, ctx);
-  const pick = (id) => root.find((el) => el.tag === "g" && (el.attrs["aria-label"] ?? "").startsWith(`${translate("en", `problems.${id}.name`)}:`))[0].click();
+  const pick = (id) => root.find((el) => el.tag === "g" && iconLabelOf(translate("en", `problems.${id}.name`), el.attrs["aria-label"] ?? ""))[0].click();
   return { root, pick, pane: root.find((el) => el.attrs["data-pane"] === "info")[0] };
 };
 

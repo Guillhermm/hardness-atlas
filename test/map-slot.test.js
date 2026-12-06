@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { LANGUAGES, loadLocale, translate, translateOr } from "../js/i18n.js";
-import { byClass, installDom } from "./fake-dom.js";
+import { byClass, iconLabelOf, installDom } from "./fake-dom.js";
 
 installDom();
 for (const code of LANGUAGES) await loadLocale(code);
@@ -29,7 +29,7 @@ const mount = () => {
     infoButton: root.find((el) => el.attrs["aria-label"] === label("ui.map.info.button"))[0],
     twinsButton: root.find((el) => el.attrs["aria-label"] === label("ui.map.twins.button"))[0],
     close: byClass(root, "panel-close")[0],
-    icon: (id) => root.find((el) => el.tag === "g" && (el.attrs["aria-label"] ?? "").startsWith(`${translate("en", `problems.${id}.name`)}:`))[0],
+    icon: (id) => root.find((el) => el.tag === "g" && iconLabelOf(translate("en", `problems.${id}.name`), el.attrs["aria-label"] ?? ""))[0],
   };
 };
 

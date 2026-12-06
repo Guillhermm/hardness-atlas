@@ -62,7 +62,7 @@ export const render = (root, ctx) => {
   const dots = STEPS.map((id, i) => h("button", {
     type: "button",
     class: "imp-dot",
-    "aria-label": t("ui.impact.step", { name: stepTitle(id) }),
+    "aria-label": `${i + 1}. ${t("ui.impact.step", { name: stepTitle(id) })}`,
     onclick: () => goTo(i),
   }, String(i + 1)));
   // On a phone the dots are hidden; the arrows take their place and walk the scenes one at a time.

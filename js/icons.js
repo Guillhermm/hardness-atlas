@@ -45,6 +45,25 @@ export const drawIcon = (spec, parent) => {
   for (const [cx, cy, r = 1.7, fill = 1] of spec.c ?? []) {
     g.append(svg("circle", { cx, cy, r, class: fill === 1 ? "ifill" : fill === 2 ? "ihalf" : "isurf" }));
   }
-  if (spec.t) g.append(svg("text", { x: 12, y: 12.5, class: "itext" }, spec.t));
+  if (spec.t) g.append(svg("use", { href: `#${glyphId(spec.t)}` }));
   parent.append(g);
 };
+
+// A glyph such as "17" or "log" is drawn through <use>, so it is not text inside the icon's button: otherwise
+// it joins the button's visible text and its accessible name would have to read "17Primality".
+const glyphs = new Map();
+let glyphDefs = null;
+const glyphId = (text) => {
+  if (glyphs.has(text)) return glyphs.get(text);
+  const id = `glyph-${glyphs.size}`;
+  glyphs.set(text, id);
+  if (!glyphDefs?.isConnected) {
+    glyphDefs = svg("svg", { class: "glyph-defs", width: 0, height: 0, "aria-hidden": "true", focusable: "false" });
+    document.body.append(glyphDefs);
+    for (const [t, i] of glyphs) if (i !== id) glyphDefs.append(glyphSymbol(t, i));
+  }
+  glyphDefs.append(glyphSymbol(text, id));
+  return id;
+};
+const glyphSymbol = (text, id) =>
+  svg("symbol", { id, viewBox: "0 0 24 24", width: 24, height: 24, overflow: "visible" }, svg("text", { x: 12, y: 12.5, class: "itext" }, text));

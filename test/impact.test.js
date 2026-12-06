@@ -254,6 +254,14 @@ test("the arrows step the scenes, the last one leads to the worlds, and the firs
   assert.equal(byClass(root, "imp-dot").length, 7);
 });
 
+test("each step dot's accessible name starts with its visible number (WCAG 2.5.3), in every language", async () => {
+  for (const code of LANGUAGES) {
+    const dots = byClass(await mount(code), "imp-dot");
+    assert.equal(dots.length, 7);
+    dots.forEach((dot, i) => assert.ok(dot.attrs["aria-label"].startsWith(`${dot.textContent}.`) && dot.textContent === String(i + 1), `${code} ${dot.attrs["aria-label"]}`));
+  }
+});
+
 test("the world selector is a tablist: arrows move and select, Home and End jump, a click selects", async () => {
   const root = await mount("en");
   const tabs = root.find((el) => el.attrs.role === "tab");

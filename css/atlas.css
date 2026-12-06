@@ -88,7 +88,7 @@ body.scroll-locked { overflow: hidden; }
 .view[hidden] { display: none; }
 .view h1:focus, .view h2:focus { outline: none; }
 /* Holds the footer down until the view renders, so it does not jump. */
-main { display: block; min-height: 75svh; }
+main { display: block; min-height: 100svh; }
 main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 /* Scrollbars: a thin ink thumb on no track, the same everywhere (page, panels, popovers, scrolling rows). */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent; }
@@ -241,6 +241,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .ihalf { fill: color-mix(in srgb, var(--c) 45%, var(--paper)); stroke: var(--c); stroke-width: 1.2; }
 .isurf { fill: var(--paper); stroke: var(--c); stroke-width: 1.3; }
 .itext { font: 600 10px var(--f-mono); fill: var(--c); text-anchor: middle; dominant-baseline: central; }
+.glyph-defs { position: absolute; overflow: hidden; pointer-events: none; }
 .ilabel { font: 600 11px var(--f-mono); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .moved-dot { fill: var(--np); stroke: var(--paper); stroke-width: 2px; }
 .has-focus .ic:not(.is-sel):not(.is-rel):not(.is-twin) { opacity: 0.45; }

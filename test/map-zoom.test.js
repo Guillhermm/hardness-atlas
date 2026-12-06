@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import { LANGUAGES, loadLocale, translate, translateOr } from "../js/i18n.js";
 import problems from "../data/problems.js";
-import { byClass, installDom } from "./fake-dom.js";
+import { byClass, iconLabelOf, installDom } from "./fake-dom.js";
 
 installDom();
 globalThis.matchMedia = () => ({ matches: true });
@@ -37,7 +37,7 @@ const mount = (width) => {
     twinsButton: root.find((el) => el.attrs["aria-label"] === label("ui.map.twins.button"))[0],
     close: byClass(root, "panel-close")[0],
     btn: (key) => root.find((el) => el.attrs["aria-label"] === label(`ui.map.zoom.${key}`))[0],
-    icon: (id) => root.find((el) => el.tag === "g" && (el.attrs["aria-label"] ?? "").startsWith(`${translate("en", `problems.${id}.name`)}:`))[0],
+    icon: (id) => root.find((el) => el.tag === "g" && iconLabelOf(translate("en", `problems.${id}.name`), el.attrs["aria-label"] ?? ""))[0],
     resize(w) { host.clientWidth = w; for (const fn of observers) fn(); },
     box: () => svg.attrs.viewBox.split(" ").map(Number),
     pointer(type, id, x, y, extra = {}) { return svg.dispatch(type, { pointerId: id, pointerType: "touch", button: 0, clientX: x, clientY: y, timeStamp: 0, ...extra }); },
@@ -393,5 +393,20 @@ test("leaving the map with a problem open never locks the next view's scroll", (
     globalThis.addEventListener = savedAdd;
     delete globalThis.location;
     reset();
+  }
+});
+
+test("each map icon's accessible name starts with its visible caption, and its glyph is not text inside the button (WCAG 2.5.3), in every language", () => {
+  for (const code of LANGUAGES) {
+    const tt = (key, params, fallback) => (fallback === undefined ? translate(code, key, params) : translateOr(code, key, fallback, params));
+    const root = h("section");
+    map.render(root, { ...ctx, lang: code, t: tt });
+    const icons = root.find((el) => el.tag === "g" && (el.attrs.class ?? "").split(" ").includes("ic"));
+    assert.equal(icons.length, problems.length);
+    for (const g of icons) {
+      const caption = byClass(g, "ilabel")[0].textContent;
+      assert.equal(g.find((el) => el.tag === "text" && el !== byClass(g, "ilabel")[0]).length, 0, "glyphs are drawn by reference");
+      assert.ok(g.attrs["aria-label"].startsWith(caption), `${code}: "${g.attrs["aria-label"]}" vs "${caption}"`);
+    }
   }
 });

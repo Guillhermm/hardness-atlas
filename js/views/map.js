@@ -145,13 +145,17 @@ export const render = (root, ctx) => {
   for (const p of problems) {
     const classKey = p.undecidable ? "undecidable" : p.cls;
     const name = t(`problems.${p.id}.name`);
+    const short = t(`problems.${p.id}.short`, {}, name);
+    // WCAG 2.5.3: the accessible name carries the visible caption; an abbreviated caption is followed by the full name.
+    const spelled = name === short || (name.startsWith(short) && /^[\s(]/.test(name.slice(short.length)));
+    const label = spelled ? name : `${short} (${name})`;
     const g = svg("g", {
       class: p.collapsesIfPEqNP ? `ic ${p.cls} collapses` : `ic ${p.cls}`,
       transform: `translate(${p.x} ${p.y})`,
       tabindex: 0,
       role: "button",
       "aria-pressed": "false",
-      "aria-label": `${name}: ${t(`classes.${classKey}`)}`,
+      "aria-label": `${label}: ${t(`classes.${classKey}`)}`,
       onclick: () => select(p.id, "mouse"),
       onkeydown: (event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
@@ -162,7 +166,7 @@ export const render = (root, ctx) => {
     hitLayer.append(svg("circle", { cx: p.x, cy: p.y, r: 22, class: "ic-hit", "data-id": p.id }));
     drawIcon(ICONS[p.icon], g);
     if (p.moved) g.append(svg("circle", { cx: 16, cy: -16, r: 4.5, class: "moved-dot" }));
-    g.append(svg("text", { y: 39, class: "ilabel" }, t(`problems.${p.id}.short`, {}, name)));
+    g.append(svg("text", { y: 39, class: "ilabel" }, short));
     map.append(g);
     nodes[p.id] = g;
   }

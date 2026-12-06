@@ -182,3 +182,6 @@ export const installDom = () => {
 
 export const byText = (root, text, tag = "button") => root.find((el) => el.tag === tag && el.textContent === text)[0];
 export const byClass = (root, cls) => root.find((el) => (el.attrs.class ?? "").split(" ").includes(cls));
+
+// A map icon's label is "caption: class" or "caption (name): class"; match it by the full problem name.
+export const iconLabelOf = (name, label) => label.includes(`${name}:`) || label.includes(`(${name}):`);
