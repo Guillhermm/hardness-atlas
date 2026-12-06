@@ -41,3 +41,11 @@ export const createGlossary = ({ trigger, t, lang }) => createModal({
   doneLabel: () => t("ui.glossary.done"),
   body: () => glossaryBody(t, lang),
 });
+
+// A text button that opens the glossary; the dialog is only built while open, so a panel rebuilt on every
+// selection can make a fresh one each time.
+export const glossaryButton = ({ t, lang }) => {
+  const button = h("button", { type: "button", class: "textlink gl-open", "aria-haspopup": "dialog", "aria-expanded": "false" }, t("ui.glossary.title"));
+  createGlossary({ trigger: button, t, lang });
+  return button;
+};
