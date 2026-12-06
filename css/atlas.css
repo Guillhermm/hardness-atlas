@@ -338,6 +338,7 @@ math { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math; 
 .link { border: var(--bw) solid var(--line); background: var(--paper); padding: 0.25rem 0.6rem; font-size: 0.85rem; }
 .link:hover { border-color: var(--ink); }
 .linkgroup { display: grid; gap: 0.4rem; }
+.linkgroup .eyebrow { color: var(--ink); }
 .legend { display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; padding: 0.9rem 1rem; border-top: var(--bw) solid var(--line); font-size: 0.88rem; }
 .legend > div { display: flex; gap: 0.5rem; align-items: baseline; max-width: 22rem; }
 .sw { width: 0.75rem; height: 0.75rem; border-radius: var(--r-round); flex: none; transform: translateY(0.1rem); }
