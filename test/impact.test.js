@@ -323,3 +323,9 @@ test("technical terms live only inside Learn more, in every card and in the worl
   assert.match(en("impact.worlds.algorithmica.blurb"), /fast method that is allowed to flip coins/);
   assert.match(en("impact.states.learning.smallest.text"), /simplest explanation that fits the data/);
 });
+
+test("the map link at the end of the journey asks the map to flip the switch", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../js/views/impact.js", import.meta.url), "utf8");
+  assert.match(src, /href: "#map", onclick: \(\) => requestSwitch\(\)/);
+});

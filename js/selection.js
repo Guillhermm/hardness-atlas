@@ -73,6 +73,19 @@ export const clearTwin = () => {
   twin = null;
 };
 
+// Impact's "Flip the switch on the map" asks the map to turn P = NP on, in view, on its next render.
+let switchRequested = false;
+
+export const requestSwitch = () => {
+  switchRequested = true;
+};
+
+export const takeSwitchRequest = () => {
+  const requested = switchRequested;
+  switchRequested = false;
+  return requested;
+};
+
 // The "#twins" alias asks the map to open its twin pairs on the next render.
 export const requestTwins = () => {
   twinsRequested = true;

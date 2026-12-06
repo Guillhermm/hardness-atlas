@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { infoState } from "../js/panel.js";
 import {
-  clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, isPanelOpen, openReductions, openTwins, requestTwins, setPanelOpen, setSelected, takeTwinsRequest, toggleTwin,
+  clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, isPanelOpen, openReductions, openTwins, requestSwitch, requestTwins, setPanelOpen, setSelected, takeSwitchRequest, takeTwinsRequest, toggleTwin,
 } from "../js/selection.js";
 
 test("nothing is selected at first, ids are validated, and selecting opens the panel", () => {
@@ -100,4 +100,11 @@ test("the slot has a third content, the reductions explainer, and the three repl
   closeReductions();
   assert.equal(getSlot(), null);
   setSelected(null);
+});
+
+test("the switch request from Impact is taken once, so a later visit to the map leaves the switch alone", () => {
+  assert.equal(takeSwitchRequest(), false);
+  requestSwitch();
+  assert.equal(takeSwitchRequest(), true);
+  assert.equal(takeSwitchRequest(), false);
 });
