@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { El, byClass, installDom } from "./fake-dom.js";
 
 installDom();
-const { GLOSSARY_TERMS, createGlossary, glossaryBody } = await import("../js/glossary.js");
+const { GLOSSARY_GROUPS, GLOSSARY_TERMS, createGlossary, glossaryBody } = await import("../js/glossary.js");
 const { formulasIn, renderMath } = await import("../js/math.js");
 const { LANGUAGES, loadLocale, translate, translateOr } = await import("../js/i18n.js");
 const { h } = await import("../js/dom.js");
@@ -88,4 +89,45 @@ test("By complexity carries the glossary button under the table, in every langua
   }
   assert.equal(translate("pt", "ui.glossary.title"), "Glossário da notação");
   assert.equal(translate("es", "ui.glossary.title"), "Glosario de notación");
+});
+
+test("terms sit in four titled groups, each term once, growth ordered slowest to fastest", () => {
+  assert.deepEqual(GLOSSARY_GROUPS.map((g) => g.id), ["basics", "growth", "notation", "methods"]);
+  assert.deepEqual(GLOSSARY_GROUPS[0].terms.map((t) => t.id), ["n", "worstCase", "log"]);
+  assert.deepEqual(GLOSSARY_GROUPS[1].terms.map((t) => t.id), ["polynomial", "quasi", "subexp", "exponential", "factorial"]);
+  assert.deepEqual(GLOSSARY_GROUPS[2].terms.map((t) => t.id), ["bigO", "softO", "oStar", "littleO", "alpha"]);
+  assert.deepEqual(GLOSSARY_GROUPS[3].terms.map((t) => t.id), ["randomized", "heuristic"]);
+  const ids = GLOSSARY_TERMS.map((t) => t.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(GLOSSARY_TERMS.length, 15);
+});
+
+test("the dialog renders one titled section per group, in every language, with the same entry layout", () => {
+  for (const lang of LANGUAGES) {
+    const body = glossaryBody(tr(lang), lang);
+    const sections = byClass(body, "gl-group");
+    assert.equal(sections.length, GLOSSARY_GROUPS.length);
+    sections.forEach((section, i) => {
+      const title = byClass(section, "gl-group-title")[0];
+      assert.equal(title.tag, "h3");
+      assert.equal(title.textContent, translate(lang, `ui.glossary.groups.${GLOSSARY_GROUPS[i].id}`));
+      const items = byClass(section, "gl-item");
+      assert.equal(items.length, GLOSSARY_GROUPS[i].terms.length);
+      items.forEach((item, k) => {
+        const { formula, id } = GLOSSARY_GROUPS[i].terms[k];
+        const dt = item.find((el) => el.tag === "dt")[0];
+        assert.equal(byClass(dt, "gl-sym").length, 1, `${lang} ${id} has one heading`);
+        assert.equal(byClass(dt, "gl-name").length, formula ? 1 : 0, `${lang} ${id} name beside a symbol only`);
+        if (!formula) assert.equal(byClass(dt, "gl-term")[0].textContent, translate(lang, `ui.glossary.terms.${id}.name`));
+        assert.equal(item.find((el) => el.tag === "dd")[0].find((el) => el.tag === "p").length, 2);
+      });
+    });
+  }
+});
+
+test("the glossary trigger reuses the ghost button that opens the reductions panel", () => {
+  const body = readFileSync(new URL("../js/glossary.js", import.meta.url), "utf8");
+  assert.match(body, /class: "ghost gl-open"/);
+  const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
+  assert.match(css, /\.gl-open \{ justify-self: start; align-self: start; \}/);
 });

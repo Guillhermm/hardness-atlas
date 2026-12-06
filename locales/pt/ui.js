@@ -61,7 +61,7 @@ export default {
         title: "O que é uma redução?",
         lede: "Uma redução é uma tradução rápida de um problema em outro, de modo que um método rápido para o segundo também resolveria o primeiro.",
         direction: "As setas apontam para o problema que é pelo menos tão difícil. Se A se reduz a B, resolver B rapidamente resolveria A rapidamente, então B é pelo menos tão difícil quanto A.",
-        chain: "As reduções se encadeiam: se A se reduz a B e B se reduz a C, então A se reduz a C. Cook (1971) mostrou que todo problema em NP se reduz à satisfatibilidade (SAT),{cite:cook1971} e Karp (1972) encadeou reduções a partir de SAT para mostrar que 21 problemas ao todo são NP-completos.{cite:karp1972} Esses são os problemas mais difíceis de NP: um método rápido para qualquer um deles daria um método rápido para todo problema em NP.",
+        chain: "As reduções se encadeiam: se A se reduz a B e B se reduz a C, então A se reduz a C. Em 1971 Cook mostrou que todo problema em NP se reduz à satisfatibilidade (SAT),{cite:cook1971} e em 1972 Karp encadeou reduções a partir de SAT para mostrar que 21 problemas ao todo são NP-completos.{cite:karp1972} Esses são os problemas mais difíceis de NP: um método rápido para qualquer um deles daria um método rápido para todo problema em NP.",
         legend: {
           title: "Como ler as setas",
           arrow: "A → B: A se reduz a B. Um método rápido para B daria um para A.",
@@ -114,7 +114,7 @@ export default {
         nph: { title: "NP-difícil", text: "tão difícil quanto todo NP, ou mais. Pode nem estar em NP." },
       },
       notes: {
-        decision: "Cada problema é classificado pela sua versão de sim ou não, exceto onde o nome diz ótima ou otimização; a pergunta mostrada pode ser a forma do dia a dia. Os custos são de pior caso, e alguns são de algoritmos randomizados, que usam escolhas aleatórias e são rápidos em expectativa ou com alta probabilidade. Um custo marcado como Método de referência vem de um algoritmo padrão ou marcante que trabalhos posteriores podem ter superado. A zona cinzenta reúne problemas dos quais não se sabe se estão em P ou se são NP-completos. Os problemas desenhados ali são só candidatos: Ladner (1975) provou que, se P ≠ NP, existem problemas intermediários assim.",
+        decision: "Cada problema é classificado pela sua versão de sim ou não, exceto onde o nome diz ótima ou otimização; a pergunta mostrada pode ser a forma do dia a dia. Os custos são de pior caso, e alguns são de algoritmos randomizados, que usam escolhas aleatórias e são rápidos em expectativa ou com alta probabilidade. Um custo marcado como Método de referência vem de um algoritmo padrão ou marcante que trabalhos posteriores podem ter superado. A zona cinzenta reúne problemas dos quais não se sabe se estão em P ou se são NP-completos. Os problemas desenhados ali são só candidatos: Em 1975 Ladner provou que, se P ≠ NP, existem problemas intermediários assim.",
         arrows: "As setas mostram só algumas das reduções conhecidas, cada uma com fonte. Um problema sem seta não é necessariamente alheio aos outros.",
         dot: "Um ponto azul no ícone marca um problema que mudou de região no mapa quando surgiu um algoritmo melhor ou uma prova.",
       },
@@ -154,6 +154,7 @@ export default {
       close: "Fechar",
       done: "Fechar",
       example: "Exemplo",
+      groups: { basics: "Conceitos básicos", growth: "Como as coisas crescem", notation: "Notação de tempo", methods: "Tipos de métodos e estimativas" },
       terms: {
         n: { name: "Tamanho da entrada", def: "Quantos itens, cidades, variáveis ou dígitos o algoritmo recebe.", eg: "Para ordenar mil nomes, {math:n} vale mil." },
         worstCase: { name: "Pior caso", def: "O maior número de passos que um algoritmo pode precisar em qualquer entrada de um dado tamanho. Salvo indicação em contrário, os limites deste atlas são de pior caso.", eg: "Procurar um nome numa lista desordenada leva {math:n} passos quando ele é o último ou não está lá." },
@@ -162,7 +163,7 @@ export default {
         exponential: { name: "Tempo exponencial", def: "Cerca de {math:c^n} passos, para uma constante {math:c} maior que 1. Cada item a mais multiplica o trabalho por {math:c}.", eg: "Com {math:2^n}, 30 itens custam cerca de {math:10^9} passos e 60 itens, cerca de {math:10^18}." },
         factorial: { name: "Fatorial", def: "O produto de todos os números inteiros de 1 a n. Ele cresce mais rápido que qualquer exponencial.", eg: "{math:5!} vale 120. {math:20!} vale cerca de 2,4 × 10¹⁸." },
         log: { name: "Logaritmo", def: "Aqui na base 2: mais ou menos quantas vezes dá para dividir n ao meio até chegar a 1. Cresce muito devagar.", eg: "Um milhão de itens chega a 1 depois de cerca de 20 divisões ao meio, então {math:log n} vale cerca de 20." },
-        quasi: { name: "Tempo quase polinomial", def: "Cerca de {math:2^((log n)^c)} passos, para um {math:c} fixo maior que 1 (com {math:c} = 1 isso é um polinômio). Cresce mais rápido que qualquer polinômio, mas bem mais devagar que qualquer exponencial.", eg: "O algoritmo de Babai para isomorfismo de grafos (2015) leva cerca de {math:2^((log n)^3)} passos, segundo a análise de Helfgott de 2017." },
+        quasi: { name: "Tempo quase polinomial", def: "Cerca de {math:2^((log n)^c)} passos, para um {math:c} fixo maior que 1 (com {math:c} = 1 isso é um polinômio). Cresce mais rápido que qualquer polinômio, mas bem mais devagar que qualquer exponencial.", eg: "O algoritmo de Babai de 2015 para isomorfismo de grafos leva cerca de {math:2^((log n)^3)} passos, segundo a análise de Helfgott de 2017." },
         subexp: { name: "Tempo subexponencial", def: "Cresce mais devagar que qualquer {math:c^n} com {math:c} maior que 1, porque o expoente é {math:o(n)}. Na prática, o nome cobre tempos entre o polinomial e o exponencial.", eg: "Os melhores algoritmos conhecidos para fatoração e para logaritmo discreto são subexponenciais no número de dígitos {math:n}: algo como {math:2^(n^(1/3))}, ignorando fatores menores (uma estimativa heurística)." },
         softO: { name: "O suave (soft O)", def: "Como {math:O}, mas ignorando fatores que são potências de {math:log n}.", eg: "{math:n (log n)^3} é {math:Otilde(n)}." },
         oStar: { name: "O-estrela", def: "Como {math:O}, mas ignorando qualquer fator polinomial em {math:n}. Usado em algoritmos exponenciais, em que a base da potência pesa mais.", eg: "{math:n^3 · 1.25^n} é {math:O*(1.25^n)}." },

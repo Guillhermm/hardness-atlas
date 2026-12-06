@@ -61,7 +61,7 @@ export default {
         title: "What is a reduction?",
         lede: "A reduction is a fast translation of one problem into another, so that a fast method for the second would also solve the first.",
         direction: "Arrows point toward the problem that is at least as hard. If A reduces to B, solving B quickly would solve A quickly, so B is at least as hard as A.",
-        chain: "Reductions chain: if A reduces to B and B reduces to C, then A reduces to C. Cook (1971) showed that every problem in NP reduces to satisfiability (SAT),{cite:cook1971} and Karp (1972) chained reductions from SAT to show that 21 problems in all are NP-complete.{cite:karp1972} These are the hardest problems in NP: a fast method for any one of them would give a fast method for every problem in NP.",
+        chain: "Reductions chain: if A reduces to B and B reduces to C, then A reduces to C. In 1971 Cook showed that every problem in NP reduces to satisfiability (SAT),{cite:cook1971} and in 1972 Karp chained reductions from SAT to show that 21 problems in all are NP-complete.{cite:karp1972} These are the hardest problems in NP: a fast method for any one of them would give a fast method for every problem in NP.",
         legend: {
           title: "Reading the arrows",
           arrow: "A → B: A reduces to B. A fast method for B would give one for A.",
@@ -114,7 +114,7 @@ export default {
         nph: { title: "NP-hard", text: "at least as hard as all of NP. May not even be in NP." },
       },
       notes: {
-        decision: "Each problem is placed by its yes-or-no version, unless its name says optimal or optimization; the question shown may be the everyday form. Costs are for the worst case, and a few belong to randomized algorithms, which use random choices and are fast in expectation or with high probability. A cost marked Landmark method comes from a standard or landmark algorithm that later work may have beaten. The gray zone holds problems not known to be in P or NP-complete. The problems drawn there are only candidates: Ladner (1975) proved that if P ≠ NP, such in-between problems exist.",
+        decision: "Each problem is placed by its yes-or-no version, unless its name says optimal or optimization; the question shown may be the everyday form. Costs are for the worst case, and a few belong to randomized algorithms, which use random choices and are fast in expectation or with high probability. A cost marked Landmark method comes from a standard or landmark algorithm that later work may have beaten. The gray zone holds problems not known to be in P or NP-complete. The problems drawn there are only candidates: In 1975 Ladner proved that if P ≠ NP, such in-between problems exist.",
         arrows: "The arrows show only some of the known reductions, each one cited. A problem with no arrow is not necessarily unrelated to the others.",
         dot: "A blue dot on an icon marks a problem that moved to another region of the map when a better algorithm or a proof appeared.",
       },
@@ -154,6 +154,7 @@ export default {
       close: "Close",
       done: "Close",
       example: "Example",
+      groups: { basics: "Basics", growth: "How fast things grow", notation: "Notation for running times", methods: "Kinds of methods and estimates" },
       terms: {
         n: { name: "Input size", def: "The number of items, cities, variables or digits the algorithm receives.", eg: "To sort 1,000 names, {math:n} is 1,000." },
         worstCase: { name: "Worst case", def: "The most steps an algorithm can need on any input of a given size. Unless stated otherwise, the bounds in this atlas are worst-case.", eg: "Looking for a name in an unsorted list takes {math:n} steps when it is the last one or missing." },
@@ -162,7 +163,7 @@ export default {
         exponential: { name: "Exponential time", def: "About {math:c^n} steps for a constant {math:c} above 1. Each extra item multiplies the work by {math:c}.", eg: "For {math:2^n}, 30 items take about {math:10^9} steps and 60 items about {math:10^18}." },
         factorial: { name: "Factorial", def: "The product of every whole number from 1 to n. It outgrows every exponential.", eg: "{math:5!} is 120. {math:20!} is about 2.4 × 10¹⁸." },
         log: { name: "Logarithm", def: "Base 2 here: roughly how many times n can be halved before reaching 1. It grows very slowly.", eg: "A million items halve down to 1 in about 20 steps, so {math:log n} is about 20." },
-        quasi: { name: "Quasi-polynomial time", def: "About {math:2^((log n)^c)} steps for a fixed {math:c} above 1 (with {math:c} = 1 this is a polynomial). It grows faster than any polynomial but far more slowly than any exponential.", eg: "Babai's algorithm for graph isomorphism (2015) takes about {math:2^((log n)^3)} steps, by Helfgott's 2017 analysis." },
+        quasi: { name: "Quasi-polynomial time", def: "About {math:2^((log n)^c)} steps for a fixed {math:c} above 1 (with {math:c} = 1 this is a polynomial). It grows faster than any polynomial but far more slowly than any exponential.", eg: "Babai's 2015 algorithm for graph isomorphism takes about {math:2^((log n)^3)} steps, by Helfgott's 2017 analysis." },
         subexp: { name: "Subexponential time", def: "Grows more slowly than every {math:c^n} with {math:c} above 1, because the exponent is {math:o(n)}. In practice the name covers running times between polynomial and exponential.", eg: "The best known algorithms for factoring and for discrete logarithms are subexponential in the number of digits {math:n}: roughly {math:2^(n^(1/3))}, ignoring smaller factors (a heuristic estimate)." },
         softO: { name: "Soft O", def: "Like {math:O}, but ignoring factors that are powers of {math:log n}.", eg: "{math:n (log n)^3} is {math:Otilde(n)}." },
         oStar: { name: "O-star", def: "Like {math:O}, but ignoring any polynomial factor in {math:n}. Used for exponential algorithms, where the base of the power matters most.", eg: "{math:n^3 · 1.25^n} is {math:O*(1.25^n)}." },

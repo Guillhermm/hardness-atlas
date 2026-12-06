@@ -85,7 +85,6 @@ a:hover { text-decoration-color: var(--witness-ink); }
 }
 .menu-btn { display: none; }
 body.scroll-locked { overflow: hidden; }
-.textlink { border: 0; background: none; padding: 0; text-decoration: underline; color: var(--ink); font-size: inherit; }
 .view[hidden] { display: none; }
 .view h1:focus, .view h2:focus { outline: none; }
 /* Holds the footer down until the view renders, so it does not jump. */
@@ -154,12 +153,11 @@ main > .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem
 .src-item:target, .src-item.is-hit { background: color-mix(in srgb, var(--witness) 22%, transparent); animation: src-hit 1.8s ease-out; }
 @keyframes src-hit { from { background-color: color-mix(in srgb, var(--witness) 30%, transparent); } to { background-color: transparent; } }
 .cite { font-size: 0.72em; line-height: 0; vertical-align: super; font-family: var(--f-mono); font-weight: 600; white-space: nowrap; }
-.cite a { color: var(--ink); text-decoration: none; padding: 0.3rem 0.6rem; margin: -0.3rem -0.6rem; }
-.cite a:not(:only-child) { padding-inline: 0.3rem; margin-inline: 0; }
-.cite a:not(:only-child):first-child { padding-inline-start: 0; }
+.cite a { color: var(--ink); text-decoration: underline; text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: 0.18em; padding: 0.3rem 0.6rem; margin: -0.3rem -0.6rem; }
+.cite a:not(:only-child) { padding-inline: 0.15rem; margin-inline: -0.15rem; }
 .cite a:focus-visible { outline: var(--bw-strong) solid var(--witness-ink); outline-offset: -2px; background: color-mix(in srgb, var(--witness) 22%, transparent); }
-.cite a:hover { color: var(--witness-ink); text-decoration: underline; }
-.cite span { font-family: var(--f-body); font-weight: 400; padding: 0 0.15rem; }
+.cite a:hover { color: var(--witness-ink); }
+.cite span { font-family: var(--f-body); font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .src-item.is-hit, .src-item:target { animation: none; } }
 .scale-note { font-size: 0.92rem; color: var(--muted); max-width: 52rem; }
 .scale-note b { color: var(--ink); }
@@ -326,7 +324,8 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .badge { display: inline-flex; align-items: center; gap: 0.4rem; font: 600 0.7rem/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.35rem 0.55rem; border: var(--bw) solid currentColor; width: fit-content; }
 .badge.p { color: var(--p); } .badge.gray { color: var(--gray); } .badge.npc { color: var(--npc); } .badge.nph { color: var(--nph); }
 .panel .q { font-size: 1.05rem; }
-.where { font-size: 0.88rem; color: var(--muted); }
+.where, .kv dd:not(.mono) { font-size: 0.88rem; line-height: 1.55; }
+.where { color: var(--muted); }
 .kv { display: grid; gap: 0.6rem; margin: 0; }
 .kv div { display: grid; gap: 0.1rem; }
 .kv dt { font: 500 0.68rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -455,7 +454,7 @@ math { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math; 
 }
 .cls-side { display: grid; gap: 0.75rem; justify-items: end; align-content: start; }
 .cls-side .cls-table { justify-self: stretch; }
-.gl-open { font: 500 0.85rem var(--f-label); min-height: 2.75rem; padding-inline: 0.25rem; cursor: pointer; }
+.gl-open { justify-self: start; align-self: start; }
 .cls-table { border-collapse: collapse; font-size: 0.9rem; width: 100%; max-width: 36rem; }
 .cls-table caption { caption-side: bottom; text-align: center; font: 500 0.8rem/1.4 var(--f-mono); color: var(--muted); padding-top: 0.6rem; border-top: var(--bw) solid var(--line); }
 .cls-table th, .cls-table td { padding: 0.35rem 0.6rem; border-top: var(--bw) solid var(--line); text-align: left; font-weight: 400; }
@@ -591,16 +590,19 @@ math { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math; 
 /* glossary dialog */
 .modal.glossary { width: min(100%, 40rem); }
 .glossary .modal-head h2 { font-size: clamp(1.6rem, 4vw, 2.25rem); line-height: 1.05; }
+.gl-groups { display: grid; gap: 1.75rem; }
+.gl-group { display: grid; gap: 0.5rem; }
+.gl-group-title { font: 600 0.72rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--witness-ink); }
 .gl-list { display: grid; gap: 0; margin: 0; }
-.gl-item { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 0.25rem 1rem; padding: 0.8rem 0; border-top: var(--bw) solid var(--line); }
-.gl-item dt { display: grid; gap: 0.2rem; align-content: start; font-size: 1.1rem; }
-.gl-item dt math { justify-self: start; }
+.gl-item { display: grid; gap: 0.35rem; padding: 0.8rem 0; border-top: var(--bw) solid var(--line); }
+.gl-item dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.75rem; }
+.gl-sym { font-size: 1.25rem; line-height: 1.3; }
+.gl-term { font-weight: 600; }
 .gl-name { font: 500 0.78rem var(--f-label); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .gl-item dd { margin: 0; display: grid; gap: 0.35rem; }
 .gl-item dd p { margin: 0; }
 .gl-eg { color: var(--muted); font-size: 0.92rem; }
 .gl-tag { font: 500 0.72rem var(--f-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--witness-ink); }
-@media (max-width: 36rem) { .gl-item { grid-template-columns: minmax(0, 1fr); } }
 
 /* about dialog */
 .modal.about { width: min(100%, 40rem); }
