@@ -1,10 +1,9 @@
 export default {
   bounds: {
-    subexponential: "subexponencial",
+    subexponential: "subexponencial (estimativa heurística)",
     "no-polynomial-known": "nenhum algoritmo de tempo polinomial conhecido",
-    "exptime-complete": "EXPTIME-completo",
+    "exponential-proved": "exponencial em n, comprovadamente",
     undecidable: "indecidível",
-    "maxcut-approx": "razão de aproximação de cerca de 0,878, em tempo polinomial esperado",
   },
   boundStatus: {
     "best-known": "Melhor conhecido",
@@ -40,13 +39,14 @@ export default {
       n: "n cidades, m ligações possíveis",
       algo: "Chazelle (2000); Kruskal (1956) para a ideia gulosa",
       fact: "Aqui uma estratégia gulosa funciona: escolher sempre a ligação mais barata que não fecha ciclo.",
+      boundNote: "α, a inversa da função de Ackermann, cresce tão devagar que não passa de 4 em nenhuma entrada real",
     },
     primality: {
       name: "Primalidade",
       short: "Primalidade",
       q: "Este número é primo?",
       n: "N = o número testado; o tamanho da entrada é log N",
-      algo: "AKS (Agrawal, Kayal e Saxena, preprint de 2002, Annals 2004); limite de Lenstra e Pomerance (2019)",
+      algo: "AKS (Agrawal, Kayal e Saxena, preprint de 2002, Annals 2004); uma variante do AKS por Lenstra e Pomerance (2019)",
       fact: "Até o preprint do AKS, em agosto de 2002, não se sabia se primalidade está em P.",
     },
     "2-sat": {
@@ -80,6 +80,7 @@ export default {
       n: "n variáveis, m restrições, L bits de dados",
       algo: "Elipsoide (Khachiyan, 1979); pontos interiores (Karmarkar, 1984)",
       fact: "O simplex (Dantzig) leva tempo exponencial no pior caso com a regra de pivô clássica (Klee e Minty, 1972). A prova de que a programação linear está em P veio em 1979 (Khachiyan).",
+      boundNote: "passos aritméticos; L é o número de bits da entrada",
     },
     "eulerian-circuit": {
       name: "Circuito euleriano",
@@ -95,15 +96,16 @@ export default {
       q: "Qual o trajeto mais curto entre dois pontos?",
       n: "n esquinas, m ruas",
       algo: "Dijkstra (1959) com heaps de Fibonacci (Fredman e Tarjan, 1987)",
-      fact: "{math:O(m + n log n)} é o algoritmo de Dijkstra com heaps de Fibonacci. Para grafos dirigidos esparsos com pesos reais, Duan, Mao, Mao, Shu e Yin (2025) fazem melhor, em {math:O(m log^(2/3) n)} no modelo de comparação e adição.",
+      fact: "{math:O(m + n log n)} é o algoritmo de Dijkstra com heaps de Fibonacci. Para grafos dirigidos esparsos com pesos reais, Duan, Mao, Mao, Shu e Yin (2025) fazem melhor, em {math:O(m · (log n)^(2/3))} no modelo de comparação e adição.",
     },
     "min-cut": {
       name: "Corte mínimo",
       short: "Corte mínimo",
       q: "Qual o menor número de ligações a cortar para separar dois pontos da rede?",
       n: "n nós, m ligações",
-      algo: "Chen, Kyng, Liu, Peng, Probst Gutenberg e Sachdeva (2022)",
-      fact: "O corte mínimo é igual ao fluxo máximo (Ford e Fulkerson, 1956). O método de caminhos aumentantes deles não é polinomial em geral; os limites polinomiais vieram com Edmonds e Karp (1972). O algoritmo de 2022 é randomizado e exige capacidades inteiras limitadas por um polinômio; Orlin (2013) dá {math:O(n · m)}.",
+      algo: "Chen, Kyng, Liu, Peng, Probst Gutenberg e Sachdeva (2022), randomizado",
+      fact: "O corte mínimo é igual ao fluxo máximo (Ford e Fulkerson, 1956). O método de caminhos aumentantes deles não é polinomial em geral; os limites polinomiais vieram em 1970-72 (Dinitz; Edmonds e Karp). O algoritmo de 2022 é randomizado e exige capacidades inteiras limitadas por um polinômio; Orlin (2013) dá {math:O(n · m)}.",
+      boundNote: "quase linear: para todo ε > 0 fixo",
     },
     factoring: {
       name: "Fatoração",
@@ -120,6 +122,7 @@ export default {
       n: "n = número de nós",
       algo: "Babai (anunciado em 2015, STOC 2016)",
       fact: "Tempo quase polinomial: mais rápido que qualquer exponencial, mais lento que um polinômio. Não se sabe se o problema está em P.",
+      boundNote: "para alguma constante fixa c",
     },
     "discrete-log": {
       name: "Logaritmo discreto",
@@ -168,6 +171,7 @@ export default {
       n: "n esquinas, k câmeras",
       algo: "Harris e Narayanaswamy (2024); antes deles, Chen, Kanj e Xia (2010)",
       fact: "Exponencial só em k: para k fixo, o tempo é polinomial em n. Essa é a ideia da complexidade parametrizada.",
+      boundNote: "vezes um polinômio em n",
     },
     "hamiltonian-cycle": {
       name: "Ciclo hamiltoniano",
@@ -184,13 +188,14 @@ export default {
       n: "n variáveis",
       algo: "Reis e Rothvoss (2023), randomizado",
       fact: "É a programação linear mais uma condição de integralidade, e só essa condição a leva de P para NP-completo: a programação inteira 0-1 está na lista de Karp (1972).",
+      boundNote: "para alguma constante c, vezes um polinômio no tamanho da entrada",
     },
     minesweeper: {
       name: "Campo minado",
       short: "Campo minado",
       q: "Este tabuleiro parcialmente aberto é consistente com alguma disposição de minas?",
       n: "n casas",
-      algo: "NP-completude provada por Kaye (2000)",
+      algo: "Nenhum conhecido mais rápido que testar possibilidades; dificuldade mostrada por Kaye (2000)",
       fact: "Kaye montou portas lógicas com padrões de minas: decidir o campo minado generalizado equivale a satisfazer circuitos.",
     },
     sudoku: {
@@ -198,7 +203,7 @@ export default {
       short: "Sudoku",
       q: "Este Sudoku generalizado tem solução?",
       n: "tabuleiro n² × n²",
-      algo: "NP-completude provada por Yato e Seta (2003)",
+      algo: "Nenhum conhecido mais rápido que testar possibilidades; dificuldade mostrada por Yato e Seta (2003)",
       fact: "Yato e Seta (2003) provaram que até a versão “encontrar outra solução” é ASP-completa, o que implica NP-completude. Isso vem de uma prova própria, não de uma redução desenhada neste mapa.",
     },
     "3d-matching": {
@@ -246,15 +251,15 @@ export default {
       short: "Corte máximo",
       q: "Dá para dividir a rede em dois lados cortando pelo menos k ligações?",
       n: "n nós, m ligações",
-      algo: "Goemans e Williamson (1995), aproximação randomizada",
-      fact: "O corte mínimo é fácil, o máximo não: o problema sem pesos é NP-completo (Garey, Johnson e Stockmeyer, 1976). Goemans e Williamson garantem um corte próximo do ótimo.",
+      algo: "Williams (2005), com multiplicação rápida de matrizes",
+      fact: "O corte mínimo é fácil, o máximo não: o problema sem pesos é NP-completo (Garey, Johnson e Stockmeyer, 1976). Goemans e Williamson (1995) garantem um corte de pelo menos 0,878 do ótimo, com um algoritmo randomizado de tempo polinomial esperado.",
     },
     tetris: {
       name: "Tetris offline",
       short: "Tetris",
       q: "Dado um tabuleiro parcialmente preenchido e todas as peças de antemão, dá para limpar o tabuleiro?",
       n: "n peças",
-      algo: "Demaine, Hohenberger e Liben-Nowell (2003)",
+      algo: "Nenhum conhecido mais rápido que testar possibilidades; dificuldade mostrada por Demaine, Hohenberger e Liben-Nowell (2003)",
       fact: "A prova faz a redução a partir da 3-Partição. O artigo se chama “Tetris is hard, even to approximate”.",
     },
     "tsp-optimal": {

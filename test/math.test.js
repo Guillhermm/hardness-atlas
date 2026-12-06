@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { installDom } from "./fake-dom.js";
 
 installDom();
-const { parseMath, renderMath, mathText, formulasIn, plainMath, spokenMath } = await import("../js/math.js");
+const { parseMath, renderMath, mathText, formulasIn, plainMath, spokenMath, localNumber } = await import("../js/math.js");
 const { default: problems } = await import("../data/problems.js");
 const { default: sources } = await import("../data/sources.js");
 const { LANGUAGES, loadLocale, translate } = await import("../js/i18n.js");
@@ -123,4 +123,22 @@ test("a source title keeps its formula as plain text for the tooltip", () => {
 
 test("the CSP stays self-only: no inline style in math.js", () => {
   assert.doesNotMatch(readFileSync(new URL("../js/math.js", import.meta.url), "utf8"), /style|innerHTML/);
+});
+
+test("numbers take the locale's decimal mark, the source keeps the point", () => {
+  const marks = (lang) => renderMath("O(1.308^n)", lang).find((el) => el.tag === "mn").map((el) => el.textContent);
+  assert.deepEqual(marks("en"), ["1.308"]);
+  assert.deepEqual(marks("pt"), ["1,308"]);
+  assert.deepEqual(marks("es"), ["1,308"]);
+  assert.equal(renderMath("1.308^n", "pt").find((el) => el.tag === "annotation")[0].textContent, "1.308^n");
+  assert.equal(spokenMath("1.5^n", "es"), "1,5 to the n");
+  assert.equal(localNumber("12", "pt"), "12");
+  const parts = mathText("limite {math:O(n^3.5 · L)}", "pt");
+  assert.deepEqual(parts[1].find((el) => el.tag === "mn").map((el) => el.textContent), ["3,5"]);
+});
+
+test("the new panel bounds parse and read as plain notation", () => {
+  for (const f of ["O(2^n · n · m)", "(log n)^(c·n)", "2^((log n)^c)", "O(n^3.5 · L)", "O(m^(1+ε))", "O(m · (log n)^(2/3))", "O((log N)^7)", "O(1.732^n)", "O(1.25284^k)"]) {
+    assert.doesNotThrow(() => renderMath(f), f);
+  }
 });

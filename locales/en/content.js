@@ -1,10 +1,9 @@
 export default {
   bounds: {
-    subexponential: 'subexponential',
+    subexponential: 'subexponential (heuristic estimate)',
     'no-polynomial-known': 'no polynomial-time algorithm known',
-    'exptime-complete': 'EXPTIME-complete',
+    'exponential-proved': 'exponential in n, provably',
     undecidable: 'undecidable',
-    'maxcut-approx': 'approximation ratio about 0.878, in expected polynomial time',
   },
   boundStatus: {
     'best-known': 'Best known',
@@ -40,13 +39,14 @@ export default {
       n: 'n cities, m possible links',
       algo: 'Chazelle (2000); Kruskal (1956) for the greedy idea',
       fact: 'A greedy strategy works here: always take the cheapest link that does not close a cycle.',
+      boundNote: 'α, the inverse Ackermann function, grows so slowly it is at most 4 for any real input',
     },
     primality: {
       name: 'Primality',
       short: 'Primality',
       q: 'Is this number prime?',
       n: 'N = the number tested; the input size is log N',
-      algo: 'AKS (Agrawal, Kayal and Saxena, 2002 preprint, Annals 2004); bound by Lenstra and Pomerance (2019)',
+      algo: 'AKS (Agrawal, Kayal and Saxena, 2002 preprint, Annals 2004); a variant of AKS by Lenstra and Pomerance (2019)',
       fact: 'Until the AKS preprint of August 2002 it was not known whether primality is in P.',
     },
     '2-sat': {
@@ -80,6 +80,7 @@ export default {
       n: 'n variables, m constraints, L bits of data',
       algo: 'Ellipsoid (Khachiyan, 1979); interior point (Karmarkar, 1984)',
       fact: 'The simplex method (Dantzig) takes exponential time in the worst case with the classic pivot rule (Klee and Minty, 1972). Polynomial time for linear programming was proved in 1979 (Khachiyan).',
+      boundNote: 'arithmetic steps; L is the number of bits in the input',
     },
     'eulerian-circuit': {
       name: 'Eulerian circuit',
@@ -95,15 +96,16 @@ export default {
       q: 'What is the shortest route between two points?',
       n: 'n corners, m streets',
       algo: 'Dijkstra (1959) with Fibonacci heaps (Fredman and Tarjan, 1987)',
-      fact: '{math:O(m + n log n)} is Dijkstra\'s algorithm with Fibonacci heaps. For sparse directed graphs with real weights, Duan, Mao, Mao, Shu and Yin (2025) do better, in {math:O(m log^(2/3) n)} in the comparison-addition model.',
+      fact: '{math:O(m + n log n)} is Dijkstra\'s algorithm with Fibonacci heaps. For sparse directed graphs with real weights, Duan, Mao, Mao, Shu and Yin (2025) do better, in {math:O(m · (log n)^(2/3))} in the comparison-addition model.',
     },
     'min-cut': {
       name: 'Minimum cut',
       short: 'Min cut',
       q: 'What is the fewest links to cut to separate two points of the network?',
       n: 'n nodes, m links',
-      algo: 'Chen, Kyng, Liu, Peng, Probst Gutenberg and Sachdeva (2022)',
-      fact: 'The minimum cut equals the maximum flow (Ford and Fulkerson, 1956). Their augmenting-path method is not polynomial in general; polynomial bounds came with Edmonds and Karp (1972). The 2022 algorithm is randomized and needs integer capacities bounded by a polynomial; Orlin (2013) gives {math:O(n · m)}.',
+      algo: 'Chen, Kyng, Liu, Peng, Probst Gutenberg and Sachdeva (2022), randomized',
+      fact: 'The minimum cut equals the maximum flow (Ford and Fulkerson, 1956). Their augmenting-path method is not polynomial in general; polynomial bounds came in 1970-72 (Dinitz; Edmonds and Karp). The 2022 algorithm is randomized and needs integer capacities bounded by a polynomial; Orlin (2013) gives {math:O(n · m)}.',
+      boundNote: 'almost linear: for every fixed ε > 0',
     },
     factoring: {
       name: 'Factoring',
@@ -120,6 +122,7 @@ export default {
       n: 'n = number of nodes',
       algo: 'Babai (announced 2015, STOC 2016)',
       fact: 'Quasipolynomial time: faster than any exponential, slower than a polynomial. It is not known whether the problem is in P.',
+      boundNote: 'for some fixed constant c',
     },
     'discrete-log': {
       name: 'Discrete logarithm',
@@ -168,6 +171,7 @@ export default {
       n: 'n corners, k cameras',
       algo: 'Harris and Narayanaswamy (2024); before them, Chen, Kanj and Xia (2010)',
       fact: 'Exponential only in k: for a fixed k the running time is polynomial in n. That is the idea behind parameterized complexity.',
+      boundNote: 'times a polynomial in n',
     },
     'hamiltonian-cycle': {
       name: 'Hamiltonian cycle',
@@ -184,13 +188,14 @@ export default {
       n: 'n variables',
       algo: 'Reis and Rothvoss (2023), randomized',
       fact: 'The same as linear programming plus an integrality condition, and that one condition moves it from P to NP-complete: 0-1 integer programming is on Karp\'s list (1972).',
+      boundNote: 'for some constant c, times a polynomial in the input size',
     },
     minesweeper: {
       name: 'Minesweeper',
       short: 'Minesweeper',
       q: 'Is this partly opened board consistent with some placement of mines?',
       n: 'n cells',
-      algo: 'NP-completeness proved by Kaye (2000)',
+      algo: 'None known faster than trying possibilities; hardness shown by Kaye (2000)',
       fact: 'Kaye built logic gates out of mine patterns: deciding generalized Minesweeper amounts to satisfying circuits.',
     },
     sudoku: {
@@ -198,7 +203,7 @@ export default {
       short: 'Sudoku',
       q: 'Does this generalized Sudoku have a solution?',
       n: 'board of n² × n²',
-      algo: 'NP-completeness proved by Yato and Seta (2003)',
+      algo: 'None known faster than trying possibilities; hardness shown by Yato and Seta (2003)',
       fact: 'Yato and Seta (2003) proved even the "find another solution" version ASP-complete, which implies NP-completeness. This comes from its own proof, not from a reduction drawn on this map.',
     },
     '3d-matching': {
@@ -246,15 +251,15 @@ export default {
       short: 'Max cut',
       q: 'Can the network be split into two sides by cutting at least k links?',
       n: 'n nodes, m links',
-      algo: 'Goemans and Williamson (1995), randomized approximation',
-      fact: 'The minimum cut is easy, the maximum is not: the unweighted problem is NP-complete (Garey, Johnson and Stockmeyer, 1976). Goemans and Williamson guarantee a cut close to the optimum.',
+      algo: 'Williams (2005), by fast matrix multiplication',
+      fact: 'The minimum cut is easy, the maximum is not: the unweighted problem is NP-complete (Garey, Johnson and Stockmeyer, 1976). Goemans and Williamson (1995) guarantee a cut of at least 0.878 times the optimum, with a randomized algorithm that runs in expected polynomial time.',
     },
     tetris: {
       name: 'Offline Tetris',
       short: 'Tetris',
       q: 'Given a partially filled board and all the pieces in advance, can you clear the board?',
       n: 'n pieces',
-      algo: 'Demaine, Hohenberger and Liben-Nowell (2003)',
+      algo: 'None known faster than trying possibilities; hardness shown by Demaine, Hohenberger and Liben-Nowell (2003)',
       fact: 'The proof reduces from 3-Partition. The paper is titled "Tetris is hard, even to approximate".',
     },
     'tsp-optimal': {

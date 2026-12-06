@@ -42,7 +42,7 @@ test("panel model: class, bound status and links", () => {
   assert.equal(panelModel("sorting").boundStatus, "best-known");
   assert.equal(panelModel("primality").boundStatus, "classical");
   assert.equal(panelModel("chess").boundStatus, null);
-  assert.equal(panelModel("chess").boundKey, "exptime-complete");
+  assert.equal(panelModel("chess").boundKey, "exponential-proved");
   assert.equal(panelModel("halting").classKey, "undecidable");
   assert.equal(panelModel("2-sat").twinOf, "3-sat");
   assert.equal(panelModel("tsp-decision").sources.map((g) => g.claim).join(), "cls,bound,fact");

@@ -105,7 +105,7 @@ export const createCites = (ctx, ids) => {
   const marker = (markerIds) => h("sup", { class: "cite" },
     markerIds.flatMap((id, i) => (i ? [h("span", { "aria-hidden": "true" }, ","), link(id)] : [link(id)])));
 
-  const text = (value) => parseCites(value).map((part) => (typeof part === "string" ? part : part.math === undefined ? marker(part.ids) : renderMath(part.math)));
+  const text = (value) => parseCites(value).map((part) => (typeof part === "string" ? part : part.math === undefined ? marker(part.ids) : renderMath(part.math, ctx.lang)));
 
   const entries = () => resolveSources(listed)
     .map((item) => ({ ...item, n: numberOf(item.id), refId: refId(item.id), backId: backs.get(item.id) ?? null }))

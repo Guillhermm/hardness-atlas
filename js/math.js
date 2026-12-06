@@ -148,26 +148,32 @@ const text = (name, value, attrs) => {
 const row = (items) => (items.length === 1 ? items[0] : node("mrow", {}, ...items));
 const fence = (value) => text("mo", value, { fence: "true", stretchy: "false" });
 
-const build = (items) => {
+// pt and es write 1,308, en writes 1.308. The source notation always uses the point.
+export const localNumber = (value, lang = "en") => {
+  const mark = new Intl.NumberFormat(lang).formatToParts(1.1).find((part) => part.type === "decimal")?.value ?? ".";
+  return String(value).replace(".", mark);
+};
+
+const build = (items, lang) => {
   const out = [];
   items.forEach((n, i) => {
     if (i && n.k !== "op" && items[i - 1].k !== "op" && n.space) out.push(node("mspace", { width: "0.2em" }));
-    out.push(draw(n));
+    out.push(draw(n, lang));
   });
   return out;
 };
 
-const draw = (n) => {
+const draw = (n, lang) => {
   switch (n.k) {
-    case "num": return text("mn", n.v);
+    case "num": return text("mn", localNumber(n.v, lang));
     case "id": return text("mi", n.v);
     case "fn": return text("mi", n.v, { mathvariant: "normal" });
     case "op": return text("mo", n.v);
-    case "group": return node("mrow", {}, fence("("), ...build(n.body), fence(")"));
-    case "abs": return node("mrow", {}, fence("|"), ...build(n.body), fence("|"));
-    case "sqrt": return node("msqrt", {}, ...build(n.body));
-    case "sup": return node("msup", {}, draw(n.base), row(build(n.exp)));
-    case "sub": return node("msub", {}, draw(n.base), row(build(n.exp)));
+    case "group": return node("mrow", {}, fence("("), ...build(n.body, lang), fence(")"));
+    case "abs": return node("mrow", {}, fence("|"), ...build(n.body, lang), fence("|"));
+    case "sqrt": return node("msqrt", {}, ...build(n.body, lang));
+    case "sup": return node("msup", {}, draw(n.base, lang), row(build(n.exp, lang)));
+    case "sub": return node("msub", {}, draw(n.base, lang), row(build(n.exp, lang)));
     default: throw new Error(`math: cannot draw ${n.k}`);
   }
 };
@@ -175,37 +181,38 @@ const draw = (n) => {
 // What a screen reader gets in aria-label, since support for MathML itself is uneven.
 const SPOKEN_OPS = { "+": "plus", "−": "minus", "·": "times", "/": "over", ",": "comma", "∗": "star" };
 
-const sayScript = (exp) => (exp.length > 1 ? `(${say(exp)})` : say(exp));
+const sayScript = (exp, lang) => (exp.length > 1 ? `(${say(exp, lang)})` : say(exp, lang));
 
-const say = (items) => items.map((n) => {
+const say = (items, lang) => items.map((n) => {
   switch (n.k) {
-    case "num": case "id": case "fn": return n.v;
+    case "num": return localNumber(n.v, lang);
+    case "id": case "fn": return n.v;
     case "op": return SPOKEN_OPS[n.v] ?? n.v;
-    case "group": return `(${say(n.body)})`;
-    case "abs": return `absolute value of ${say(n.body)}`;
-    case "sqrt": return `square root of ${say(n.body)}`;
-    case "sup": return `${say([n.base])} to the ${sayScript(n.exp)}`;
-    case "sub": return `${say([n.base])} sub ${sayScript(n.exp)}`;
+    case "group": return `(${say(n.body, lang)})`;
+    case "abs": return `absolute value of ${say(n.body, lang)}`;
+    case "sqrt": return `square root of ${say(n.body, lang)}`;
+    case "sup": return `${say([n.base], lang)} to the ${sayScript(n.exp, lang)}`;
+    case "sub": return `${say([n.base], lang)} sub ${sayScript(n.exp, lang)}`;
     default: return "";
   }
 }).join(" ");
 
-export const spokenMath = (source) => say(parseMath(source));
+export const spokenMath = (source, lang) => say(parseMath(source), lang);
 
 // One inline <math> for one formula. Throws on a formula it cannot parse.
-export const renderMath = (source) => {
+export const renderMath = (source, lang = "en") => {
   const items = parseMath(source);
-  return node("math", { display: "inline", class: "formula", "aria-label": say(items) },
-    node("semantics", {}, node("mrow", {}, ...build(items)), text("annotation", String(source), { encoding: "text/plain" })));
+  return node("math", { display: "inline", class: "formula", "aria-label": say(items, lang) },
+    node("semantics", {}, node("mrow", {}, ...build(items, lang)), text("annotation", String(source), { encoding: "text/plain" })));
 };
 
 // "A {math:O(n^2)} B" -> ["A ", <math>, " B"]
-export const mathText = (value) => {
+export const mathText = (value, lang = "en") => {
   const parts = [];
   let last = 0;
   for (const match of String(value).matchAll(new RegExp(MATH_PATTERN, "g"))) {
     if (match.index > last) parts.push(value.slice(last, match.index));
-    parts.push(renderMath(match[1]));
+    parts.push(renderMath(match[1], lang));
     last = match.index + match[0].length;
   }
   if (last < value.length) parts.push(value.slice(last));

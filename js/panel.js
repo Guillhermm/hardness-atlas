@@ -49,6 +49,7 @@ export const panelModel = (id, { collapsed = false } = {}) => {
     inPHereKey: problem.collapsesIfPEqNP ? "solvableHere" : "inPHere",
     boundText: problem.bound ?? null,
     boundKey: problem.boundKey ?? null,
+    hasBoundNote: Boolean(problem.boundNote),
     boundStatus: problem.boundStatus === "best-known" || problem.boundStatus === "classical" ? problem.boundStatus : null,
     sources: CLAIMS.map((claim) => ({ claim, items: resolveSources(problem.sources[claim] ?? []) })).filter((group) => group.items.length),
     from: from.map((r) => r.from),

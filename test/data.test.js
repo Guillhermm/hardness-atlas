@@ -78,10 +78,15 @@ test('positions fit the 1000 x 640 map and icons do not overlap', () => {
   }
 });
 
+// A bound that is just "try everything" needs no citation; no textbook in sources.js states these two.
+const SELF_EVIDENT_BOUND = ['sat', 'clique'];
+
 test('every claim cites at least one source id in the shared format', () => {
   for (const p of problems) {
     for (const k of ['cls', 'bound', 'fact']) {
-      assert.ok(Array.isArray(p.sources[k]) && p.sources[k].length > 0, `${p.id}.${k}`);
+      assert.ok(Array.isArray(p.sources[k]), `${p.id}.${k}`);
+      if (k === 'bound' && SELF_EVIDENT_BOUND.includes(p.id)) assert.deepEqual(p.sources.bound, [], p.id);
+      else assert.ok(p.sources[k].length > 0, `${p.id}.${k}`);
     }
   }
   for (const id of allSourceRefs) assert.match(id, SOURCE_ID, id);
@@ -103,7 +108,7 @@ test('every cited source id resolves in data/sources.js', () => {
 test('boundStatus is set, labeled, and coherent with the bound', () => {
   for (const p of problems) {
     assert.ok(['best-known', 'classical', 'none'].includes(p.boundStatus), p.id);
-    if (p.boundStatus !== 'none') assert.ok(p.bound || p.boundKey === 'subexponential' || p.boundKey === 'maxcut-approx', p.id);
+    if (p.boundStatus !== 'none') assert.ok(p.bound || p.boundKey === 'subexponential', p.id);
     if (p.boundStatus === 'none') assert.ok(p.boundKey, p.id);
   }
   assert.ok(en.boundStatus['best-known'] && en.boundStatus.classical);
@@ -152,4 +157,20 @@ test('every growth row has an english example', async () => {
 test('timeline is in chronological order', () => {
   const years = timeline.map((t) => t.year);
   assert.deepEqual(years, [...years].sort((a, b) => a - b));
+});
+
+test('a boundNote flag matches a boundNote line in every language', async () => {
+  const content = {};
+  for (const code of ['en', 'pt', 'es']) content[code] = (await import(`../locales/${code}/content.js`)).default;
+  for (const p of problems) {
+    for (const code of Object.keys(content)) {
+      assert.equal(typeof content[code].problems[p.id].boundNote === 'string', Boolean(p.boundNote), `${code} ${p.id}`);
+    }
+  }
+  assert.deepEqual(problems.filter((p) => p.boundNote).map((p) => p.id).sort(),
+    ['graph-isomorphism', 'integer-programming', 'linear-programming', 'min-cut', 'minimum-spanning-tree', 'vertex-cover']);
+});
+
+test('no panel bound uses O*, a tilde, o(1), poly() or exp()', () => {
+  for (const p of problems.filter((q) => q.bound)) assert.doesNotMatch(p.bound, /O\*|Õ|o\(1\)|poly|exp/, p.id);
 });

@@ -258,7 +258,8 @@ export const render = (root, ctx) => {
       const group = m.sources.find((g) => g.claim === claim);
       return group ? cites.text(`{cite:${group.items.map((item) => item.id).join(",")}}`) : null;
     };
-    const bound = m.boundText ? renderMath(m.boundText) : mathText(t(`bounds.${m.boundKey}`));
+    const bound = m.boundText ? renderMath(m.boundText, ctx.lang) : mathText(t(`bounds.${m.boundKey}`), ctx.lang);
+    const boundNote = m.hasBoundNote ? t(`problems.${m.id}.boundNote`) : null;
     panelBody.replaceChildren(...[
       h("span", { class: `badge ${m.badgeClass}` }, badgeText),
       h("h3", { tabindex: -1 }, name),
@@ -266,12 +267,13 @@ export const render = (root, ctx) => {
       h("p", { class: "where" }, t(`ui.map.where.${m.classKey}`), mark("cls")),
       h("dl", { class: "kv" },
         h("div", {}, h("dt", {}, t("ui.panel.input")), h("dd", {}, t(`problems.${m.id}.n`))),
-        h("div", {}, h("dt", {}, t("ui.panel.algorithm")), h("dd", {}, mathText(t(`problems.${m.id}.algo`)))),
+        h("div", {}, h("dt", {}, t("ui.panel.algorithm")), h("dd", {}, mathText(t(`problems.${m.id}.algo`), ctx.lang))),
         h("div", {}, h("dt", {}, t("ui.panel.cost")),
           h("dd", { class: "mono" }, bound, mark("bound")),
+          boundNote ? h("small", { class: "bound-status bound-note" }, mathText(boundNote, ctx.lang)) : null,
           m.boundStatus ? h("small", { class: "bound-status" }, t(`boundStatus.${m.boundStatus}`)) : null),
       ),
-      h("p", { class: "fact" }, mathText(t(`problems.${m.id}.fact`)), mark("fact")),
+      h("p", { class: "fact" }, mathText(t(`problems.${m.id}.fact`), ctx.lang), mark("fact")),
       linkGroup(t("ui.panel.reducesFrom"), m.from),
       linkGroup(t("ui.panel.reducesTo"), m.to),
       linkGroup(t("ui.panel.twin"), m.twinOf ? [m.twinOf] : []),
