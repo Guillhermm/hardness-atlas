@@ -14,13 +14,22 @@ export const createHint = ({ text, closeLabel, onDismiss, ms = HINT_MS, reduced 
   let paused = 0;
   let state = "open";
 
+  // The bar under the text drains over the time left; a pause refills it, as the count starts again in full.
+  const bar = h("span", { class: "hint-time", "aria-hidden": "true" });
+  bar.style.setProperty("--hint-ms", `${ms}ms`);
+
   const stop = () => {
     timers.clearTimeout(timer);
     timer = null;
+    bar.classList.remove("run");
   };
   const run = () => {
     stop();
-    if (state === "open" && paused === 0 && !doc?.hidden) timer = timers.setTimeout(() => dismiss(), ms);
+    if (state !== "open" || paused > 0 || doc?.hidden) return;
+    // Reading the width between the two class changes restarts the CSS animation from full.
+    void bar.offsetWidth;
+    bar.classList.add("run");
+    timer = timers.setTimeout(() => dismiss(), ms);
   };
   const pause = () => {
     paused += 1;
@@ -33,15 +42,17 @@ export const createHint = ({ text, closeLabel, onDismiss, ms = HINT_MS, reduced 
   const onVisibility = () => (doc.hidden ? stop() : run());
 
   const close = h("button", { type: "button", class: "hint-x", "aria-label": closeLabel, onclick: () => dismiss() }, "×");
-  const el = h("div", { class: "hint", role: "status" }, h("p", {}, text), close);
+  const el = h("div", { class: "hint", role: "status" }, h("p", {}, text), close, bar);
   el.addEventListener("pointerenter", pause);
   el.addEventListener("pointerleave", resume);
   el.addEventListener("focusin", pause);
   el.addEventListener("focusout", resume);
   doc?.addEventListener?.("visibilitychange", onVisibility);
 
+  // The bar is left as it was, so a hint fading out does not flash a full bar.
   const teardown = () => {
-    stop();
+    timers.clearTimeout(timer);
+    timer = null;
     doc?.removeEventListener?.("visibilitychange", onVisibility);
   };
 

@@ -101,6 +101,20 @@ test("pointer over it, focus inside it or a hidden tab pause the timer, which th
   assert.equal(doc.listeners.visibilitychange.length, 0, "the listener goes with the hint");
 });
 
+test("a bar drains over the time left and refills while the timer is paused", () => {
+  const { hint, timers } = mount();
+  const [bar] = hint.el.find((el) => (el.attrs.class ?? "").split(" ").includes("hint-time"));
+  assert.equal(bar.attrs["aria-hidden"], "true");
+  assert.equal(bar.style["--hint-ms"], `${HINT_MS}ms`);
+  assert.ok(bar.classList.contains("run"));
+  hint.el.dispatch("pointerenter");
+  assert.ok(!bar.classList.contains("run"), "full while paused");
+  hint.el.dispatch("pointerleave");
+  assert.ok(bar.classList.contains("run"));
+  timers.tick(HINT_MS);
+  assert.ok(bar.classList.contains("run"), "stays drained while the hint fades out");
+});
+
 test("destroy takes it away without counting it as seen", () => {
   const { hint, timers, seen } = mount();
   hint.destroy();
@@ -112,6 +126,7 @@ test("destroy takes it away without counting it as seen", () => {
 test("the hint never takes space in the layout, and its motion stops under reduced motion", () => {
   const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
   assert.match(css, /\.hint \{ position: absolute;/);
+  assert.match(css, /\.hint-time\.run \{ animation: hint-time var\(--hint-ms\) linear forwards; \}/);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\n  \.hint \{ animation:/);
   assert.doesNotMatch(css, /\.got-it|\.intro \{/);
 });
