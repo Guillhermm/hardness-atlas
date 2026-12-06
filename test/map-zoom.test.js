@@ -386,6 +386,9 @@ test("leaving the map with a problem open never locks the next view's scroll", (
     globalThis.location.hash = "#growth";
     for (const fn of hashListeners) fn();
     assert.equal(document.body.classList.contains("scroll-locked"), false);
+    // A slow lazy load keeps the map showing after the hash moved on; a resize then must not lock again.
+    phone.resize(360);
+    assert.equal(document.body.classList.contains("scroll-locked"), false);
   } finally {
     globalThis.addEventListener = savedAdd;
     delete globalThis.location;

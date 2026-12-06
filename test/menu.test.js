@@ -86,3 +86,19 @@ test("Tab wraps inside the menu", () => {
 test("every language has the menu strings", () => {
   for (const lang of LANGUAGES) for (const key of ["open", "title", "close"]) assert.notEqual(tr(lang)(`ui.menu.${key}`), `ui.menu.${key}`, `${lang} ${key}`);
 });
+
+test("going back or forward closes the menu and frees the page", () => {
+  const listeners = [];
+  const saved = globalThis.addEventListener;
+  globalThis.addEventListener = (type, fn) => { if (type === "hashchange") listeners.push(fn); };
+  try {
+    const { trigger, menu } = setup();
+    trigger.click();
+    assert.ok(menu.isOpen());
+    for (const fn of listeners) fn();
+    assert.ok(!menu.isOpen());
+    assert.ok(!document.body.classList.contains("scroll-locked"));
+  } finally {
+    globalThis.addEventListener = saved;
+  }
+});

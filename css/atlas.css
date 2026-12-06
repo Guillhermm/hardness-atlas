@@ -63,7 +63,7 @@ a:hover { text-decoration-color: var(--witness-ink); }
 .brand-mark circle.w { fill: var(--witness); opacity: 1; }
 .nav { display: flex; flex-wrap: wrap; gap: 0.1rem 1.5rem; flex: 1 1 auto; align-self: stretch; margin-left: auto; }
 .nav a { position: relative; color: var(--muted); text-decoration: none; padding: 0.55rem 0 0.6rem; font: 500 0.78rem var(--f-label); letter-spacing: 0.04em; text-transform: uppercase; min-height: 2.5rem; display: inline-flex; align-items: center; gap: 0.5rem; }
-.nav a i { font-style: normal; color: var(--muted); opacity: 0.7; font-size: 0.7rem; }
+.nav a i { font-style: normal; color: var(--muted); opacity: 0.85; font-size: 0.7rem; }
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current="page"] { color: var(--ink); }
 .nav a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--bw-strong); background: var(--witness); }

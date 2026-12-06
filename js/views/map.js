@@ -445,7 +445,9 @@ export const render = (root, ctx) => {
     }
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "true");
-    const open = getSlot() !== null && !root.hidden;
+    // The hash, not root.hidden, says whether the map is the page: a lazily loaded view leaves the map showing
+    // for a moment after the hash has moved on, and a resize in that moment must not lock the next view.
+    const open = getSlot() !== null && !root.hidden && parseHash(globalThis.location?.hash).view === "map";
     if (open === sheetOpen) return;
     sheetOpen = open;
     sheet.classList.toggle("open", open);

@@ -35,6 +35,8 @@ export const createMenu = ({ trigger, t, getView }) => {
   // Rotating to a wide screen hides the hamburger, so the layer must not stay behind.
   const wide = globalThis.matchMedia?.(PHONE_QUERY);
   wide?.addEventListener?.("change", (event) => { if (!event.matches) menu.close(); });
+  // Back and forward change the view without a menu link, so the menu must not stay over the new view.
+  globalThis.addEventListener?.("hashchange", () => menu.close());
 
   return menu;
 };
