@@ -36,6 +36,8 @@ test("every view page has its own title, description, canonical and social tags"
     assert.equal(one(html, /<meta property="og:title" content="([^"]+)">/), title, view);
     assert.equal(one(html, /<meta property="og:description" content="([^"]+)">/), description, view);
     assert.equal(one(html, /<meta property="og:url" content="([^"]+)">/), canonical, view);
+    // Search Console keeps checking the tag after verification, on the home page and any page it reads.
+    assert.equal(one(html, /<meta name="google-site-verification" content="([^"]+)">/), "IMB4bqRBXLrR92ODWWzF0c8qv-83lzgZZW2WHXw-ZCA", view);
     assert.match(one(html, /<meta property="og:image" content="([^"]+)">/), /^https:\/\/guillhermm\.github\.io\/hardness-atlas\/icons\/social-card\.png$/);
     seen.titles.add(title);
     seen.descriptions.add(description);
