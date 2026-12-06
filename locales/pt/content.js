@@ -96,7 +96,7 @@ export default {
       q: "Existe um trajeto de A até B com comprimento de no máximo L?",
       n: "n cruzamentos, m ruas",
       algo: "Sempre avançar para o lugar mais próximo ainda não alcançado, usando uma estrutura de dados que o encontra rápido (algoritmo de Dijkstra com heaps de Fibonacci)",
-      fact: "Em redes com poucas ligações, um método de 2025 é ainda mais rápido: {math:O(m · (log n)^(2/3))} (Duan, Mao, Mao, Shu e Yin). Ele funciona com quaisquer distâncias, usando-as só para comparar e somar.",
+      fact: "Em redes com poucas ligações, um método que Duan, Mao, Mao, Shu e Yin encontraram em 2025 é ainda mais rápido: {math:O(m · (log n)^(2/3))}. Ele funciona com quaisquer distâncias, usando-as só para comparar e somar.",
     },
     "min-cut": {
       name: "Corte mínimo",
@@ -217,7 +217,7 @@ export default {
       q: "Dá para formar trios compatíveis (professor, turma, horário) que cubram todos?",
       n: "n itens em cada um dos três grupos",
       algo: "Testar as combinações, abandonando cedo os becos sem saída (busca exaustiva com poda)",
-      fact: "Com pares é rápido (Edmonds). Com trios é NP-completo: um dos 21 da lista de Karp.",
+      fact: "Com pares é rápido: Edmonds encontrou o método. Com trios é NP-completo: um dos 21 da lista de Karp.",
     },
     "longest-path": {
       name: "Caminho mais longo",
@@ -225,7 +225,7 @@ export default {
       q: "Existe um percurso pelas ruas, com comprimento de pelo menos k, que nunca passa duas vezes pelo mesmo cruzamento?",
       n: "n cruzamentos",
       algo: "Guardar o melhor percurso parcial para cada conjunto de cruzamentos já visitados (o método de Bellman, Held e Karp)",
-      fact: "Trocar “mais curto” por “mais longo” transforma um problema fácil (Dijkstra) em NP-completo. Com k = n − 1 o percurso precisa passar por todos os cruzamentos: é o problema do caminho hamiltoniano.",
+      fact: "Trocar “mais curto” por “mais longo” transforma um problema fácil, que o método de Dijkstra resolve, em NP-completo. Com k = n − 1 o percurso precisa passar por todos os cruzamentos: é o problema do caminho hamiltoniano.",
       boundNote: "cada cruzamento a mais dobra o trabalho",
     },
     "tsp-decision": {
@@ -463,7 +463,7 @@ export default {
       routesVrp: "Planejar rotas é um dos problemas difíceis que se tornariam fáceis.{cite:dantzig1959,lenstra1981}",
       routesOpt: "Fortnow espera que todo tipo de transporte seja programado da melhor maneira possível.{cite:fortnow2009,cook2000}",
       routesOptMore: "Aaronson cita a programação de voos como o mesmo tipo de busca.{cite:aaronson2016} São projeções dos autores e supõem um método que funcione na prática.{cite:fortnow2009} “Melhor possível” também significa o melhor para o objetivo e os dados informados, e modelos de dados reais são imperfeitos.",
-      routesProtein: "Em modelos simplificados, o dobramento de proteínas é NP-completo, um dos tipos mais difíceis de problema em NP (Berger e Leighton: o modelo HP em uma rede cúbica 3D, um modelo de brinquedo com a proteína sobre uma grade).{cite:berger1998,lathrop1994} Então P = NP tornaria essa otimização fácil.{cite:fortnow2009} O dobramento real é um processo físico, e isso não significa que P = NP preveria estruturas reais.",
+      routesProtein: "Em modelos simplificados, o dobramento de proteínas é NP-completo, um dos tipos mais difíceis de problema em NP. Berger e Leighton provaram isso para um modelo de brinquedo que dispõe a proteína sobre uma grade 3D.{cite:berger1998,lathrop1994} Então P = NP tornaria essa otimização fácil.{cite:fortnow2009} O dobramento real é um processo físico, e isso não significa que P = NP preveria estruturas reais.",
       routesNeq: "Regras práticas, busca local e outros solucionadores continuam funcionando, como hoje.{cite:holland2017}",
       routesSat: "Solucionadores de SAT de competição, programas para um quebra-cabeça clássico de sim ou não chamado satisfatibilidade, conseguem muitas vezes decidir fórmulas com um milhão de variáveis.{cite:fortnow2009} Isso vale para algumas famílias de instâncias, não para todo problema de NP.",
       proofsGodel: "Em 1956, Gödel escreveu a von Neumann que uma máquina capaz de decidir, em cerca de n ou n² passos, se existe uma prova de comprimento n substituiria o esforço do matemático nas perguntas de sim ou não.{cite:hartmanis1989} Aaronson diz que a carta formula o que hoje chamamos de pergunta P = NP.{cite:aaronson2016}",

@@ -96,7 +96,7 @@ export default {
       q: 'Is there a route from A to B of length at most L?',
       n: 'n crossings, m streets',
       algo: 'Always extend to the nearest place not yet reached, using a data structure that finds the nearest one fast (Dijkstra\'s algorithm with Fibonacci heaps)',
-      fact: 'On networks with few links, a 2025 method is faster still: {math:O(m · (log n)^(2/3))} (Duan, Mao, Mao, Shu and Yin). It works with any distances, using them only to compare and add.',
+      fact: 'On networks with few links, a method found in 2025 by Duan, Mao, Mao, Shu and Yin is faster still: {math:O(m · (log n)^(2/3))}. It works with any distances, using them only to compare and add.',
     },
     'min-cut': {
       name: 'Minimum cut',
@@ -217,7 +217,7 @@ export default {
       q: 'Can you form compatible triples (teacher, class, time slot) that cover everyone?',
       n: 'n items in each of the three groups',
       algo: 'Try the combinations, dropping dead ends early (exhaustive search with pruning)',
-      fact: 'With pairs it is fast (Edmonds). With triples it is NP-complete: one of the 21 on Karp\'s list.',
+      fact: 'With pairs it is fast: Edmonds found the method. With triples it is NP-complete: one of the 21 on Karp\'s list.',
     },
     'longest-path': {
       name: 'Longest path',
@@ -225,7 +225,7 @@ export default {
       q: 'Is there a path through the streets of length at least k that never passes the same crossing twice?',
       n: 'n crossings',
       algo: 'Remember the best partial path for every set of crossings visited so far (the Bellman-Held-Karp method)',
-      fact: 'Swapping "shortest" for "longest" turns an easy problem (Dijkstra) into an NP-complete one. With k = n − 1 the path must visit every crossing: the Hamiltonian path problem.',
+      fact: 'Swapping "shortest" for "longest" turns an easy problem, which Dijkstra\'s method solves, into an NP-complete one. With k = n − 1 the path must visit every crossing: the Hamiltonian path problem.',
       boundNote: 'each extra crossing doubles the work',
     },
     'tsp-decision': {
@@ -463,7 +463,7 @@ export default {
       routesVrp: "Planning routes is one of the hard problems that would become easy.{cite:dantzig1959,lenstra1981}",
       routesOpt: "Fortnow expects every kind of transport to be scheduled in the best possible way.{cite:fortnow2009,cook2000}",
       routesOptMore: "Aaronson lists airline scheduling as the same kind of search.{cite:aaronson2016} These are the authors' projections, and they assume a method that works in practice.{cite:fortnow2009} “Best possible” also means best for the stated goal and data, and real data models are imperfect.",
-      routesProtein: "In simplified models, protein folding is NP-complete, one of the hardest kinds of problem in NP (Berger and Leighton: the HP model on a 3D cubic lattice, a toy model with the protein on a grid).{cite:berger1998,lathrop1994} So P = NP would make that optimization easy.{cite:fortnow2009} Real folding is a physical process, and this does not mean P = NP would predict real structures.",
+      routesProtein: "In simplified models, protein folding is NP-complete, one of the hardest kinds of problem in NP. Berger and Leighton proved it for a toy model that lays the protein on a 3D grid.{cite:berger1998,lathrop1994} So P = NP would make that optimization easy.{cite:fortnow2009} Real folding is a physical process, and this does not mean P = NP would predict real structures.",
       routesNeq: "Rules of thumb, local search and other solvers keep working, as they do today.{cite:holland2017}",
       routesSat: "Competition SAT solvers, programs for a classic yes-or-no puzzle called satisfiability, can often settle formulas with a million variables.{cite:fortnow2009} That holds for some families of instances, not for every problem in NP.",
       proofsGodel: "In 1956 Gödel wrote to von Neumann that a machine able to decide, in roughly n or n² steps, whether a proof of length n exists would take over the mathematician's effort on yes-or-no questions.{cite:hartmanis1989} Aaronson says the letter sets out what we now call the P = NP question.{cite:aaronson2016}",

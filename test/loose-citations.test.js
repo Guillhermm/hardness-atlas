@@ -12,17 +12,21 @@ const leaves = (tree, prefix = "") =>
     value !== null && typeof value === "object" ? leaves(value, `${prefix}${key}.`) : [[`${prefix}${key}`, value]]);
 
 const YEAR = /\b(1[0-9]{3}|20[0-9]{2})\b/;
+// "(Edmonds)", "(Duan, Mao and Yin)": a parenthetical of names alone is an attribution too.
+// Each name has a lowercase letter, so class names and acronyms such as (P) or (SAT) are not names.
+const NAMES_ONLY = /^\p{Lu}\p{Ll}[\p{L}'-]*(?:(?:,\s*|\s+(?:and|e|y)\s+)\p{Lu}\p{Ll}[\p{L}'-]*)*$/u;
 const INNER_PARENS = /\(([^()]*)\)/g;
 
 for (const lang of LANGUAGES) {
-  test(`${lang}: no locale string holds a year inside parentheses`, async () => {
+  test(`${lang}: no locale string holds a year or a bare name list inside parentheses`, async () => {
     const found = [];
     for (const file of ["content", "ui"]) {
       const tree = (await import(`../locales/${lang}/${file}.js`)).default;
       for (const [key, value] of leaves(tree)) {
         if (typeof value !== "string") continue;
         for (const [, inside] of value.matchAll(INNER_PARENS)) {
-          if (YEAR.test(inside) && !ALLOWED.includes(`${lang}:${key}`)) found.push(`${file}.${key}: (${inside})`);
+          const attribution = YEAR.test(inside) || NAMES_ONLY.test(inside.trim());
+          if (attribution && !ALLOWED.includes(`${lang}:${key}`)) found.push(`${file}.${key}: (${inside})`);
         }
       }
     }
