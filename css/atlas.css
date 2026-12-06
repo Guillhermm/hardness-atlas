@@ -331,6 +331,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .kv dt { font: 500 0.68rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .kv dd { margin: 0; }
 .kv dd.mono { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+math { font-size: 1.08em; color: inherit; }
 .fact { border-left: var(--bw-strong) solid var(--witness); padding-left: 0.8rem; font-size: 0.95rem; }
 .links { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .link { border: var(--bw) solid var(--line); background: var(--paper); padding: 0.25rem 0.6rem; font-size: 0.85rem; }

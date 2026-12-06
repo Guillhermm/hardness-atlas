@@ -1,20 +1,23 @@
 import { h } from "./dom.js";
 import sources from "../data/sources.js";
 import { resolveSources } from "./panel.js";
+import { MATH_PATTERN, renderMath } from "./math.js";
 
 // A locale string marks the phrase a source supports with {cite:id} (or {cite:id,id} for several).
 // The braces hold a colon, which the \w+ placeholders of i18n.js never match, so the token survives t().
-const TOKEN = /\{cite:([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)\}/g;
+const CITE = "\\{cite:([A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)\\}";
+// A {math:...} formula can share the string; js/math.js owns its notation.
+const TOKEN = new RegExp(`${CITE}|${MATH_PATTERN}`, "g");
 
-export const hasCite = (text) => new RegExp(TOKEN.source).test(text);
+export const hasCite = (text) => new RegExp(CITE).test(text);
 
-// "A.{cite:a} B{cite:b,c}" -> ["A.", { ids: ["a"] }, " B", { ids: ["b", "c"] }]
+// "A.{cite:a} B{cite:b,c}" -> ["A.", { ids: ["a"] }, " B", { ids: ["b", "c"] }]; "{math:n^2}" -> { math: "n^2" }
 export const parseCites = (text) => {
   const parts = [];
   let last = 0;
   for (const match of String(text).matchAll(TOKEN)) {
     if (match.index > last) parts.push(text.slice(last, match.index));
-    parts.push({ ids: match[1].split(",") });
+    parts.push(match[1] === undefined ? { math: match[2] } : { ids: match[1].split(",") });
     last = match.index + match[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
@@ -89,7 +92,7 @@ export const createCites = (ctx, ids) => {
   const marker = (markerIds) => h("sup", { class: "cite" },
     markerIds.flatMap((id, i) => (i ? [h("span", { "aria-hidden": "true" }, ","), link(id)] : [link(id)])));
 
-  const text = (value) => parseCites(value).map((part) => (typeof part === "string" ? part : marker(part.ids)));
+  const text = (value) => parseCites(value).map((part) => (typeof part === "string" ? part : part.math === undefined ? marker(part.ids) : renderMath(part.math)));
 
   const entries = () => resolveSources(listed)
     .map((item) => ({ ...item, n: numberOf(item.id), refId: refId(item.id), backId: backs.get(item.id) ?? null }))

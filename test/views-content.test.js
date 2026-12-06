@@ -12,7 +12,7 @@ const { h } = await import("../js/dom.js");
 const history = await import("../js/views/history.js");
 const growth = await import("../js/views/growth.js");
 const check = await import("../js/views/check.js");
-const CITE_TOKEN = /\{cite:[^}]*\}/;
+const CITE_TOKEN = /\{(?:cite|math):[^}]*\}/;
 
 const ctxFor = (lang = "en", prefs = {}) => ({ lang, t: (key, params) => translate(lang, key, params), prefs, savePrefs() { this.saved = true; } });
 const mount = (view, ctx) => {

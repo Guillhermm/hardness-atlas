@@ -1,5 +1,6 @@
 import sources from "../data/sources.js";
 import { byId, related } from "./graph.js";
+import { plainMath } from "./math.js";
 
 const NAME_NOISE = /^(jr\.?|sr\.?)$/i;
 
@@ -29,7 +30,7 @@ export const sourceHref = (doiOrUrl) => {
 export const resolveSources = (ids) => [...new Set(ids)].map((id) => {
   const source = sources[id];
   if (!source) throw new Error(`unknown source id: ${id}`);
-  return { id, label: sourceLabel(source), title: source.title, href: sourceHref(source.doi_or_url) };
+  return { id, label: sourceLabel(source), title: plainMath(source.title), href: sourceHref(source.doi_or_url) };
 });
 
 const CLAIMS = ["cls", "bound", "fact"];

@@ -95,7 +95,7 @@ export default {
       q: "¿Cuál es el trayecto más corto entre dos puntos?",
       n: "n esquinas, m calles",
       algo: "Dijkstra (1959) con heaps de Fibonacci (Fredman y Tarjan, 1987)",
-      fact: "O(m + n log n) es el algoritmo de Dijkstra con heaps de Fibonacci. Para grafos dirigidos dispersos con pesos reales, Duan, Mao, Mao, Shu y Yin (2025) lo mejoran, con O(m log^(2/3) n) en el modelo de comparación y suma.",
+      fact: "{math:O(m + n log n)} es el algoritmo de Dijkstra con heaps de Fibonacci. Para grafos dirigidos dispersos con pesos reales, Duan, Mao, Mao, Shu y Yin (2025) lo mejoran, con {math:O(m log^(2/3) n)} en el modelo de comparación y suma.",
     },
     "min-cut": {
       name: "Corte mínimo",
@@ -103,7 +103,7 @@ export default {
       q: "¿Cuál es el menor número de enlaces que hay que cortar para separar dos puntos de la red?",
       n: "n nodos, m enlaces",
       algo: "Chen, Kyng, Liu, Peng, Probst Gutenberg y Sachdeva (2022)",
-      fact: "El corte mínimo es igual al flujo máximo (Ford y Fulkerson, 1956). Su método de caminos de aumento no es polinomial en general; las cotas polinomiales llegaron con Edmonds y Karp (1972). El algoritmo de 2022 es aleatorizado y exige capacidades enteras acotadas por un polinomio; Orlin (2013) da O(n · m).",
+      fact: "El corte mínimo es igual al flujo máximo (Ford y Fulkerson, 1956). Su método de caminos de aumento no es polinomial en general; las cotas polinomiales llegaron con Edmonds y Karp (1972). El algoritmo de 2022 es aleatorizado y exige capacidades enteras acotadas por un polinomio; Orlin (2013) da {math:O(n · m)}.",
     },
     factoring: {
       name: "Factorización",
@@ -143,14 +143,14 @@ export default {
       q: "Lo mismo que SAT, con a lo sumo 3 variables por cláusula.",
       n: "n variables",
       algo: "PPSZ (Paturi, Pudlák, Saks y Zane, 2005; Hertli, 2014), aleatorizado",
-      fact: "Pasar de 2 a 3 variables por cláusula lleva el problema de tiempo lineal a NP-completo. Hansen, Kaplan, Zamir y Zwick (2019) mejoran PPSZ, hasta 1.307ⁿ para 3-SAT con solución única.",
+      fact: "Pasar de 2 a 3 variables por cláusula lleva el problema de tiempo lineal a NP-completo. Hansen, Kaplan, Zamir y Zwick (2019) mejoran PPSZ, hasta {math:1.307^n} para 3-SAT con solución única.",
     },
     "3-coloring": {
       name: "3-coloración",
       short: "3-coloración",
       q: "¿Se puede pintar el mapa con 3 colores sin vecinos iguales?",
       n: "n regiones",
-      algo: "Beigel y Eppstein (2005); un preprint de 2023 de Meijer afirma O(1.3217ⁿ)",
+      algo: "Beigel y Eppstein (2005); un preprint de 2023 de Meijer afirma {math:O(1.3217^n)}",
       fact: "Con 4 colores sirve cualquier mapa plano (Appel y Haken, anunciado en 1976, publicado en 1977). Decidir si bastan 3 es NP-completo, incluso para mapas planos (Garey, Johnson y Stockmeyer, 1976).",
     },
     clique: {
@@ -223,7 +223,7 @@ export default {
       q: "¿Existe una ruta que visite todas las ciudades y vuelva, con longitud de a lo sumo L?",
       n: "n ciudades",
       algo: "Held y Karp (1962), de forma independiente Bellman (1962)",
-      fact: "Probar todas las rutas cuesta (n − 1)!/2. La base 2ⁿ no se ha superado para costos generales. El solucionador Concorde probó la ruta óptima de la instancia pla85900, de 85.900 ciudades, en 2005 y 2006.",
+      fact: "Probar todas las rutas cuesta (n − 1)!/2. La base {math:2^n} no se ha superado para costos generales. El solucionador Concorde probó la ruta óptima de la instancia pla85900, de 85.900 ciudades, en 2005 y 2006.",
     },
     knapsack: {
       name: "Mochila",
@@ -518,7 +518,7 @@ export default {
     "halting-1936": { who: "Turing", what: "Muestra que ningún algoritmo decide si una máquina funciona para siempre, y resuelve el Entscheidungsproblem.{cite:turing1936}" },
     "spanning-tree-flow-1956": { who: "Kruskal; Ford y Fulkerson", what: "Kruskal publica un algoritmo de árbol generador mínimo.{cite:kruskal1956} Ford y Fulkerson prueban el teorema del flujo máximo y corte mínimo.{cite:ford1956}" },
     "dijkstra-1959": { who: "Dijkstra", what: "Publica su algoritmo de camino mínimo.{cite:dijkstra1959}" },
-    "held-karp-1962": { who: "Held y Karp; Bellman", what: "Agente viajero en O(n² · 2ⁿ), todavía la mejor base exponencial para costos generales.{cite:held1962,bellman1962} Stoian (2024) mejoró solo el factor polinomial.{cite:stoian2024}" },
+    "held-karp-1962": { who: "Held y Karp; Bellman", what: "Agente viajero en {math:O(n^2 · 2^n)}, todavía la mejor base exponencial para costos generales.{cite:held1962,bellman1962} Stoian (2024) mejoró solo el factor polinomial.{cite:stoian2024}" },
     "cobham-edmonds-1965": { who: "Cobham y Edmonds", what: "Eficiente pasa a significar tiempo polinomial.{cite:cobham1965,edmonds1965}" },
     "cook-1971": { who: "Cook", what: "SAT es NP-completo.{cite:cook1971} La pregunta P vs NP toma forma." },
     "karp-1972": { who: "Karp", what: "Lista 21 problemas NP-completos, ligados por reducciones.{cite:karp1972}" },

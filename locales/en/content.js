@@ -95,7 +95,7 @@ export default {
       q: 'What is the shortest route between two points?',
       n: 'n corners, m streets',
       algo: 'Dijkstra (1959) with Fibonacci heaps (Fredman and Tarjan, 1987)',
-      fact: 'O(m + n log n) is Dijkstra\'s algorithm with Fibonacci heaps. For sparse directed graphs with real weights, Duan, Mao, Mao, Shu and Yin (2025) do better, in O(m log^(2/3) n) in the comparison-addition model.',
+      fact: '{math:O(m + n log n)} is Dijkstra\'s algorithm with Fibonacci heaps. For sparse directed graphs with real weights, Duan, Mao, Mao, Shu and Yin (2025) do better, in {math:O(m log^(2/3) n)} in the comparison-addition model.',
     },
     'min-cut': {
       name: 'Minimum cut',
@@ -103,7 +103,7 @@ export default {
       q: 'What is the fewest links to cut to separate two points of the network?',
       n: 'n nodes, m links',
       algo: 'Chen, Kyng, Liu, Peng, Probst Gutenberg and Sachdeva (2022)',
-      fact: 'The minimum cut equals the maximum flow (Ford and Fulkerson, 1956). Their augmenting-path method is not polynomial in general; polynomial bounds came with Edmonds and Karp (1972). The 2022 algorithm is randomized and needs integer capacities bounded by a polynomial; Orlin (2013) gives O(n · m).',
+      fact: 'The minimum cut equals the maximum flow (Ford and Fulkerson, 1956). Their augmenting-path method is not polynomial in general; polynomial bounds came with Edmonds and Karp (1972). The 2022 algorithm is randomized and needs integer capacities bounded by a polynomial; Orlin (2013) gives {math:O(n · m)}.',
     },
     factoring: {
       name: 'Factoring',
@@ -143,14 +143,14 @@ export default {
       q: 'The same as SAT, with at most 3 variables per clause.',
       n: 'n variables',
       algo: 'PPSZ (Paturi, Pudlák, Saks and Zane, 2005; Hertli, 2014), randomized',
-      fact: 'Going from 2 to 3 variables per clause takes the problem from linear time to NP-complete. Hansen, Kaplan, Zamir and Zwick (2019) improve on PPSZ further, to 1.307ⁿ for Unique 3-SAT.',
+      fact: 'Going from 2 to 3 variables per clause takes the problem from linear time to NP-complete. Hansen, Kaplan, Zamir and Zwick (2019) improve on PPSZ further, to {math:1.307^n} for Unique 3-SAT.',
     },
     '3-coloring': {
       name: '3-coloring',
       short: '3-coloring',
       q: 'Can the map be painted with 3 colors with no equal neighbors?',
       n: 'n regions',
-      algo: 'Beigel and Eppstein (2005); a 2023 preprint by Meijer claims O(1.3217ⁿ)',
+      algo: 'Beigel and Eppstein (2005); a 2023 preprint by Meijer claims {math:O(1.3217^n)}',
       fact: 'With 4 colors every planar map works (Appel and Haken, announced 1976, published 1977). Deciding whether 3 suffice is NP-complete, even for planar maps (Garey, Johnson and Stockmeyer, 1976).',
     },
     clique: {
@@ -223,7 +223,7 @@ export default {
       q: 'Is there a route that visits every city and returns, with length at most L?',
       n: 'n cities',
       algo: 'Held and Karp (1962), independently Bellman (1962)',
-      fact: 'Trying every route costs (n − 1)!/2. The 2ⁿ base has not been beaten for general costs. The Concorde solver proved the optimal tour for the 85,900-city instance pla85900 in 2005 and 2006.',
+      fact: 'Trying every route costs (n − 1)!/2. The {math:2^n} base has not been beaten for general costs. The Concorde solver proved the optimal tour for the 85,900-city instance pla85900 in 2005 and 2006.',
     },
     knapsack: {
       name: 'Knapsack',
@@ -518,7 +518,7 @@ export default {
     'halting-1936': { who: 'Turing', what: 'Shows that no algorithm can decide whether a machine runs forever, and settles the Entscheidungsproblem.{cite:turing1936}' },
     'spanning-tree-flow-1956': { who: 'Kruskal; Ford and Fulkerson', what: 'Kruskal publishes a minimum spanning tree algorithm.{cite:kruskal1956} Ford and Fulkerson prove the max-flow min-cut theorem.{cite:ford1956}' },
     'dijkstra-1959': { who: 'Dijkstra', what: 'Publishes his shortest-path algorithm.{cite:dijkstra1959}' },
-    'held-karp-1962': { who: 'Held and Karp; Bellman', what: 'Traveling salesman in O(n² · 2ⁿ), still the best exponential base for general costs.{cite:held1962,bellman1962} Stoian (2024) improved only the polynomial factor.{cite:stoian2024}' },
+    'held-karp-1962': { who: 'Held and Karp; Bellman', what: 'Traveling salesman in {math:O(n^2 · 2^n)}, still the best exponential base for general costs.{cite:held1962,bellman1962} Stoian (2024) improved only the polynomial factor.{cite:stoian2024}' },
     'cobham-edmonds-1965': { who: 'Cobham and Edmonds', what: 'Efficient comes to mean polynomial time.{cite:cobham1965,edmonds1965}' },
     'cook-1971': { who: 'Cook', what: 'SAT is NP-complete.{cite:cook1971} The P vs NP question takes shape.' },
     'karp-1972': { who: 'Karp', what: 'Lists 21 NP-complete problems, linked by reductions.{cite:karp1972}' },

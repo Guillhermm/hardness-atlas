@@ -13,6 +13,7 @@ import { introVisible } from "../shell.js";
 import { syncSwitch } from "../switch.js";
 import { learnMore } from "./impact-shared.js";
 import { createCites } from "../cite.js";
+import { mathText, renderMath } from "../math.js";
 import { sourceLine, sourceLink } from "./plate.js";
 
 const GEO = {
@@ -251,7 +252,7 @@ export const render = (root, ctx) => {
     const m = panelModel(selected, { collapsed: state.collapsed });
     const name = t(`problems.${m.id}.name`);
     const badgeText = t(`classes.${m.classKey}`) + (m.inPHere ? ` · ${t(`ui.map.${m.inPHereKey}`)}` : "");
-    const bound = m.boundText ?? t(`bounds.${m.boundKey}`);
+    const bound = m.boundText ? renderMath(m.boundText) : mathText(t(`bounds.${m.boundKey}`));
     panelBody.replaceChildren(...[
       h("span", { class: `badge ${m.badgeClass}` }, badgeText),
       h("h3", { tabindex: -1 }, name),
@@ -259,12 +260,12 @@ export const render = (root, ctx) => {
       h("p", { class: "where" }, t(`ui.map.where.${m.classKey}`)),
       h("dl", { class: "kv" },
         h("div", {}, h("dt", {}, t("ui.panel.input")), h("dd", {}, t(`problems.${m.id}.n`))),
-        h("div", {}, h("dt", {}, t("ui.panel.algorithm")), h("dd", {}, t(`problems.${m.id}.algo`))),
+        h("div", {}, h("dt", {}, t("ui.panel.algorithm")), h("dd", {}, mathText(t(`problems.${m.id}.algo`)))),
         h("div", {}, h("dt", {}, t("ui.panel.cost")),
           h("dd", { class: "mono" }, bound),
           m.boundStatus ? h("small", { class: "bound-status" }, t(`boundStatus.${m.boundStatus}`)) : null),
       ),
-      h("p", { class: "fact" }, t(`problems.${m.id}.fact`)),
+      h("p", { class: "fact" }, mathText(t(`problems.${m.id}.fact`))),
       linkGroup(t("ui.panel.reducesFrom"), m.from),
       linkGroup(t("ui.panel.reducesTo"), m.to),
       linkGroup(t("ui.panel.twin"), m.twinOf ? [m.twinOf] : []),
