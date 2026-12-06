@@ -18,6 +18,7 @@ const fakeTimers = () => {
       return id;
     },
     clearTimeout: (key) => pending.delete(key),
+    now: () => now,
     tick(ms) {
       now += ms;
       for (const [key, { fn, at }] of [...pending]) {
@@ -76,41 +77,57 @@ test("the close button dismisses it; under reduced motion it goes at once", () =
   assert.equal(hint.el.isConnected, false);
 });
 
-test("pointer over it, focus inside it or a hidden tab pause the timer, which then restarts in full", () => {
+test("pointer over it, focus inside it or a hidden tab pause the count, which resumes from where it stopped", () => {
   for (const [enter, leave] of [["pointerenter", "pointerleave"], ["focusin", "focusout"]]) {
     const { hint, timers } = mount();
-    timers.tick(HINT_MS - 100);
+    timers.tick(HINT_MS - 1000);
     hint.el.dispatch(enter);
     timers.tick(HINT_MS * 3);
     assert.ok(hint.isOpen(), enter);
     hint.el.dispatch(leave);
-    timers.tick(HINT_MS - 1);
+    timers.tick(999);
     assert.ok(hint.isOpen(), leave);
     timers.tick(1);
-    assert.ok(!hint.isOpen(), leave);
+    assert.ok(!hint.isOpen(), `${leave}: closes when the time left runs out`);
   }
   const { hint, timers, doc } = mount();
+  timers.tick(4000);
   doc.hidden = true;
   doc.fire("visibilitychange");
   timers.tick(HINT_MS * 3);
   assert.ok(hint.isOpen());
   doc.hidden = false;
   doc.fire("visibilitychange");
-  timers.tick(HINT_MS);
+  timers.tick(HINT_MS - 4001);
+  assert.ok(hint.isOpen());
+  timers.tick(1);
   assert.ok(!hint.isOpen());
   assert.equal(doc.listeners.visibilitychange.length, 0, "the listener goes with the hint");
 });
 
-test("a bar drains over the time left and refills while the timer is paused", () => {
+test("pointer and focus together hold the count until both have left", () => {
+  const { hint, timers } = mount();
+  hint.el.dispatch("pointerenter");
+  hint.el.dispatch("focusin");
+  hint.el.dispatch("pointerleave");
+  timers.tick(HINT_MS * 2);
+  assert.ok(hint.isOpen());
+  hint.el.dispatch("focusout");
+  timers.tick(HINT_MS);
+  assert.ok(!hint.isOpen());
+});
+
+test("a bar drains over the same time and freezes while the count is paused", () => {
   const { hint, timers } = mount();
   const [bar] = hint.el.find((el) => (el.attrs.class ?? "").split(" ").includes("hint-time"));
   assert.equal(bar.attrs["aria-hidden"], "true");
   assert.equal(bar.style["--hint-ms"], `${HINT_MS}ms`);
   assert.ok(bar.classList.contains("run"));
+  assert.ok(!bar.classList.contains("paused"));
   hint.el.dispatch("pointerenter");
-  assert.ok(!bar.classList.contains("run"), "full while paused");
+  assert.ok(bar.classList.contains("run") && bar.classList.contains("paused"), "frozen, not refilled");
   hint.el.dispatch("pointerleave");
-  assert.ok(bar.classList.contains("run"));
+  assert.ok(!bar.classList.contains("paused"));
   timers.tick(HINT_MS);
   assert.ok(bar.classList.contains("run"), "stays drained while the hint fades out");
 });
@@ -127,6 +144,7 @@ test("the hint never takes space in the layout, and its motion stops under reduc
   const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
   assert.match(css, /\.hint \{ position: absolute;/);
   assert.match(css, /\.hint-time\.run \{ animation: hint-time var\(--hint-ms\) linear forwards; \}/);
+  assert.match(css, /\.hint-time\.paused \{ animation-play-state: paused; \}/);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\n  \.hint \{ animation:/);
   assert.doesNotMatch(css, /\.got-it|\.intro \{/);
 });

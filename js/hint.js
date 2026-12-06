@@ -4,42 +4,50 @@ export const HINT_MS = 9000;
 export const HINT_DELAY_MS = 600;
 export const HINT_FADE_MS = 200;
 
-// The first-visit coach mark laid over the map. It closes by itself after `ms`, counted again in full after a pause
-// (pointer over it, focus inside it, tab hidden), or through dismiss(). `onDismiss` runs once, on a real dismissal
-// only: destroy() takes the hint away without counting it as seen, for a re-render or a move to another view.
-// options: text, closeLabel, onDismiss, ms, reduced (no fade), timers and doc (injected by the tests).
+// The first-visit coach mark laid over the map. It closes by itself after `ms`, or through dismiss(). The count
+// pauses while the pointer is over it, focus is inside it or the tab is hidden, and resumes from where it stopped.
+// `onDismiss` runs once, on a real dismissal only: destroy() takes the hint away without counting it as seen, for a
+// re-render or a move to another view.
+// options: text, closeLabel, onDismiss, ms, reduced (no fade), timers (setTimeout, clearTimeout, now) and doc.
 export const createHint = ({ text, closeLabel, onDismiss, ms = HINT_MS, reduced = false, timers = globalThis, doc = globalThis.document }) => {
+  const now = () => timers.now?.() ?? performance.now();
   let timer = null;
   let fade = null;
-  let paused = 0;
+  let holds = 0;
+  let remaining = ms;
+  let since = 0;
   let state = "open";
 
-  // The bar under the text drains over the time left; a pause refills it, as the count starts again in full.
+  // The bar under the text drains over the same time and freezes with the count.
   const bar = h("span", { class: "hint-time", "aria-hidden": "true" });
   bar.style.setProperty("--hint-ms", `${ms}ms`);
 
-  const stop = () => {
-    timers.clearTimeout(timer);
-    timer = null;
-    bar.classList.remove("run");
+  const counting = () => state === "open" && holds === 0 && !doc?.hidden;
+  const sync = () => {
+    if (timer) {
+      remaining -= now() - since;
+      timers.clearTimeout(timer);
+      timer = null;
+    }
+    if (counting()) {
+      since = now();
+      timer = timers.setTimeout(() => dismiss(), Math.max(0, remaining));
+    }
+    bar.classList.toggle("paused", !counting());
   };
-  const run = () => {
-    stop();
-    if (state !== "open" || paused > 0 || doc?.hidden) return;
-    // Reading the width between the two class changes restarts the CSS animation from full.
-    void bar.offsetWidth;
+  const start = () => {
     bar.classList.add("run");
-    timer = timers.setTimeout(() => dismiss(), ms);
+    sync();
   };
   const pause = () => {
-    paused += 1;
-    stop();
+    holds += 1;
+    sync();
   };
   const resume = () => {
-    paused = Math.max(0, paused - 1);
-    run();
+    holds = Math.max(0, holds - 1);
+    sync();
   };
-  const onVisibility = () => (doc.hidden ? stop() : run());
+  const onVisibility = () => sync();
 
   const close = h("button", { type: "button", class: "hint-x", "aria-label": closeLabel, onclick: () => dismiss() }, "×");
   const el = h("div", { class: "hint", role: "status" }, h("p", {}, text), close, bar);
@@ -49,7 +57,7 @@ export const createHint = ({ text, closeLabel, onDismiss, ms = HINT_MS, reduced 
   el.addEventListener("focusout", resume);
   doc?.addEventListener?.("visibilitychange", onVisibility);
 
-  // The bar is left as it was, so a hint fading out does not flash a full bar.
+  // The bar is left as it was, so a hint fading out does not jump.
   const teardown = () => {
     timers.clearTimeout(timer);
     timer = null;
@@ -79,7 +87,7 @@ export const createHint = ({ text, closeLabel, onDismiss, ms = HINT_MS, reduced 
 
   return {
     el,
-    start: run,
+    start,
     dismiss,
     destroy,
     isOpen: () => state === "open",

@@ -672,6 +672,7 @@ math { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math; 
 .hint { overflow: hidden; }
 .hint-time { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--witness); transform-origin: left; }
 .hint-time.run { animation: hint-time var(--hint-ms) linear forwards; }
+.hint-time.paused { animation-play-state: paused; }
 @keyframes hint-time { to { transform: scaleX(0); } }
 /* With the zoom buttons showing (narrow map), the map is short: a full-width bubble along its bottom edge covers least. */
 .zoom-controls:not([hidden]) ~ .hint { top: auto; bottom: 0.5rem; left: 0.5rem; right: 0.5rem; max-width: none; }
