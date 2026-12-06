@@ -10,6 +10,7 @@ import { lockPageScroll, trapTab } from "../modal.js";
 import { infoState, panelModel } from "../panel.js";
 import { clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, openReductions, openTwins, setPanelOpen, setSelected, takeTwinsRequest, takeWorldRequest, toggleTwin } from "../selection.js";
 import { introVisible } from "../shell.js";
+import { HINT_DELAY_MS, createHint } from "../hint.js";
 import { syncSwitch } from "../switch.js";
 import { learnMore } from "./impact-shared.js";
 import { createCites } from "../cite.js";
@@ -27,7 +28,9 @@ const GEO = {
 // switch, a trip to another view and back).
 const state = { collapsed: false };
 export const REDUCTION_SOURCES = ["cook1971", "karp1972"];
-const intro = { shown: false, dismissed: false };
+const intro = { dismissed: false };
+let hint = null;
+let hintDelay = null;
 let frame = 0;
 let observer = null;
 let onKey = null;
@@ -91,6 +94,9 @@ export const render = (root, ctx) => {
   cancelAnimationFrame(frame);
   observer?.disconnect();
   if (onKey) document.removeEventListener("keydown", onKey);
+  clearTimeout(hintDelay);
+  hint?.destroy();
+  hint = null;
   if (onFullscreen) document.removeEventListener("fullscreenchange", onFullscreen);
   if (onRoute) globalThis.removeEventListener(ROUTE_EVENT, onRoute);
 
@@ -486,6 +492,7 @@ export const render = (root, ctx) => {
   // A panel link replaces the clicked button, so focus follows the selection onto the map; a keyboard
   // activation on an icon moves focus to the panel heading, a mouse click leaves it where it is.
   const select = (id, how) => {
+    hint?.dismiss();
     if (getSlot() !== "info") clearContent();
     setSelected(id);
     renderEdges();
@@ -675,6 +682,11 @@ export const render = (root, ctx) => {
   // In full screen Escape belongs to the browser, which leaves full screen by itself; if the key still reaches the
   // page it is ignored here, so one press never both exits full screen and closes the panel.
   onKey = (event) => {
+    if (event.key === "Escape" && !event.defaultPrevented && hint?.isOpen()) {
+      hint.dismiss();
+      event.preventDefault();
+      return;
+    }
     if (event.key !== "Escape" || event.defaultPrevented || document.fullscreenElement || !root.isConnected || root.hidden || (!getSlot() && !getTwin())) return;
     closeSlot();
     event.preventDefault();
@@ -851,19 +863,6 @@ export const render = (root, ctx) => {
   syncFullscreen();
 
   const parts = [heading];
-  if (introVisible(ctx.prefs, intro)) {
-    intro.shown = true;
-    if (!ctx.prefs.introSeen) {
-      ctx.prefs.introSeen = true;
-      ctx.savePrefs();
-    }
-    parts.push(h("p", { class: "intro" }, t("ui.map.intro"), " ",
-      h("button", { type: "button", class: "ghost got-it", onclick: (event) => {
-        intro.dismissed = true;
-        event.currentTarget.closest(".intro").remove();
-        heading.focus();
-      } }, t("ui.map.gotIt"))));
-  }
 
   parts.push(
     h("section", { class: "atlas", "aria-label": t("ui.map.sectionLabel") }, host, status),
@@ -884,12 +883,43 @@ export const render = (root, ctx) => {
   fit();
   // Views load on demand, so the map may still be showing when the address changes; the new address decides.
   onRoute = () => {
-    if (!sheetOpen || currentView() === "map") return;
+    if (currentView() === "map") return;
+    // Leaving before the hint was read does not count as seeing it: it comes back on the next visit to the map.
+    clearTimeout(hintDelay);
+    hint?.destroy();
+    hint = null;
+    if (!sheetOpen) return;
     sheetOpen = false;
     sheet.classList.remove("open");
     lockPageScroll(false);
   };
   globalThis.addEventListener(ROUTE_EVENT, onRoute);
+
+  // The first-visit hint lays over the map, so it never moves the page. Any use of the map dismisses it, and only a
+  // dismissal, by the visitor or by its timer, marks it as seen.
+  if (introVisible(ctx.prefs, intro)) {
+    const showHint = () => {
+      hint = createHint({
+        text: t("ui.map.intro"),
+        closeLabel: t("ui.map.hintClose"),
+        reduced: prefersReducedMotion(),
+        onDismiss: () => {
+          intro.dismissed = true;
+          ctx.prefs.introSeen = true;
+          ctx.savePrefs();
+        },
+      });
+      mapArea.append(hint.el);
+      hint.start();
+    };
+    hintDelay = setTimeout(showHint, HINT_DELAY_MS);
+    const useMap = (event) => {
+      if (hint && !hint.el.contains(event.target)) hint.dismiss();
+    };
+    mapArea.addEventListener("pointerdown", useMap);
+    mapArea.addEventListener("click", useMap);
+    mapArea.addEventListener("keydown", useMap);
+  }
 
   if (takeTwinsRequest()) showTwins();
   // Switched after the first paint so the visitor sees the map change.

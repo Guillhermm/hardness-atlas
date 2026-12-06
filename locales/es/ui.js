@@ -45,8 +45,8 @@ export default {
       license: "Código bajo la licencia MIT. Textos y datos bajo CC BY 4.0.",
     },
     map: {
-      intro: "Cada icono es un problema real. Haz clic en uno para ver qué pregunta y cuánto cuesta.",
-      gotIt: "Entendido",
+      intro: "Cada icono es un problema real. Selecciona uno para ver qué pregunta y cuánto cuesta.",
+      hintClose: "Descartar pista",
       sectionLabel: "Mapa de las clases",
       sheet: "P vs NP · problemas de decisión",
       showAll: "Mostrar todas las reducciones",

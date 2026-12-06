@@ -77,12 +77,10 @@ test("document title names the view first, for every view", () => {
   assert.equal(documentTitle("map", t), "MAP | Hardness Atlas");
 });
 
-test("intro: shown on a first visit and through re-renders, gone after Got it or on a later visit", () => {
-  assert.equal(introVisible({}, { shown: false, dismissed: false }), true);
-  assert.equal(introVisible({ introSeen: true }, { shown: true, dismissed: false }), true);
-  assert.equal(introVisible({ introSeen: true }, { shown: false, dismissed: false }), false);
-  assert.equal(introVisible({ introSeen: true }, { shown: true, dismissed: true }), false);
-  assert.equal(introVisible({}, { shown: false, dismissed: true }), false);
+test("intro: shown until dismissed, never again once introSeen is stored", () => {
+  assert.equal(introVisible({}, { dismissed: false }), true);
+  assert.equal(introVisible({}, { dismissed: true }), false);
+  assert.equal(introVisible({ introSeen: true }, { dismissed: false }), false);
 });
 
 test("language buttons: pressed follows the language", () => {
