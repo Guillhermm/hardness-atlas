@@ -324,9 +324,9 @@ test("technical terms live only inside Learn more, in every card and in the worl
   assert.match(en("impact.states.learning.smallest.text"), /simplest explanation that fits the data/);
 });
 
-test("the map links in the P = NP and P ≠ NP cards open the map in that same world", async () => {
+test("the map link in the P ≠ NP card opens the map in that same world, and the catch card has none", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../js/views/impact.js", import.meta.url), "utf8");
   assert.match(src, /href: "#map", onclick: \(\) => requestWorld\("neq"\)/);
-  assert.match(src, /href: "#map", onclick: \(\) => requestWorld\("eq"\)/);
+  assert.doesNotMatch(src, /requestWorld\("eq"\)/);
 });
