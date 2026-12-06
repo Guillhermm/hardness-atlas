@@ -39,6 +39,14 @@ const stickyClearance = (target) => {
   return bottom;
 };
 
+// The panel's own scroll box, when the target sits in one (the page scrolls everywhere else).
+const scroller = (target) => {
+  for (let el = target.parentElement; el; el = el.parentElement) {
+    if (el.classList?.contains("panel-in")) return el;
+  }
+  return null;
+};
+
 // The page address is the router's, so the link never changes it: it opens any closed "Learn more" around the target,
 // moves focus, scrolls clear of what sticks to the top, and lights the target for a moment.
 export const jumpTo = (id) => (event) => {
@@ -48,10 +56,15 @@ export const jumpTo = (id) => (event) => {
   for (let box = target.closest?.("details"); box; box = box.parentElement?.closest("details")) box.open = true;
   target.focus({ preventScroll: true });
   const top = target.getBoundingClientRect().top;
-  const clear = stickyClearance(target) + 16;
-  if (top < clear || top > (globalThis.innerHeight ?? Infinity) - 16) {
-    const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    globalThis.scrollBy?.({ top: top - clear - 8, behavior: calm ? "auto" : "smooth" });
+  const box = scroller(target);
+  const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (box) {
+    // The map panel scrolls on its own, so the page must stay where it is.
+    const { top: boxTop, bottom: boxBottom } = box.getBoundingClientRect();
+    if (top < boxTop + 16 || top > boxBottom - 16) box.scrollBy?.({ top: top - boxTop - 24, behavior: calm ? "auto" : "smooth" });
+  } else {
+    const clear = stickyClearance(target) + 16;
+    if (top < clear || top > (globalThis.innerHeight ?? Infinity) - 16) globalThis.scrollBy?.({ top: top - clear - 8, behavior: calm ? "auto" : "smooth" });
   }
   clearTimeout(timers.get(target));
   target.classList.add("is-hit");

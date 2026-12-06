@@ -147,8 +147,6 @@ export default {
       reducesTo: "It reduces to",
       twin: "Twin across the border",
       arrowNote: "An arrow A → B is a reduction: a fast algorithm for B would give a fast algorithm for A.",
-      sources: "References",
-      claim: { cls: "Class", bound: "Cost", fact: "Fact" },
     },
     cite: { ref: "Reference {n}", back: "Back to the text" },
     views: {

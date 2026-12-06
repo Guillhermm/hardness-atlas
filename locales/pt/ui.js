@@ -147,8 +147,6 @@ export default {
       reducesTo: "Ele se reduz a",
       twin: "Gêmeo do outro lado da fronteira",
       arrowNote: "Uma seta A → B é uma redução: um algoritmo rápido para B daria um algoritmo rápido para A.",
-      sources: "Referências",
-      claim: { cls: "Classe", bound: "Custo", fact: "Fato" },
     },
     cite: { ref: "Referência {n}", back: "Voltar ao texto" },
     views: {

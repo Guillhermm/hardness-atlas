@@ -14,7 +14,7 @@ import { syncSwitch } from "../switch.js";
 import { learnMore } from "./impact-shared.js";
 import { createCites } from "../cite.js";
 import { mathText, renderMath } from "../math.js";
-import { sourceLine, sourceLink } from "./plate.js";
+import { sourceLine } from "./plate.js";
 
 const GEO = {
   np: { cx: 390, cy: 330, rx: 370, ry: 290 },
@@ -252,29 +252,31 @@ export const render = (root, ctx) => {
     const m = panelModel(selected, { collapsed: state.collapsed });
     const name = t(`problems.${m.id}.name`);
     const badgeText = t(`classes.${m.classKey}`) + (m.inPHere ? ` · ${t(`ui.map.${m.inPHereKey}`)}` : "");
+    // Markers go after what each source supports, in reading order, so the numbers follow the panel top to bottom.
+    const cites = createCites(ctx, m.sources.flatMap((group) => group.items.map((item) => item.id)));
+    const mark = (claim) => {
+      const group = m.sources.find((g) => g.claim === claim);
+      return group ? cites.text(`{cite:${group.items.map((item) => item.id).join(",")}}`) : null;
+    };
     const bound = m.boundText ? renderMath(m.boundText) : mathText(t(`bounds.${m.boundKey}`));
     panelBody.replaceChildren(...[
       h("span", { class: `badge ${m.badgeClass}` }, badgeText),
       h("h3", { tabindex: -1 }, name),
       h("p", { class: "q" }, t(`problems.${m.id}.q`)),
-      h("p", { class: "where" }, t(`ui.map.where.${m.classKey}`)),
+      h("p", { class: "where" }, t(`ui.map.where.${m.classKey}`), mark("cls")),
       h("dl", { class: "kv" },
         h("div", {}, h("dt", {}, t("ui.panel.input")), h("dd", {}, t(`problems.${m.id}.n`))),
         h("div", {}, h("dt", {}, t("ui.panel.algorithm")), h("dd", {}, mathText(t(`problems.${m.id}.algo`)))),
         h("div", {}, h("dt", {}, t("ui.panel.cost")),
-          h("dd", { class: "mono" }, bound),
+          h("dd", { class: "mono" }, bound, mark("bound")),
           m.boundStatus ? h("small", { class: "bound-status" }, t(`boundStatus.${m.boundStatus}`)) : null),
       ),
-      h("p", { class: "fact" }, mathText(t(`problems.${m.id}.fact`))),
+      h("p", { class: "fact" }, mathText(t(`problems.${m.id}.fact`)), mark("fact")),
       linkGroup(t("ui.panel.reducesFrom"), m.from),
       linkGroup(t("ui.panel.reducesTo"), m.to),
       linkGroup(t("ui.panel.twin"), m.twinOf ? [m.twinOf] : []),
       m.from.length || m.to.length ? h("p", { class: "where" }, t("ui.panel.arrowNote")) : null,
-      m.sources.length
-        ? h("div", { class: "sources" }, h("span", { class: "eyebrow" }, t("ui.panel.sources")),
-          h("ul", {}, m.sources.map((group) => h("li", {}, `${t(`ui.panel.claim.${group.claim}`)}: `,
-            group.items.flatMap((item, i) => (i ? [", ", sourceLink(item)] : [sourceLink(item)]))))))
-        : null,
+      cites.entries().length ? sourceLine(ctx, cites, "panel-refs") : null,
     ].filter(Boolean));
   };
 

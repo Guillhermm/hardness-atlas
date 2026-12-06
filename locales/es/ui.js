@@ -147,8 +147,6 @@ export default {
       reducesTo: "Él se reduce a",
       twin: "Gemelo al otro lado de la frontera",
       arrowNote: "Una flecha A → B es una reducción: un algoritmo rápido para B daría un algoritmo rápido para A.",
-      sources: "Referencias",
-      claim: { cls: "Clase", bound: "Costo", fact: "Hecho" },
     },
     cite: { ref: "Referencia {n}", back: "Volver al texto" },
     views: {

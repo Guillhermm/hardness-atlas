@@ -434,7 +434,6 @@ test("the references line is labeled References in each language, in the panel a
   const words = { en: "References", pt: "Referências", es: "Referencias" };
   for (const lang of LANGUAGES) {
     assert.equal(translate(lang, "ui.views.sources"), words[lang]);
-    assert.equal(translate(lang, "ui.panel.sources"), words[lang]);
     const line = sourceLine(ctxFor(lang), ["cook1971"]);
     assert.equal(byClass(line, "src-item").length, 1);
     assert.ok(line.classList.contains("sources"));
