@@ -15,6 +15,7 @@ import { learnMore } from "./impact-shared.js";
 import { createCites } from "../cite.js";
 import { mathText, renderMath } from "../math.js";
 import { sourceLine } from "./plate.js";
+import { parseHash } from "../router.js";
 
 const GEO = {
   np: { cx: 390, cy: 330, rx: 370, ry: 290 },
@@ -369,6 +370,9 @@ export const render = (root, ctx) => {
   // min(width / 1000, height / 640) at every step, so it holds while there is room and only then shrinks, never
   // dipping below its final size and jumping back. Crossing the zoom breakpoint starts from the fit again.
   const fit = () => {
+    // A hidden view measures 0 wide, which would read as a phone and open the sheet, locking the page's scroll on
+    // whatever view is showing instead.
+    if (root.hidden || hostWidth() === 0) return;
     const mode = layoutMode(hostWidth(), remPx());
     if (mode.zoom !== zoomMode) {
       zoomMode = mode.zoom;
@@ -441,7 +445,7 @@ export const render = (root, ctx) => {
     }
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "true");
-    const open = getSlot() !== null;
+    const open = getSlot() !== null && !root.hidden;
     if (open === sheetOpen) return;
     sheetOpen = open;
     sheet.classList.toggle("open", open);
@@ -872,8 +876,9 @@ export const render = (root, ctx) => {
   observer.observe(host);
   observer.observe(mapArea);
   fit();
+  // Views load on demand, so the map may still be showing when the hash changes; the new hash decides.
   onHash = () => {
-    if (!root.hidden || !sheetOpen) return;
+    if (!sheetOpen || parseHash(location.hash).view === "map") return;
     sheetOpen = false;
     sheet.classList.remove("open");
     lockPageScroll(false);

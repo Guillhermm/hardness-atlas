@@ -359,3 +359,36 @@ test("the zoom buttons are 2.75rem and the tool row keeps its buttons at least t
   assert.match(css, /\.zoom-controls \.zoom-btn \{ width: 2\.75rem; height: 2\.75rem;/);
   assert.match(css, /\.toolbar \.tools \.ghost \{[^}]*min-height: 2\.75rem/);
 });
+
+test("leaving the map with a problem open never locks the next view's scroll", () => {
+  reset();
+  const hashListeners = [];
+  const savedAdd = globalThis.addEventListener;
+  globalThis.addEventListener = (type, fn) => { if (type === "hashchange") hashListeners.push(fn); };
+  globalThis.location = { hash: "#map" };
+  try {
+    // Wide screen: a hidden view measures 0 wide, which must not read as a phone and open the sheet.
+    const wide = mount(1280);
+    selection.setSelected("sorting");
+    wide.resize(1280);
+    assert.equal(document.body.classList.contains("scroll-locked"), false);
+    wide.root.hidden = true;
+    wide.resize(0);
+    assert.equal(document.body.classList.contains("scroll-locked"), false);
+
+    // Phone: the open sheet locks the page, and moving to another view releases it even while the map is still showing.
+    reset();
+    hashListeners.length = 0;
+    const phone = mount(360);
+    selection.setSelected("sorting");
+    phone.resize(360);
+    assert.equal(document.body.classList.contains("scroll-locked"), true);
+    globalThis.location.hash = "#growth";
+    for (const fn of hashListeners) fn();
+    assert.equal(document.body.classList.contains("scroll-locked"), false);
+  } finally {
+    globalThis.addEventListener = savedAdd;
+    delete globalThis.location;
+    reset();
+  }
+});
