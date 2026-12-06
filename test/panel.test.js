@@ -70,11 +70,12 @@ test("P = NP makes the optimization versions polynomial; chess, Go and halting s
   assert.deepEqual(problems.filter((p) => p.collapsesIfPEqNP).map((p) => p.id), ["tsp-optimal", "vrp"]);
 });
 
-test("document title names the view first, for every view", () => {
-  const t = (key) => ({ "ui.title": "Hardness Atlas" })[key] ?? key.split(".")[2].toUpperCase();
+test("document title: the map is the brand title, every other view puts its nav label first", () => {
+  const t = (key) => ({ "ui.title": "P vs NP | The Hardness Atlas" })[key] ?? key.split(".")[2].toUpperCase();
   const titles = VIEWS.map((v) => documentTitle(v, t));
   assert.equal(new Set(titles).size, VIEWS.length);
-  assert.equal(documentTitle("map", t), "MAP | Hardness Atlas");
+  assert.equal(documentTitle("map", t), "P vs NP | The Hardness Atlas");
+  assert.equal(documentTitle("growth", t), "GROWTH · P vs NP | The Hardness Atlas");
 });
 
 test("intro: shown until dismissed, never again once introSeen is stored", () => {
@@ -98,6 +99,6 @@ test("language buttons: pressed follows the language", () => {
 test("every language keeps the product name and puts P vs NP in the title", async () => {
   for (const lang of ["en", "pt", "es"]) {
     const { default: ui } = await import(`../locales/${lang}/ui.js`);
-    assert.equal(ui.ui.title, "Hardness Atlas · P vs NP", lang);
+    assert.equal(ui.ui.title, "P vs NP | The Hardness Atlas", lang);
   }
 });

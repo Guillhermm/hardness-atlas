@@ -99,7 +99,7 @@ test("language pick: stored, then browser base subtag, then English", () => {
 test("the product name is never translated", () => {
   for (const code of LANGUAGES) {
     assert.equal(catalogs[code].ui.brand, "Hardness Atlas", code);
-    assert.match(catalogs[code].ui.title, /^Hardness Atlas · /, code);
+    assert.match(catalogs[code].ui.title, /^P vs NP \| The Hardness Atlas$/, code);
   }
 });
 

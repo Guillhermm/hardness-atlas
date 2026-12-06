@@ -21,7 +21,7 @@ test("manifest has a unique id and scopes to this app", () => {
   assert.equal(manifest.scope, "./");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.lang, "en");
-  assert.equal(manifest.name, "Hardness Atlas · P vs NP");
+  assert.equal(manifest.name, "The Hardness Atlas");
   assert.equal(manifest.short_name, "Hardness Atlas");
   assert.equal(manifest.theme_color, "#050505");
   assert.equal(manifest.background_color, "#050505");

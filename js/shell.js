@@ -2,8 +2,8 @@ import { START_VIEW, hrefFor, parseLocation } from "./router.js";
 
 export const SITE_URL = "https://guillhermm.github.io/hardness-atlas/";
 
-// "Map | Hardness Atlas": the view's own title first, so tabs and history entries tell views apart.
-export const documentTitle = (view, t) => `${t(`ui.views.${view}.title`)} | ${t("ui.title")}`;
+// The map is "P vs NP | The Hardness Atlas"; the other views put their nav label first, so tabs and history entries tell them apart.
+export const documentTitle = (view, t) => (view === START_VIEW ? t("ui.title") : `${t(`ui.nav.${view}`)} · ${t("ui.title")}`);
 
 // The map is the home page and carries the site's own description; every other view has its own.
 export const pageDescription = (view, t) => t(view === START_VIEW ? "ui.description" : `ui.views.${view}.description`);

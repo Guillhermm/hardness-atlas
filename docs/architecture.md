@@ -55,4 +55,4 @@ The look is the Haystack theme: black and white with a single orange light color
 
 ### Languages
 
-English is the source text; Portuguese (Brazilian) and Spanish (neutral Latin American) were reviewed against it on 2026-12-05, and any key a language lacks falls back to English. The product name stays "Hardness Atlas" in every language.
+English is the source text; Portuguese (Brazilian) and Spanish (neutral Latin American) were reviewed against it on 2026-12-05, and any key a language lacks falls back to English. The product name stays "The Hardness Atlas" in every language. Document titles: the map is `ui.title` ("P vs NP | The Hardness Atlas"), every other view is "<nav label> · P vs NP | The Hardness Atlas" (`documentTitle` in `js/shell.js`); `ui.views.<view>.title` stays the visible heading only.

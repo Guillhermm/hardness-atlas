@@ -29,7 +29,7 @@ test("every view page has its own title, description, canonical and social tags"
     const title = one(html, /<title>([^<]+)<\/title>/);
     const description = one(html, /<meta name="description" content="([^"]+)">/);
     const canonical = one(html, /<link rel="canonical" href="([^"]+)">/);
-    assert.match(title, /\| Hardness Atlas · P vs NP$/, view);
+    assert.match(title, view === "map" ? /^P vs NP \| The Hardness Atlas$/ : /^[^|·]+ · P vs NP \| The Hardness Atlas$/, view);
     // Search results cut a snippet near 160 characters. The map keeps the site description, which also feeds the manifest.
     if (view !== "map") assert.ok(description.length >= 100 && description.length <= 160, `${view}: ${description.length} characters`);
     assert.equal(canonical, canonicalUrl(view), view);
@@ -59,7 +59,7 @@ test("the structured data parses, names the site on the home page and links ever
   assert.equal(home["@context"], "https://schema.org");
   const site = home["@graph"].find((n) => n["@type"] === "WebSite");
   assert.equal(site.url, SITE_URL);
-  assert.equal(site.name, "Hardness Atlas");
+  assert.equal(site.name, "The Hardness Atlas");
   for (const view of VIEWS) {
     const page = ldOf(await renderView(view))["@graph"].find((n) => n["@type"] === "WebPage");
     assert.equal(page.url, canonicalUrl(view), view);

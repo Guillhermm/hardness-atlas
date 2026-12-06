@@ -1,7 +1,7 @@
 export default {
   meta: { name: "Português" },
   ui: {
-    title: "Hardness Atlas · P vs NP",
+    title: "P vs NP | The Hardness Atlas",
     description: "Um atlas ilustrado de P vs NP: quais problemas os computadores resolvem rápido, quais conferem rápido mas ninguém sabe resolver rápido, e por que ninguém sabe se as duas coisas são iguais.",
     brand: "Hardness Atlas",
     nav: {

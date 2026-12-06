@@ -19,7 +19,7 @@ test("the dom helpers refuse style attributes and string handlers before touchin
 });
 
 test("index.html has the title, a P vs NP description and a self-only CSP", () => {
-  assert.match(html, /<title>The map of hardness \| Hardness Atlas · P vs NP<\/title>/);
+  assert.match(html, /<title>P vs NP \| The Hardness Atlas<\/title>/);
   assert.match(html, /<meta name="description" content="[^"]*P vs NP/);
   assert.match(html, /Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'/);
   assert.doesNotMatch(html, /unsafe-inline|unsafe-eval/);
