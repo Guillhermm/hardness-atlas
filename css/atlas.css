@@ -325,7 +325,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .badge.p { color: var(--p); } .badge.gray { color: var(--gray); } .badge.npc { color: var(--npc); } .badge.nph { color: var(--nph); }
 .panel .q { font-size: 1.05rem; }
 .where, .kv dd:not(.mono) { font-size: 0.88rem; line-height: 1.55; }
-.where { color: var(--muted); }
+.where, .kv dd:not(.mono) { color: var(--muted); }
 .kv { display: grid; gap: 0.6rem; margin: 0; }
 .kv div { display: grid; gap: 0.1rem; }
 .kv dt { font: 500 0.68rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
