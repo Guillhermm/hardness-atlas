@@ -266,7 +266,7 @@ export default {
       pollEq: "P = NP",
       pollOther: "Outra resposta ou nenhuma",
       toWorlds: "Em qual mundo vivemos?",
-      toMap: "Acionar a chave no mapa",
+      toMap: "Ver este mundo no mapa",
       more: "Saiba mais",
     },
   },

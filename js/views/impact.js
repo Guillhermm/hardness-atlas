@@ -4,7 +4,7 @@ import { CATCH, DOMAINS, NEQ, SCENES, TODAY } from "../../data/impact.js";
 import { pageReferences, plateFoot, plateHead } from "./plate.js";
 import { clamp01, learnMore, pageCites, prose, reducedMotion, scene } from "./impact-shared.js";
 import { worldsSection } from "./impact-worlds.js";
-import { requestSwitch } from "../selection.js";
+import { requestWorld } from "../selection.js";
 
 // The journey: today, one scene per domain, what the dream leaves out, then the world where P ≠ NP.
 export const STEPS = Object.freeze(["today", ...DOMAINS, "catch", "neq"]);
@@ -46,7 +46,7 @@ export const render = (root, ctx) => {
       learnMore(t, more.map((pair) => h("p", {}, prose(t, [pair], cites)))),
       id === "neq" ? h("div", { class: "imp-links imp-end" },
         h("button", { type: "button", class: "ghost", onclick: () => toWorlds() }, t("ui.impact.toWorlds")),
-        h("a", { href: "#map", onclick: () => requestSwitch() }, t("ui.impact.toMap"))) : null);
+        h("a", { href: "#map", onclick: () => requestWorld("neq") }, t("ui.impact.toMap"))) : null);
   };
 
   const stepEls = STEPS.map((id, i) => h("li", { class: "imp-step", "data-step": id }, cardFor(id, i)));

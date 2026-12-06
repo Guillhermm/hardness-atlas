@@ -8,7 +8,7 @@ import { miniIcon } from "../mini-icon.js";
 import { CONTENT, FIT, ZOOM_MS, hitRadius, nearestWithin, ZOOM_STEP, canZoomIn, canZoomOut, clampView, easeOut, isDoubleTap, isDrag, isFit, layoutMode, lerpView, panBy, revealPoints, viewBoxOf, viewSize, zoomTo } from "../map-view.js";
 import { lockPageScroll, trapTab } from "../modal.js";
 import { infoState, panelModel } from "../panel.js";
-import { clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, openReductions, openTwins, setPanelOpen, setSelected, takeSwitchRequest, takeTwinsRequest, toggleTwin } from "../selection.js";
+import { clearTwin, closeReductions, closeTwins, getSelected, getSlot, getTwin, openReductions, openTwins, setPanelOpen, setSelected, takeTwinsRequest, takeWorldRequest, toggleTwin } from "../selection.js";
 import { introVisible } from "../shell.js";
 import { syncSwitch } from "../switch.js";
 import { learnMore } from "./impact-shared.js";
@@ -876,6 +876,7 @@ export const render = (root, ctx) => {
   globalThis.addEventListener("hashchange", onHash);
 
   if (takeTwinsRequest()) showTwins();
-  // Flipped after the first paint so the visitor sees P grow to fill NP.
-  if (takeSwitchRequest() && !state.collapsed) requestAnimationFrame(() => requestAnimationFrame(() => setWorld(true)));
+  // Switched after the first paint so the visitor sees the map change.
+  const world = takeWorldRequest();
+  if (world && (world === "eq") !== state.collapsed) requestAnimationFrame(() => requestAnimationFrame(() => setWorld(world === "eq")));
 };

@@ -73,16 +73,17 @@ export const clearTwin = () => {
   twin = null;
 };
 
-// Impact's "Flip the switch on the map" asks the map to turn P = NP on, in view, on its next render.
-let switchRequested = false;
+// A link from Impact asks the map to show one world ("eq" or "neq") on its next render.
+let worldRequested = null;
 
-export const requestSwitch = () => {
-  switchRequested = true;
+export const requestWorld = (world) => {
+  if (world !== "eq" && world !== "neq") throw new Error(`unknown world: ${world}`);
+  worldRequested = world;
 };
 
-export const takeSwitchRequest = () => {
-  const requested = switchRequested;
-  switchRequested = false;
+export const takeWorldRequest = () => {
+  const requested = worldRequested;
+  worldRequested = null;
   return requested;
 };
 

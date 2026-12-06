@@ -111,7 +111,7 @@
 /* B: five worlds */
 .imp-worlds { display: grid; gap: 1.75rem; }
 .imp-chip { width: fit-content; font: 600 0.68rem/1.2 var(--f-mono); letter-spacing: 0.04em; text-transform: uppercase; padding: 0.25rem 0.45rem; border: var(--bw) solid var(--ink); }
-.imp-close { display: grid; gap: 1.75rem; padding-top: 2rem; margin-top: 2rem; border-top: var(--bw-strong) solid var(--ink); scroll-margin-top: 5rem; }
+.imp-close { display: grid; gap: 1.75rem; padding-top: 2rem; margin-top: 2rem; border-top: var(--bw-strong) solid var(--ink); scroll-margin-top: calc(4rem + var(--bw)); }
 .imp-close-head { display: grid; gap: 0.6rem; max-width: 46rem; }
 .imp-close-head h3 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 700; }
 .imp-polls { margin: 0; display: grid; gap: 0.6rem; max-width: 46rem; }
