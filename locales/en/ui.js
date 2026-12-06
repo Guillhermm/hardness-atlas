@@ -114,7 +114,7 @@ export default {
         nph: { title: "NP-hard", text: "at least as hard as all of NP. May not even be in NP." },
       },
       notes: {
-        decision: "Each problem is placed by its yes-or-no version, unless its name says optimal or optimization; the question shown may be the everyday form. Costs are for the worst case, and a few belong to randomized algorithms, which use random choices and are fast in expectation or with high probability. A cost marked Landmark method comes from a standard or landmark algorithm that later work may have beaten. The gray zone holds problems not known to be in P or NP-complete. The problems drawn there are only candidates: In 1975 Ladner proved that if P ≠ NP, such in-between problems exist.",
+        decision: "Each problem is placed by its yes-or-no version, unless its name says optimal or optimization; the question shown may be the everyday form. Costs are for the worst case, and a few belong to randomized algorithms, which use random choices and are fast in expectation or with high probability. A cost marked Landmark method comes from a standard or landmark algorithm that later work may have beaten. The gray zone holds problems not known to be in P or NP-complete. The problems drawn there are only candidates: in 1975 Ladner proved that if P ≠ NP, such in-between problems exist.",
         arrows: "The arrows show only some of the known reductions, each one cited. A problem with no arrow is not necessarily unrelated to the others.",
         dot: "A blue dot on an icon marks a problem that moved to another region of the map when a better algorithm or a proof appeared.",
       },
@@ -150,7 +150,8 @@ export default {
     },
     cite: { ref: "Reference {n}", back: "Back to the text" },
     glossary: {
-      title: "Glossary of notation",
+      open: "Complexity glossary",
+      title: "Complexity glossary",
       close: "Close",
       done: "Close",
       example: "Example",

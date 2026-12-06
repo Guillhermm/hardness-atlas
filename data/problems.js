@@ -8,7 +8,7 @@
 // 'none' when no specific bound is claimed.
 const problems = [
   { id: 'sorting', cls: 'p', x: 120, y: 210, icon: 'sort', bound: 'O(n log n)', boundStatus: 'best-known', sources: { cls: ['cormen2009'], bound: ['cormen2009', 'knuth1970'], fact: ['knuth1998'] } },
-  { id: 'minimum-spanning-tree', cls: 'p', x: 120, y: 300, icon: 'tree', bound: 'O(m α(m, n))', boundNote: true, boundStatus: 'best-known', sources: { cls: ['kruskal1956'], bound: ['chazelle2000'], fact: ['kruskal1956'] } },
+  { id: 'minimum-spanning-tree', cls: 'p', x: 120, y: 300, icon: 'tree', bound: 'O(m α(m, n))', boundNote: true, boundStatus: 'best-known', sources: { cls: ['kruskal1956'], bound: ['chazelle2000', 'karger1995'], fact: ['kruskal1956'] } },
   { id: 'primality', cls: 'p', x: 120, y: 390, icon: 'prime', moved: true, bound: 'O((log N)^7)', boundStatus: 'classical', sources: { cls: ['agrawal2004', 'pratt1975'], bound: ['lenstra2019', 'agrawal2004'], fact: ['agrawal2004'] } },
   { id: '2-sat', cls: 'p', x: 195, y: 170, icon: 'sat2', bound: 'O(n + m)', boundStatus: 'best-known', sources: { cls: ['aspvall1979'], bound: ['aspvall1979'], fact: ['aspvall1979'] } },
   { id: '2-coloring', cls: 'p', x: 195, y: 260, icon: 'col2', bound: 'O(n + m)', boundStatus: 'best-known', sources: { cls: ['cormen2009'], bound: ['cormen2009'], fact: ['cormen2009'] } },
@@ -23,7 +23,7 @@ const problems = [
   { id: 'discrete-log', cls: 'gray', x: 397, y: 430, icon: 'dlog', boundKey: 'subexponential', boundStatus: 'classical', sources: { cls: ['gordon1993'], bound: ['gordon1993'], fact: ['diffie1976', 'shor1994'] } },
 
   { id: 'sat', cls: 'npc', x: 495, y: 110, icon: 'sat', bound: 'O(2^n · n · m)', boundNote: true, boundStatus: 'classical', sources: { cls: ['cook1971', 'levin1973'], bound: [], fact: ['cook1971', 'levin1973', 'karp1972'] } },
-  { id: '3-sat', cls: 'npc', x: 495, y: 190, icon: 'sat3', bound: 'O(1.308^n)', boundNote: true, boundStatus: 'classical', sources: { cls: ['karp1972'], bound: ['paturi2005', 'hertli2014'], fact: ['aspvall1979', 'karp1972', 'hansen2019'] } },
+  { id: '3-sat', cls: 'npc', x: 495, y: 190, icon: 'sat3', bound: 'O(1.308^n)', boundNote: true, boundStatus: 'classical', sources: { cls: ['karp1972'], bound: ['paturi2005', 'hertli2014'], fact: ['aspvall1979', 'karp1972', 'hansen2019', 'scheder2024'] } },
   { id: '3-coloring', cls: 'npc', x: 495, y: 270, icon: 'col3', bound: 'O(1.3289^n)', boundNote: true, boundStatus: 'classical', sources: { cls: ['garey1976'], bound: ['beigel2005', 'meijer2023', 'yamano2026'], fact: ['appel1977', 'garey1976'] } },
   { id: 'clique', cls: 'npc', x: 495, y: 350, icon: 'clique', bound: 'O(n^k · k^2)', boundNote: true, boundStatus: 'classical', sources: { cls: ['karp1972'], bound: [], fact: ['karp1972', 'hastad1999', 'zuckerman2006'] } },
   { id: 'vertex-cover', cls: 'npc', x: 495, y: 430, icon: 'cover', bound: 'O(1.25284^k)', boundNote: true, boundStatus: 'classical', sources: { cls: ['karp1972'], bound: ['harris2024', 'chen2010'], fact: ['downey1999'] } },

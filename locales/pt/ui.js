@@ -114,7 +114,7 @@ export default {
         nph: { title: "NP-difícil", text: "tão difícil quanto todo NP, ou mais. Pode nem estar em NP." },
       },
       notes: {
-        decision: "Cada problema é classificado pela sua versão de sim ou não, exceto onde o nome diz ótima ou otimização; a pergunta mostrada pode ser a forma do dia a dia. Os custos são de pior caso, e alguns são de algoritmos randomizados, que usam escolhas aleatórias e são rápidos em expectativa ou com alta probabilidade. Um custo marcado como Método de referência vem de um algoritmo padrão ou marcante que trabalhos posteriores podem ter superado. A zona cinzenta reúne problemas dos quais não se sabe se estão em P ou se são NP-completos. Os problemas desenhados ali são só candidatos: Em 1975 Ladner provou que, se P ≠ NP, existem problemas intermediários assim.",
+        decision: "Cada problema é classificado pela sua versão de sim ou não, exceto onde o nome diz ótima ou otimização; a pergunta mostrada pode ser a forma do dia a dia. Os custos são de pior caso, e alguns são de algoritmos randomizados, que usam escolhas aleatórias e são rápidos em expectativa ou com alta probabilidade. Um custo marcado como Método de referência vem de um algoritmo padrão ou marcante que trabalhos posteriores podem ter superado. A zona cinzenta reúne problemas dos quais não se sabe se estão em P ou se são NP-completos. Os problemas desenhados ali são só candidatos: em 1975 Ladner provou que, se P ≠ NP, existem problemas intermediários assim.",
         arrows: "As setas mostram só algumas das reduções conhecidas, cada uma com fonte. Um problema sem seta não é necessariamente alheio aos outros.",
         dot: "Um ponto azul no ícone marca um problema que mudou de região no mapa quando surgiu um algoritmo melhor ou uma prova.",
       },
@@ -150,7 +150,8 @@ export default {
     },
     cite: { ref: "Referência {n}", back: "Voltar ao texto" },
     glossary: {
-      title: "Glossário da notação",
+      open: "Glossário da complexidade",
+      title: "Glossário da complexidade",
       close: "Fechar",
       done: "Fechar",
       example: "Exemplo",

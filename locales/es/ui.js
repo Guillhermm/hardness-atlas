@@ -114,7 +114,7 @@ export default {
         nph: { title: "NP-difícil", text: "al menos tan difícil como todo NP. Puede que ni siquiera esté en NP." },
       },
       notes: {
-        decision: "Cada problema se ubica por su versión de sí o no, salvo donde el nombre dice óptimo u optimización; la pregunta mostrada puede ser la forma cotidiana. Los costos son de peor caso, y algunos son de algoritmos aleatorizados, que usan elecciones al azar y son rápidos en esperanza o con alta probabilidad. Un costo marcado como Método de referencia viene de un algoritmo estándar o emblemático que trabajos posteriores pueden haber superado. La zona gris reúne problemas de los que no se sabe si están en P o si son NP-completos. Los problemas dibujados allí son solo candidatos: En 1975 Ladner probó que, si P ≠ NP, existen problemas intermedios así.",
+        decision: "Cada problema se ubica por su versión de sí o no, salvo donde el nombre dice óptimo u optimización; la pregunta mostrada puede ser la forma cotidiana. Los costos son de peor caso, y algunos son de algoritmos aleatorizados, que usan elecciones al azar y son rápidos en esperanza o con alta probabilidad. Un costo marcado como Método de referencia viene de un algoritmo estándar o emblemático que trabajos posteriores pueden haber superado. La zona gris reúne problemas de los que no se sabe si están en P o si son NP-completos. Los problemas dibujados allí son solo candidatos: en 1975 Ladner probó que, si P ≠ NP, existen problemas intermedios así.",
         arrows: "Las flechas muestran solo algunas de las reducciones conocidas, cada una con su fuente. Un problema sin flecha no es necesariamente ajeno a los demás.",
         dot: "Un punto azul en el icono marca un problema que cambió de región en el mapa cuando apareció un algoritmo mejor o una prueba.",
       },
@@ -150,7 +150,8 @@ export default {
     },
     cite: { ref: "Referencia {n}", back: "Volver al texto" },
     glossary: {
-      title: "Glosario de notación",
+      open: "Glosario de complejidad",
+      title: "Glosario de complejidad",
       close: "Cerrar",
       done: "Cerrar",
       example: "Ejemplo",

@@ -73,12 +73,12 @@ a:hover { text-decoration-color: var(--witness-ink); }
 .ico { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ico .dashed { stroke-dasharray: 2 2.2; }
 .ico .ico-fill { fill: currentColor; stroke: none; }
-.topbar .about-btn, .topbar .gear { order: 2; }
-.topbar .gear { margin-left: -1.5rem; }
+.topbar .about-btn, .topbar .glossary-btn, .topbar .gear { order: 2; }
+.topbar .glossary-btn, .topbar .gear { margin-left: -1.5rem; }
 @media (max-width: 44rem) {
   .topbar-in { gap: 0.5rem 0.5rem; }
   .topbar .about-btn { margin-left: auto; }
-  .topbar .gear { margin-left: 0; }
+  .topbar .glossary-btn, .topbar .gear { margin-left: 0; }
   .topbar .menu-btn { display: inline-grid; order: 2; }
   .nav { display: none; }
   .icon-btn { width: 2.75rem; height: 2.75rem; }
@@ -454,7 +454,6 @@ math { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math; 
 }
 .cls-side { display: grid; gap: 0.75rem; justify-items: end; align-content: start; }
 .cls-side .cls-table { justify-self: stretch; }
-.gl-open { justify-self: start; align-self: start; }
 .cls-table { border-collapse: collapse; font-size: 0.9rem; width: 100%; max-width: 36rem; }
 .cls-table caption { caption-side: bottom; text-align: center; font: 500 0.8rem/1.4 var(--f-mono); color: var(--muted); padding-top: 0.6rem; border-top: var(--bw) solid var(--line); }
 .cls-table th, .cls-table td { padding: 0.35rem 0.6rem; border-top: var(--bw) solid var(--line); text-align: left; font-weight: 400; }

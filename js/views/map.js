@@ -15,7 +15,6 @@ import { learnMore } from "./impact-shared.js";
 import { createCites } from "../cite.js";
 import { mathText, renderMath } from "../math.js";
 import { sourceLine } from "./plate.js";
-import { glossaryButton } from "../glossary.js";
 
 const GEO = {
   np: { cx: 390, cy: 330, rx: 370, ry: 290 },
@@ -272,8 +271,7 @@ export const render = (root, ctx) => {
         h("div", {}, h("dt", {}, t("ui.panel.cost")),
           h("dd", { class: "mono" }, bound, mark("bound")),
           boundNote ? h("small", { class: "bound-status bound-note" }, mathText(boundNote, ctx.lang)) : null,
-          m.boundStatus ? h("small", { class: "bound-status" }, t(`boundStatus.${m.boundStatus}`)) : null,
-          glossaryButton({ t, lang: ctx.lang })),
+          m.boundStatus ? h("small", { class: "bound-status" }, t(`boundStatus.${m.boundStatus}`)) : null),
       ),
       h("p", { class: "fact" }, mathText(t(`problems.${m.id}.fact`), ctx.lang), mark("fact")),
       linkGroup(t("ui.panel.reducesFrom"), m.from),

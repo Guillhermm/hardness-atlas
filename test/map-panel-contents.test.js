@@ -285,13 +285,11 @@ test("once laid out, the sliding block takes the pressed option's own offset and
   assert.match(css, /\[tabindex="-1"\]:focus \{ outline: none; \}/);
 });
 
-test("the problem panel's running-time block links to the notation glossary", () => {
+test("the problem panel has no glossary trigger", () => {
   reset();
   selection.setSelected("graph-isomorphism");
   const { panel } = mount();
-  const links = panel.find((el) => el.tag === "button" && (el.attrs.class ?? "").split(" ").includes("gl-open"));
-  assert.equal(links.length, 1);
-  assert.equal(links[0].textContent, label("ui.glossary.title"));
-  assert.equal(links[0].attrs["aria-haspopup"], "dialog");
+  assert.equal(panel.find((el) => el.tag === "button" && (el.attrs.class ?? "").split(" ").includes("gl-open")).length, 0);
+  assert.equal(panel.find((el) => el.attrs["aria-haspopup"] === "dialog").length, 0);
   reset();
 });

@@ -43,21 +43,13 @@ export const glossaryBody = (t, lang) => h("div", { class: "gl-groups" }, GLOSSA
     h("h3", { class: "gl-group-title" }, t(`ui.glossary.groups.${group.id}`)),
     h("dl", { class: "gl-list" }, group.terms.map((term) => entry(t, lang, term))))));
 
-// options: trigger (the button that opens it), t, lang.
-export const createGlossary = ({ trigger, t, lang }) => createModal({
+// options: trigger (the header button that opens it), t, getLang (read when the dialog opens, so the decimal mark follows the language).
+export const createGlossary = ({ trigger, t, getLang }) => createModal({
   trigger,
   id: "glossary",
   className: "glossary",
   title: () => t("ui.glossary.title"),
   closeLabel: () => t("ui.glossary.close"),
   doneLabel: () => t("ui.glossary.done"),
-  body: () => glossaryBody(t, lang),
+  body: () => glossaryBody(t, getLang()),
 });
-
-// A text button that opens the glossary; the dialog is only built while open, so a panel rebuilt on every
-// selection can make a fresh one each time.
-export const glossaryButton = ({ t, lang }) => {
-  const button = h("button", { type: "button", class: "ghost gl-open", "aria-haspopup": "dialog", "aria-expanded": "false" }, t("ui.glossary.title"));
-  createGlossary({ trigger: button, t, lang });
-  return button;
-};

@@ -64,31 +64,39 @@ test("each entry puts the example under its own label, in every language", () =>
 
 test("the dialog opens from its button, closes on Escape and returns focus", () => {
   const trigger = new El("button");
-  const dialog = createGlossary({ trigger, t: tr("en"), lang: "en" });
+  const dialog = createGlossary({ trigger, t: tr("en"), getLang: () => "en" });
   trigger.click();
   assert.ok(dialog.isOpen());
   const modal = byClass(document.body, "modal").at(-1);
   assert.equal(modal.getAttribute("role"), "dialog");
   assert.equal(modal.getAttribute("aria-modal"), "true");
-  assert.match(modal.textContent, /Glossary of notation/);
+  assert.match(modal.textContent, /Complexity glossary/);
   for (const fn of document.listeners.keydown) fn({ key: "Escape", preventDefault() {} });
   assert.ok(!dialog.isOpen());
   assert.equal(document.activeElement, trigger);
 });
 
-test("By complexity carries the glossary button under the table, in every language", () => {
+test("the dialog title and the header button name are localized", () => {
+  assert.equal(translate("en", "ui.glossary.title"), "Complexity glossary");
+  assert.equal(translate("pt", "ui.glossary.title"), "Glossário da complexidade");
+  assert.equal(translate("es", "ui.glossary.title"), "Glosario de complejidad");
+  for (const lang of LANGUAGES) assert.equal(translate(lang, "ui.glossary.open"), translate(lang, "ui.glossary.title"));
+});
+
+test("By complexity has no glossary trigger", () => {
   for (const lang of LANGUAGES) {
     const root = h("section");
     growth.render(root, { lang, t: tr(lang), prefs: { classN: 10 }, savePrefs() {} });
-    const side = byClass(root, "cls-side")[0];
-    assert.equal(side.children[0].tag, "table");
-    const button = side.children[1];
-    assert.equal(button.tag, "button");
-    assert.equal(button.textContent, translate(lang, "ui.glossary.title"));
-    assert.equal(button.getAttribute("aria-haspopup"), "dialog");
+    assert.equal(byClass(root, "cls-side")[0].find((el) => el.tag === "button").length, 0);
+    assert.equal(root.find((el) => el.attrs["aria-haspopup"] === "dialog").length, 0);
   }
-  assert.equal(translate("pt", "ui.glossary.title"), "Glossário da notação");
-  assert.equal(translate("es", "ui.glossary.title"), "Glosario de notación");
+});
+
+test("the header carries the glossary icon button after About and before the gear, and main.js wires it", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="about"[\s\S]*id="glossary"[^>]*aria-haspopup="dialog"[^>]*data-i18n-aria="ui\.glossary\.open"[^>]*aria-label="Complexity glossary"[\s\S]*id="settings"/);
+  const main = readFileSync(new URL("../js/main.js", import.meta.url), "utf8");
+  assert.match(main, /createGlossary\(\{ trigger: \$\("glossary"\)/);
 });
 
 test("terms sit in four titled groups, each term once, growth ordered slowest to fastest", () => {
@@ -125,9 +133,8 @@ test("the dialog renders one titled section per group, in every language, with t
   }
 });
 
-test("the glossary trigger reuses the ghost button that opens the reductions panel", () => {
-  const body = readFileSync(new URL("../js/glossary.js", import.meta.url), "utf8");
-  assert.match(body, /class: "ghost gl-open"/);
-  const css = readFileSync(new URL("../css/atlas.css", import.meta.url), "utf8");
-  assert.match(css, /\.gl-open \{ justify-self: start; align-self: start; \}/);
+test("the glossary is not offered from inside content", () => {
+  for (const file of ["../js/views/map.js", "../js/views/growth.js", "../js/glossary.js"]) {
+    assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), "utf8"), /glossaryButton|gl-open/, file);
+  }
 });

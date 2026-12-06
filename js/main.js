@@ -1,5 +1,6 @@
 import { FALLBACK_LANGUAGE, LANGUAGES, createLanguageSwitch, ensureLocale, languageName, pickLanguage, translateOr } from "./i18n.js";
 import { createAbout } from "./about.js";
+import { createGlossary } from "./glossary.js";
 import { enhanceDisclosures } from "./disclosure.js";
 import { createMenu } from "./menu.js";
 import { browserStorage, loadPreferences, savePreferences, setTheme } from "./preferences.js";
@@ -89,6 +90,8 @@ const setLanguage = createLanguageSwitch({
 enhanceDisclosures();
 
 createAbout({ trigger: $("about"), t: (key, params) => t(key, params) });
+
+createGlossary({ trigger: $("glossary"), t: (key, params) => t(key, params), getLang: () => lang });
 
 createMenu({ trigger: $("menu"), t: (key, params) => t(key, params), getView: () => currentView });
 

@@ -5,7 +5,6 @@ import {
   litDots, logSeconds, maxZoom, nTicks, niceTicks, outOfScale, pos, stepsText,
 } from "../growth-math.js";
 import { createMotion } from "../motion.js";
-import { glossaryButton } from "../glossary.js";
 import { mathText } from "../math.js";
 import { durationText, formatNumber } from "../format.js";
 import { GROWTH_TABS, setClassN, setGrowthTab } from "../preferences.js";
@@ -344,7 +343,6 @@ const classPanel = (ctx) => {
   const host = h("div", { class: "cg-host" });
   let chart = drawClassChart(host, ctx, classN, { scale: classScale, zoom: classZoom });
   const { table, show } = classTable(ctx);
-  const glossaryLink = glossaryButton({ t, lang });
 
   const out = h("output", { for: "cls-n-slider" });
   const slider = h("input", {
@@ -446,7 +444,7 @@ const classPanel = (ctx) => {
     // The scale switch and zoom sit inside the chart frame, above the drawing.
     h("div", { class: "cg-frame" }, h("div", { class: "cg-tools" }, scaleSwitch, zoomGroup), host),
     caption,
-    h("div", { class: "cls-side" }, table, glossaryLink),
+    h("div", { class: "cls-side" }, table),
     h("p", { class: "scale-note" }, mathText(t("ui.views.growth.cls.note"), lang)));
 };
 
