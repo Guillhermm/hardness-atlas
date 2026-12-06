@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 import { LANGUAGES, loadLocale, translate, translateOr } from "../js/i18n.js";
 import problems from "../data/problems.js";
+import { APP_BASE, ROUTE_EVENT } from "../js/router.js";
 import { byClass, iconLabelOf, installDom } from "./fake-dom.js";
 
 installDom();
@@ -364,8 +365,8 @@ test("leaving the map with a problem open never locks the next view's scroll", (
   reset();
   const hashListeners = [];
   const savedAdd = globalThis.addEventListener;
-  globalThis.addEventListener = (type, fn) => { if (type === "hashchange") hashListeners.push(fn); };
-  globalThis.location = { hash: "#map" };
+  globalThis.addEventListener = (type, fn) => { if (type === ROUTE_EVENT) hashListeners.push(fn); };
+  globalThis.location = { pathname: APP_BASE, hash: "" };
   try {
     // Wide screen: a hidden view measures 0 wide, which must not read as a phone and open the sheet.
     const wide = mount(1280);
@@ -383,10 +384,10 @@ test("leaving the map with a problem open never locks the next view's scroll", (
     selection.setSelected("sorting");
     phone.resize(360);
     assert.equal(document.body.classList.contains("scroll-locked"), true);
-    globalThis.location.hash = "#growth";
+    globalThis.location.pathname = `${APP_BASE}growth`;
     for (const fn of hashListeners) fn();
     assert.equal(document.body.classList.contains("scroll-locked"), false);
-    // A slow lazy load keeps the map showing after the hash moved on; a resize then must not lock again.
+    // A slow lazy load keeps the map showing after the address moved on; a resize then must not lock again.
     phone.resize(360);
     assert.equal(document.body.classList.contains("scroll-locked"), false);
   } finally {

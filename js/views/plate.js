@@ -1,7 +1,8 @@
 import { h } from "../dom.js";
+import { hrefFor } from "../router.js";
 import { createCites, jumpTo } from "../cite.js";
 
-export const backLink = (ctx) => h("a", { class: "eyebrow back", href: "#map" }, ctx.t("ui.views.back"));
+export const backLink = (ctx) => h("a", { class: "eyebrow back", href: hrefFor("map") }, ctx.t("ui.views.back"));
 
 // The header block every non-map view opens with: back link, heading, one sentence.
 export const plateHead = (ctx, name, ...extra) => h("div", { class: "plate-head" },

@@ -180,6 +180,7 @@ export default {
       map: { title: "El mapa de la dificultad" },
       growth: {
         title: "La velocidad del crecimiento",
+        description: "Por qué 2ⁿ y n! dejan atrás a cualquier polinomio: crecimientos lado a lado, en fórmulas y en tiempo de reloj, y qué significa eso para P vs NP.",
         intro: "Cómo crece el trabajo con el tamaño de la entrada, en fórmulas y en tiempo de reloj.",
         tabs: { label: "Gráfico", raw: "Por tiempo", cls: "Por complejidad" },
         n: "n =",
@@ -221,6 +222,7 @@ export default {
       },
       check: {
         title: "Comprobar vs encontrar",
+        description: "Siete rompecabezas, de la suma de subconjuntos al viajante de comercio, en los que comprobar una respuesta es rápido y encontrarla puede ser mucho más difícil.",
         intro: "Elige un problema. En muchos problemas, comprobar una respuesta es rápido, mientras que encontrarla puede ser mucho más difícil.",
         cases: "Elige un problema",
         edges: "Caminos",
@@ -250,12 +252,14 @@ export default {
       },
       history: {
         title: "Cómo se dibujó el mapa",
+        description: "P vs NP de los puentes de Euler en 1735 a las preguntas abiertas de hoy: los principales resultados en el orden en que se demostraron, cada uno con su fuente.",
         intro: "Los principales resultados sobre P vs NP, en el orden en que se demostraron.",
         major: "Hito",
         rail: "Resultados en orden",
       },
       impact: {
         title: "Qué cambia si P = NP",
+        description: "Qué cambiaría si P = NP en el cifrado, las rutas, las demostraciones y el aprendizaje automático, lo que ese sueño deja fuera y cinco mundos posibles.",
         intro: "Cuatro escenas pasan de hoy a un mundo en el que P = NP. Después, lo que ese sueño deja fuera, lo que cambiaría una prueba de P ≠ NP y cinco mundos en los que podríamos vivir.",
       },
     },

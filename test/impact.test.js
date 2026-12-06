@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { LANGUAGES, loadLocale, translate } from "../js/i18n.js";
-import { parseHash } from "../js/router.js";
+import { parseLocation } from "../js/router.js";
 import sources from "../data/sources.js";
 import {
   CATCH, CLAIMS, CLOSING, DOMAINS, MATRIX, NEQ, POLLS, POLL_NOTE, SCENES, STATES, TODAY, WORLDS,
@@ -29,11 +29,11 @@ const DO_NOT_CLAIM = ["impact-drugs", "impact-pow", "impact-mining", "impact-alp
 const FORBIDDEN_TOPICS = /bitcoin|nakamoto|cryptocurrenc|criptomoeda|criptomoneda|proof.of.work|prova de trabalho|prueba de trabajo|alphafold|\bdrug|f[aá]rmaco|medicament|crew pairing|chip placement|\bVLSI\b|chip layout|useless|in[uú]til/i;
 
 test("Impact is one route with a section, a renderer and a nav item; the two draft routes are gone", () => {
-  assert.deepEqual(parseHash("#impact"), { view: "impact", known: true });
-  for (const old of ["#impact-a", "#impact-b"]) assert.equal(parseHash(old).known, false, old);
+  assert.deepEqual(parseLocation({ pathname: "/impact" }, "/"), { view: "impact", known: true, path: "/impact" });
+  for (const old of ["/impact-a", "/impact-b"]) assert.equal(parseLocation({ pathname: old }, "/").known, false, old);
   const html = read("index.html");
   assert.match(html, /<section id="view-impact"/);
-  assert.match(html, /href="#impact" data-nav="impact"><i aria-hidden="true">05<\/i>/);
+  assert.match(html, /href="impact" data-nav="impact"><i aria-hidden="true">05<\/i>/);
   assert.doesNotMatch(html, /impact-[ab]/);
   assert.match(read("js/main.js"), /impact: \(\) => import\("\.\/views\/impact\.js"\)/);
   assert.doesNotMatch(read("js/main.js"), /impact-[ab]|NAV_OF/);
@@ -335,6 +335,6 @@ test("technical terms live only inside Learn more, in every card and in the worl
 test("the map link in the P ≠ NP card opens the map in that same world, and the catch card has none", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../js/views/impact.js", import.meta.url), "utf8");
-  assert.match(src, /href: "#map", onclick: \(\) => requestWorld\("neq"\)/);
+  assert.match(src, /href: hrefFor\("map"\), onclick: \(\) => requestWorld\("neq"\)/);
   assert.doesNotMatch(src, /requestWorld\("eq"\)/);
 });

@@ -2,6 +2,7 @@ import { h, svg } from "../dom.js";
 import timeline, { TIMELINE_END_SOURCES } from "../../data/timeline.js";
 import { createCites, unionIds } from "../cite.js";
 import { pageReferences, plateFoot, plateHead } from "./plate.js";
+import { hrefFor } from "../router.js";
 
 const prefersReducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -43,7 +44,7 @@ export const render = (root, ctx) => {
       h("span", { class: "eyebrow" }, t("timelineEnd.tag")),
       h("h3", { id: "tl-ask-title" }, t("timelineEnd.title")),
       h("p", {}, cites.text(t("timelineEnd.text")))),
-    h("p", { class: "tl-next" }, `${t("timelineEnd.next")} `, h("a", { href: "#impact" }, `${t("timelineEnd.nextLink")} →`)));
+    h("p", { class: "tl-next" }, `${t("timelineEnd.next")} `, h("a", { href: hrefFor("impact") }, `${t("timelineEnd.nextLink")} →`)));
   root.append(h("div", { class: "plate" }, plateHead(ctx, "history"), list, end, pageReferences(ctx, cites), plateFoot(ctx)));
 
   let ghost = null;

@@ -1,6 +1,6 @@
 import { h } from "./dom.js";
 import { createModal } from "./modal.js";
-import { VIEWS } from "./router.js";
+import { ROUTE_EVENT, VIEWS, hrefFor } from "./router.js";
 
 export const PHONE_QUERY = "(max-width: 44rem)";
 export const MENU_FADE_MS = 400;
@@ -12,7 +12,7 @@ export const createMenu = ({ trigger, t, getView }) => {
   let menu = null;
 
   const entries = () => VIEWS.map((view, i) => h("a", {
-    href: `#${view}`,
+    href: hrefFor(view),
     class: "menu-link",
     "aria-current": view === getView() ? "page" : null,
     onclick: () => menu.close(),
@@ -36,7 +36,7 @@ export const createMenu = ({ trigger, t, getView }) => {
   const wide = globalThis.matchMedia?.(PHONE_QUERY);
   wide?.addEventListener?.("change", (event) => { if (!event.matches) menu.close(); });
   // Back and forward change the view without a menu link, so the menu must not stay over the new view.
-  globalThis.addEventListener?.("hashchange", () => menu.close());
+  globalThis.addEventListener?.(ROUTE_EVENT, () => menu.close());
 
   return menu;
 };

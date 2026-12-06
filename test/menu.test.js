@@ -5,7 +5,7 @@ import { El, byClass, installDom } from "./fake-dom.js";
 installDom();
 globalThis.matchMedia = () => ({ matches: true });
 const { createMenu } = await import("../js/menu.js");
-const { VIEWS } = await import("../js/router.js");
+const { ROUTE_EVENT, VIEWS, hrefFor } = await import("../js/router.js");
 const { loadLocale, translateOr, LANGUAGES } = await import("../js/i18n.js");
 
 for (const code of LANGUAGES) await loadLocale(code);
@@ -30,7 +30,7 @@ test("the hamburger opens a labelled dialog with the five views, the current one
   assert.equal(dialog.getAttribute("role"), "dialog");
   assert.equal(dialog.getAttribute("aria-modal"), "true");
   const links = byClass(dialog, "menu-link");
-  assert.deepEqual(links.map((a) => a.getAttribute("href")), VIEWS.map((v) => `#${v}`));
+  assert.deepEqual(links.map((a) => a.getAttribute("href")), VIEWS.map(hrefFor));
   assert.deepEqual(links.map((a) => a.getAttribute("aria-current")), [null, "page", null, null, null]);
   assert.match(links[0].textContent, /^01Map$/);
   assert.equal(byClass(dialog, "modal-foot").length, 0, "no Done row in the menu");
@@ -90,7 +90,7 @@ test("every language has the menu strings", () => {
 test("going back or forward closes the menu and frees the page", () => {
   const listeners = [];
   const saved = globalThis.addEventListener;
-  globalThis.addEventListener = (type, fn) => { if (type === "hashchange") listeners.push(fn); };
+  globalThis.addEventListener = (type, fn) => { if (type === ROUTE_EVENT) listeners.push(fn); };
   try {
     const { trigger, menu } = setup();
     trigger.click();

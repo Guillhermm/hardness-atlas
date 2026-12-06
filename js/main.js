@@ -4,10 +4,10 @@ import { createGlossary } from "./glossary.js";
 import { enhanceDisclosures } from "./disclosure.js";
 import { createMenu } from "./menu.js";
 import { browserStorage, loadPreferences, savePreferences, setTheme } from "./preferences.js";
-import { START_VIEW, VIEWS, parseHash } from "./router.js";
+import { ROUTE_EVENT, VIEWS, parseLocation } from "./router.js";
 import { requestTwins } from "./selection.js";
 import { DARK_QUERY, applyTheme, createSettings, watchSystemTheme } from "./settings.js";
-import { documentTitle } from "./shell.js";
+import { canonicalUrl, documentTitle, isRouteClick, pageDescription } from "./shell.js";
 
 // Views load on demand: the start view's modules are preloaded from index.html, the rest arrive when visited.
 const RENDERERS = {
@@ -29,7 +29,6 @@ const t = (key, params, fallback = key) => translateOr(lang, key, fallback, para
 
 const applyStatic = () => {
   document.documentElement.lang = lang;
-  document.querySelector('meta[name="description"]')?.setAttribute("content", t("ui.description"));
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n, {}, el.textContent);
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria, {}, el.getAttribute("aria-label")));
 };
@@ -37,9 +36,9 @@ const applyStatic = () => {
 // `moved` is true when the view changed, so a language switch re-renders in place without jumping to the top.
 let renderSeq = 0;
 const renderView = async ({ moved = true } = {}) => {
-  const { view, known, twins } = parseHash(location.hash);
+  const { view, twins, path } = parseLocation(location);
   if (twins) requestTwins();
-  if (twins || (!known && location.hash && location.hash !== "#")) globalThis.history.replaceState(null, "", `#${START_VIEW}`);
+  if (path !== location.pathname || location.hash) globalThis.history.replaceState(null, "", `${path}${location.search}`);
   const seq = ++renderSeq;
   let renderer;
   try {
@@ -59,6 +58,8 @@ const renderView = async ({ moved = true } = {}) => {
     renderer.render(section, { lang, t, prefs, savePrefs: () => savePreferences(storage, prefs) });
   }
   document.title = documentTitle(view, t);
+  document.querySelector('meta[name="description"]')?.setAttribute("content", pageDescription(view, t));
+  document.querySelector('link[rel="canonical"]')?.setAttribute("href", canonicalUrl(view));
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === view) {
       link.setAttribute("aria-current", "page");
@@ -125,7 +126,17 @@ const boot = async () => {
     await ensureLocale(lang).catch((e) => console.error(`Locale ${lang} failed`, e));
   }
   applyStatic();
-  addEventListener("hashchange", () => renderView());
+  addEventListener(ROUTE_EVENT, () => renderView());
+  addEventListener("popstate", () => dispatchEvent(new Event(ROUTE_EVENT)));
+  // Same-origin links to a view change the address without a page load; anything else is left to the browser.
+  document.addEventListener("click", (event) => {
+    const link = isRouteClick(event, location);
+    if (!link) return;
+    event.preventDefault();
+    if (link.pathname === location.pathname) return;
+    globalThis.history.pushState(null, "", link.pathname);
+    dispatchEvent(new Event(ROUTE_EVENT));
+  });
   renderView({ moved: false });
 };
 

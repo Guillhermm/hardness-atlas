@@ -11,15 +11,19 @@ The start page is a map of the complexity classes. Real problems are drawn as ic
 
 Every classification, running time, year and attribution traces to a primary source, listed as a numbered reference next to the text. Available in English, Portuguese and Spanish.
 
-Live at https://guillhermm.github.io/hardness-atlas/ (not yet published).
+Live at https://guillhermm.github.io/hardness-atlas/.
 
 ## Run
 
-A static site with no build step and no dependencies; it only needs Node.
+A static site with no dependencies and no build step to develop; it only needs Node.
 
     npm run serve
 
-Serves on http://127.0.0.1:8437/.
+Serves on http://127.0.0.1:8437/, with each page at its own address (`/growth`, `/check`, `/history`, `/impact`) as on the live site.
+
+## Deploy
+
+Every push to `main` runs `.github/workflows/pages.yml`: the tests, then `node tools/build-site.mjs`, which writes the published site to `_site/` (one page per view and `sitemap.xml`), then the GitHub Pages deploy. The repository's Pages source must be set to GitHub Actions.
 
 ## Test
 

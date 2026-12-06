@@ -15,7 +15,7 @@ import { learnMore } from "./impact-shared.js";
 import { createCites } from "../cite.js";
 import { mathText, renderMath } from "../math.js";
 import { sourceLine } from "./plate.js";
-import { parseHash } from "../router.js";
+import { ROUTE_EVENT, currentView } from "../router.js";
 
 const GEO = {
   np: { cx: 390, cy: 330, rx: 370, ry: 290 },
@@ -32,7 +32,7 @@ let frame = 0;
 let observer = null;
 let onKey = null;
 let onFullscreen = null;
-let onHash = null;
+let onRoute = null;
 
 const SHORT_EDGE = 100;
 // Room around a point the camera keeps clear when it pans to it: the icon, its label below and a little air.
@@ -92,7 +92,7 @@ export const render = (root, ctx) => {
   observer?.disconnect();
   if (onKey) document.removeEventListener("keydown", onKey);
   if (onFullscreen) document.removeEventListener("fullscreenchange", onFullscreen);
-  if (onHash) globalThis.removeEventListener("hashchange", onHash);
+  if (onRoute) globalThis.removeEventListener(ROUTE_EVENT, onRoute);
 
   const nodes = {};
   const map = svg("svg", {
@@ -449,9 +449,9 @@ export const render = (root, ctx) => {
     }
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "true");
-    // The hash, not root.hidden, says whether the map is the page: a lazily loaded view leaves the map showing
-    // for a moment after the hash has moved on, and a resize in that moment must not lock the next view.
-    const open = getSlot() !== null && !root.hidden && parseHash(globalThis.location?.hash).view === "map";
+    // The address, not root.hidden, says whether the map is the page: a lazily loaded view leaves the map showing
+    // for a moment after the address has moved on, and a resize in that moment must not lock the next view.
+    const open = getSlot() !== null && !root.hidden && currentView() === "map";
     if (open === sheetOpen) return;
     sheetOpen = open;
     sheet.classList.toggle("open", open);
@@ -882,14 +882,14 @@ export const render = (root, ctx) => {
   observer.observe(host);
   observer.observe(mapArea);
   fit();
-  // Views load on demand, so the map may still be showing when the hash changes; the new hash decides.
-  onHash = () => {
-    if (!sheetOpen || parseHash(location.hash).view === "map") return;
+  // Views load on demand, so the map may still be showing when the address changes; the new address decides.
+  onRoute = () => {
+    if (!sheetOpen || currentView() === "map") return;
     sheetOpen = false;
     sheet.classList.remove("open");
     lockPageScroll(false);
   };
-  globalThis.addEventListener("hashchange", onHash);
+  globalThis.addEventListener(ROUTE_EVENT, onRoute);
 
   if (takeTwinsRequest()) showTwins();
   // Switched after the first paint so the visitor sees the map change.

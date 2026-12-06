@@ -180,6 +180,7 @@ export default {
       map: { title: "The map of hardness" },
       growth: {
         title: "How fast things grow",
+        description: "Why 2ⁿ and n! leave every polynomial behind: growth rates side by side, as formulas and as clock time, and what the gap means for P vs NP.",
         intro: "How fast the work grows with input size, as formulas and as clock time.",
         tabs: { label: "Chart", raw: "By time", cls: "By complexity" },
         n: "n =",
@@ -221,6 +222,7 @@ export default {
       },
       check: {
         title: "Checking versus finding",
+        description: "Seven small puzzles, from subset sum to the traveling salesman, where checking an answer is quick and finding one can be far harder: the heart of P vs NP.",
         intro: "Pick a problem. For many problems, checking an answer is quick while finding one can be far harder.",
         cases: "Choose a problem",
         edges: "Roads",
@@ -250,12 +252,14 @@ export default {
       },
       history: {
         title: "How the map was drawn",
+        description: "P vs NP from Euler's bridges in 1735 to today's open questions: the main results in the order they were proved, each traced to its primary source.",
         intro: "The main results on P vs NP, in the order they were proved.",
         major: "Turning point",
         rail: "Results in order",
       },
       impact: {
         title: "What changes if P = NP",
+        description: "What would change if P = NP for encryption, routes, proofs and machine learning, what that dream leaves out, and five worlds we might live in.",
         intro: "Four scenes flip from today to a world where P = NP. Then what that dream leaves out, what a proof of P ≠ NP would change, and five worlds we might live in.",
       },
     },

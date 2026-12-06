@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 
 import { h, svg } from "../js/dom.js";
-import { VIEWS } from "../js/router.js";
+import { VIEWS, hrefFor } from "../js/router.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const html = read("index.html");
@@ -19,14 +19,15 @@ test("the dom helpers refuse style attributes and string handlers before touchin
 });
 
 test("index.html has the title, a P vs NP description and a self-only CSP", () => {
-  assert.match(html, /<title>Hardness Atlas · P vs NP<\/title>/);
+  assert.match(html, /<title>The map of hardness \| Hardness Atlas · P vs NP<\/title>/);
   assert.match(html, /<meta name="description" content="[^"]*P vs NP/);
   assert.match(html, /Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'/);
   assert.doesNotMatch(html, /unsafe-inline|unsafe-eval/);
 });
 
 test("index.html has no inline style, inline script or absolute URL", () => {
-  assert.doesNotMatch(html, /\sstyle=|<style|<script(?![^>]*\ssrc=)/);
+  // JSON-LD is data, not script: browsers never run it and the CSP does not apply to it.
+  assert.doesNotMatch(html, /\sstyle=|<style|<script(?![^>]*\ssrc=)(?! type="application\/ld\+json">)/);
   // The footer credit (GitHub, LinkedIn, personal website) is the only place the page points off-site, and each such link opens a new tab without opener or referrer.
   const external = [...html.matchAll(/<a [^>]*href="(?:https?:)?\/\/[^>]*>/g)].map(([tag]) => tag);
   assert.equal(external.length, 3);
@@ -36,13 +37,15 @@ test("index.html has no inline style, inline script or absolute URL", () => {
     "https://guilherme.zenus.systems/",
   ]);
   for (const tag of external) assert.match(tag, /href="https:\/\/[^"]+" target="_blank" rel="noopener noreferrer"/);
-  assert.doesNotMatch(html.replace(/<a [^>]*href="https:\/\/[^>]*>/g, ""), /(?:href|src)="(?:https?:)?\/\//);
+  // The head's canonical and social tags must be absolute, since crawlers read them outside the page.
+  const body = html.slice(html.indexOf("<body>"));
+  assert.doesNotMatch(body.replace(/<a [^>]*href="https:\/\/[^>]*>/g, ""), /(?:href|src)="(?:https?:)?\/\//);
   assert.doesNotMatch(html, /(?:href|src)="\//);
 });
 
 test("one nav link and one section per view", () => {
   for (const name of VIEWS) {
-    assert.match(html, new RegExp(`href="#${name}" data-nav="${name}"`));
+    assert.match(html, new RegExp(`href="${hrefFor(name)}" data-nav="${name}"`));
     assert.match(html, new RegExp(`<section id="view-${name}"`));
   }
   assert.equal([...html.matchAll(/<section /g)].length, VIEWS.length);

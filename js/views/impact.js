@@ -5,6 +5,7 @@ import { pageReferences, plateFoot, plateHead } from "./plate.js";
 import { clamp01, learnMore, pageCites, prose, reducedMotion, scene } from "./impact-shared.js";
 import { worldsSection } from "./impact-worlds.js";
 import { requestWorld } from "../selection.js";
+import { ROUTE_EVENT, currentView, hrefFor } from "../router.js";
 
 // The journey: today, one scene per domain, what the dream leaves out, then the world where P ≠ NP.
 export const STEPS = Object.freeze(["today", ...DOMAINS, "catch", "neq"]);
@@ -46,7 +47,7 @@ export const render = (root, ctx) => {
       learnMore(t, more.map((pair) => h("p", {}, prose(t, [pair], cites)))),
       id === "neq" ? h("div", { class: "imp-links imp-end" },
         h("button", { type: "button", class: "ghost", onclick: () => toWorlds() }, t("ui.impact.toWorlds")),
-        h("a", { href: "#map", onclick: () => requestWorld("neq") }, t("ui.impact.toMap"))) : null);
+        h("a", { href: hrefFor("map"), onclick: () => requestWorld("neq") }, t("ui.impact.toMap"))) : null);
   };
 
   const stepEls = STEPS.map((id, i) => h("li", { class: "imp-step", "data-step": id }, cardFor(id, i)));
@@ -169,17 +170,17 @@ export const render = (root, ctx) => {
     if (bar) journey.style.setProperty("--imp-top", `${bar.offsetHeight}px`);
     update();
   };
-  const onHash = () => {
-    if (location.hash !== "#impact") teardown?.();
+  const onRoute = () => {
+    if (currentView() !== "impact") teardown?.();
   };
 
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("resize", fitTop);
-  addEventListener("hashchange", onHash);
+  addEventListener(ROUTE_EVENT, onRoute);
   teardown = () => {
     removeEventListener("scroll", onScroll);
     removeEventListener("resize", fitTop);
-    removeEventListener("hashchange", onHash);
+    removeEventListener(ROUTE_EVENT, onRoute);
     clearTimeout(tween);
     teardown = null;
   };

@@ -277,7 +277,7 @@ test("history: after the AI question, one short line links to the impact view, i
     const root = mount(history, ctxFor(lang));
     const [line] = byClass(root, "tl-next");
     const [link] = line.find((el) => el.tag === "a");
-    assert.equal(link.attrs.href, "#impact", lang);
+    assert.equal(link.attrs.href, "impact", lang);
     assert.ok(link.textContent.includes(translate(lang, "timelineEnd.nextLink")), lang);
     assert.ok(!link.textContent.includes(translate(lang, "ui.views.impact.title")), `${lang}: the link does not repeat the question above it`);
     assert.notEqual(translate(lang, "timelineEnd.next"), "timelineEnd.next", lang);
