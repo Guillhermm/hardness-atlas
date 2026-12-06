@@ -328,7 +328,7 @@ main footer { font-size: 0.85rem; color: var(--muted); max-width: 52rem; display
 .where, .kv dd:not(.mono) { color: var(--muted); }
 .kv { display: grid; gap: 0.6rem; margin: 0; }
 .kv div { display: grid; gap: 0.1rem; }
-.kv dt { font: 500 0.68rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.kv dt { font: 500 0.68rem/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
 .kv dd { margin: 0; }
 .kv dd.mono { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
 math { font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math; font-size: 1.08em; color: inherit; }
