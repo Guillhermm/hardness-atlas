@@ -46,7 +46,7 @@ export default {
       short: "Primalidad",
       q: "¿Es primo este número?",
       n: "N = el número probado; el tamaño de la entrada es su cantidad de dígitos, unos log N",
-      algo: "Comprobar que (x + a)^N y x^N + a coinciden al calcularlos módulo N, para un rango de valores a: una prueba que solo pasan los primos (AKS: Agrawal, Kayal y Saxena, 2002); el tiempo mostrado es de una variante de Lenstra y Pomerance (2019)",
+      algo: "Comprobar que (x + a)^N y x^N + a dejan los mismos restos al dividir entre N, para un rango de valores a: una prueba que solo pasan los primos (AKS: Agrawal, Kayal y Saxena, 2002); el tiempo mostrado es de una variante de Lenstra y Pomerance (2019)",
       fact: "Hasta 2002 nadie tenía un método rápido (tiempo polinomial) que acertara siempre, sin decisiones al azar y sin hipótesis no probadas.",
     },
     "2-sat": {

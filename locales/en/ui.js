@@ -142,7 +142,7 @@ export default {
     panel: {
       input: "Input size",
       algorithm: "Method shown",
-      cost: "Worst-case running time (O(f) means at most a fixed multiple of f)",
+      cost: "Worst-case running time (O(…) means at most a fixed multiple of what is inside)",
       reducesFrom: "These reduce to it",
       reducesTo: "It reduces to",
       twin: "Twin across the border",

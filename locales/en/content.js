@@ -46,7 +46,7 @@ export default {
       short: 'Primality',
       q: 'Is this number prime?',
       n: 'N = the number tested; the input size is its number of digits, about log N',
-      algo: 'Check that (x + a)^N and x^N + a agree when worked out modulo N, for a range of values a: a test that only primes pass (AKS: Agrawal, Kayal and Saxena, 2002); the time shown is for a variant by Lenstra and Pomerance (2019)',
+      algo: 'Check that (x + a)^N and x^N + a leave the same remainders after dividing by N, for a range of values a: a test that only primes pass (AKS: Agrawal, Kayal and Saxena, 2002); the time shown is for a variant by Lenstra and Pomerance (2019)',
       fact: 'Until 2002 nobody had a method that was fast (polynomial time) and always right, with no random choices and no unproved assumption.',
     },
     '2-sat': {

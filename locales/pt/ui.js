@@ -142,7 +142,7 @@ export default {
     panel: {
       input: "Tamanho da entrada",
       algorithm: "Método mostrado",
-      cost: "Tempo de execução no pior caso (O(f) significa no máximo um múltiplo fixo de f)",
+      cost: "Tempo de execução no pior caso (O(…) significa no máximo um múltiplo fixo do que está dentro)",
       reducesFrom: "Estes se reduzem a ele",
       reducesTo: "Ele se reduz a",
       twin: "Gêmeo do outro lado da fronteira",
