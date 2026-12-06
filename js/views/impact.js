@@ -46,7 +46,8 @@ export const render = (root, ctx) => {
       learnMore(t, more.map((pair) => h("p", {}, prose(t, [pair], cites)))),
       id === "neq" ? h("div", { class: "imp-links imp-end" },
         h("button", { type: "button", class: "ghost", onclick: () => toWorlds() }, t("ui.impact.toWorlds")),
-        h("a", { href: "#map", onclick: () => requestWorld("neq") }, t("ui.impact.toMap"))) : null);
+        h("a", { href: "#map", onclick: () => requestWorld("neq") }, t("ui.impact.toMap")))
+        : h("div", { class: "imp-links imp-end" }, h("a", { href: "#map", onclick: () => requestWorld("eq") }, t("ui.impact.toMap"))));
   };
 
   const stepEls = STEPS.map((id, i) => h("li", { class: "imp-step", "data-step": id }, cardFor(id, i)));
